@@ -86,7 +86,7 @@ Changes layered on top of v5 (source under `game/site/src/`, offline build in `g
 
 **Character and creatures**
 - **Purl**: no outline; docile face (large glossy eyes, arched brows, smile, blush); leaf-bud head of broad layered petals with veins; antennae with teardrop tips; coat with belt, buckle, buttons, fur trim; chunky boots; brass pack with a glowing lantern orb; flag with bloom stamps. Motion: planted heel-to-toe steps with a body bob and run bounce, idle breathing/blink/look-around, hop/wave, and a rare clumsy trip-and-recover. Feet are driven by the distance actually walked.
-- **Creatures**: every animal (54 creatures plus the coast-bird huddles) moves, startles when Purl comes close, varies in size and colour, and one pest per district follows her around.
+- **Creatures**: every animal in the game — 54 in all, including the 36-bird coast huddles — moves, startles when Purl comes close, varies in size and colour, and one pest per district follows her around.
 - **Company** (`game/site/src/render/company.js`): 16 extra characters — Old Kettle automaton, a leaf-mantled butler, a bug-ball porter train with windsock, a wind-kite trio, beetle porters, glow-grass fountains and nine shy peekers that hide and peek back.
 
 **World and graphics**
