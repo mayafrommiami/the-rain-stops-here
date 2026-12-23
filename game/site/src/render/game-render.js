@@ -19,10 +19,10 @@ const damp = (current, target, lambda, dt) => current + (target - current) * (1 
 
 // Scratch objects for the foreground-occluder fade (see updateOccluders).
 const _occDir = new THREE.Vector3();
-const _occOrigin = new THREE.Vector3();
 const _occChest = new THREE.Vector3();
 const _occHit = new THREE.Vector3();
-const _occRay = new THREE.Ray();
+const _occCorner = new THREE.Vector3();
+const _occCaster = new THREE.Raycaster();
 
 export class GameRenderer {
   constructor(canvas, state, options = {}) {
@@ -981,7 +981,15 @@ export class GameRenderer {
         };
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
       });
-      this.occluders.push({ group, box, mats: [...mats.values()], fade: 1, ghost: false });
+      // Opaque parts only: see-through panes never hide the keeper.
+      const meshes = [];
+      group.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (m.transparent || (m.opacity ?? 1) < 0.85) return;
+        meshes.push(o);
+      });
+      this.occluders.push({ group, box, mats: [...mats.values()], meshes, fade: 1, ghost: false, frame: 0, blocked: false });
     }
   }
 
@@ -990,24 +998,34 @@ export class GameRenderer {
     if (!this.occluders || !this.occluders.length) return;
     const station = state?.player?.region === 'station';
     const camera = this.camera;
-    camera.getWorldDirection(_occDir);
+    camera.updateMatrixWorld();
     if (station) {
       const gy = this.world?.groundHeightAt(state.player.x, state.player.z) ?? 0.56;
       _occChest.set(state.player.x, gy + 0.62, state.player.z);
-      _occOrigin.copy(_occChest).addScaledVector(_occDir, -40);
-      _occRay.origin.copy(_occOrigin);
-      _occRay.direction.copy(_occDir);
     }
-    const playerDist = station ? _occOrigin.distanceTo(_occChest) : 0;
     const step = dt > 0 ? Math.min(1, dt * 9) : 1;
     for (const o of this.occluders) {
-      let blocked = false;
       if (station) {
-        const hit = _occRay.intersectBox(o.box, _occHit);
-        if (hit && _occOrigin.distanceTo(hit) < playerDist - 0.35) blocked = true;
+        // Re-test the real surfaces every other frame: shoot the view ray
+        // through Purl's chest and see whether an opaque wall or roof of the
+        // building is hit before it reaches her.
+        o.frame += 1;
+        o.box.getCenter(_occHit);
+        const near = Math.hypot(_occHit.x - state.player.x, _occHit.z - state.player.z) < 13;
+        if (near && (o.frame % 2 === 1 || o.frame === 1)) {
+          _occCorner.copy(_occChest).project(camera);
+          _occCaster.setFromCamera({ x: _occCorner.x, y: _occCorner.y }, camera);
+          const reach = _occChest.distanceTo(camera.position);
+          _occCaster.near = 0.5;
+          _occCaster.far = Math.max(1, reach - 0.35);
+          o.blocked = _occCaster.intersectObjects(o.meshes, false).length > 0;
+        }
+      } else {
+        o.blocked = false;
       }
-      const target = blocked ? 0.2 : 1;
+      const target = o.blocked ? 0.2 : 1;
       o.fade += (target - o.fade) * step;
+      if (Math.abs(o.fade - target) < 0.01) o.fade = target;
       const ghost = o.fade < 0.97;
       if (ghost) {
         for (const m of o.mats) {
