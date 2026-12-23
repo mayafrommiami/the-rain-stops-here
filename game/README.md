@@ -33,7 +33,7 @@ On the ticket desk:
 
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
-| Move | WASD or arrows | Left stick | Floating left stick; tap ground to walk |
+| Move | WASD or arrows, or click the ground to walk there | Left stick | Floating left stick; tap ground to walk |
 | Run | Shift | Push stick fully | Push stick toward edge |
 | Use / pour / place | E or Enter | South / A | Large right action |
 | Evade / cancel | Space | East / B | Small right action |
@@ -121,7 +121,7 @@ npm run build
 npm run check
 ```
 
-`npm test` runs the production core, story, film, audio, feature and frontier tests. `npm run check` also boots a clean headless Chrome through the local server and confirms the station is drawn with no console errors or outbound requests. The three audit commands produce the open-world topology/grounding/overlap report, the 200-capture desktop/portrait/landscape interface-fit matrix, and the 36-frame film uniqueness/blankness/motion report.
+`npm test` runs the production core, story, film, audio, feature and frontier tests. If esbuild is not installed, `node tools/build-single-offline.mjs` rebuilds `dist/The-Rain-Stops-Here.html` with a dependency-free module bundler (Node built-ins only; unminified, so larger than the `npm run build` output). `npm run check` also boots a clean headless Chrome through the local server and confirms the station is drawn with no console errors or outbound requests. The three audit commands produce the open-world topology/grounding/overlap report, the 200-capture desktop/portrait/landscape interface-fit matrix, and the 36-frame film uniqueness/blankness/motion report.
 
 The supplied specification test kit can run against the production contracts and QA station scenario:
 

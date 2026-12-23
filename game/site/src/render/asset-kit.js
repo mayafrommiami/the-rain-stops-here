@@ -813,6 +813,7 @@ export function createPurl(opts = {}) {
   root.userData.flagVisible = true;
   root.userData.wet = false;
   root.userData.walkPhase = 0;
+  root.userData.walkBlend = 0;
   root.userData.lastTime = null;
 
   const rest = {
@@ -826,20 +827,44 @@ export function createPurl(opts = {}) {
     const dt = root.userData.lastTime === null ? 0 : Math.max(0, Math.min(0.1, time - root.userData.lastTime));
     root.userData.lastTime = time;
     const pace = Math.min(1, Math.max(0, speed / 4.55));
-    // Accumulate stride phase from speed instead of multiplying absolute time
-    // by a speed-dependent rate (that snapped the feet whenever pace changed).
-    if (pace > 0.02) root.userData.walkPhase += dt * (5.4 + pace * 4.0);
+    // The stepping gait reads clearly already at walking speed (~2.4 m/s):
+    // each foot lifts, swings forward and plants while the other stays down.
+    const targetBlend = airborne ? 0 : Math.min(1, pace * 1.75);
+    const previousBlend = root.userData.walkBlend || 0;
+    root.userData.walkBlend = previousBlend + (targetBlend - previousBlend) * (dt > 0 ? Math.min(1, dt * 14) : 1);
+    const blend = root.userData.walkBlend;
+    // Accumulate stride phase from the speed that was actually walked, so the
+    // feet, the body bob and the step sound stay in step (and a blocked step
+    // cannot march in place).
+    if (blend > 0.02) root.userData.walkPhase += dt * (5.6 + pace * 5.2);
     const phase = root.userData.walkPhase || 0;
-    const stride = Math.sin(phase) * pace;
-    const stride2 = Math.cos(phase) * pace;
-    bob.position.y = Math.abs(Math.sin(phase)) * 0.03 * pace + (airborne ? 0 : Math.sin(time * 1.8) * 0.005);
-    bob.rotation.z = Math.sin(phase) * 0.032 * pace;
-    bob.rotation.x = 0.025 * pace;
+    const swing = Math.sin(phase);            // > 0: left foot swings forward
+    const stride = swing * blend;
+    const stride2 = Math.cos(phase) * blend;
+    const liftL = Math.max(0, swing);
+    const liftR = Math.max(0, -swing);
+    bob.position.y = Math.abs(swing) * 0.034 * blend + (airborne ? 0 : Math.sin(time * 1.8) * 0.005);
+    bob.rotation.z = swing * 0.05 * blend;
+    bob.rotation.x = 0.035 * blend;
 
-    feet.L.pivot.rotation.x = airborne ? -0.55 : stride * 0.95;
-    feet.R.pivot.rotation.x = airborne ? -0.55 : -stride * 0.95;
-    feet.L.pivot.position.y = 0.14 + (airborne ? 0.085 : Math.max(0, stride) * 0.095);
-    feet.R.pivot.position.y = 0.14 + (airborne ? 0.085 : Math.max(0, -stride) * 0.095);
+    // Alternating planted steps: the swinging foot rises, pitches up and
+    // travels from behind the body to in front of it; the planted foot stays
+    // at rest height and slides back underneath the body.
+    if (airborne) {
+      feet.L.pivot.rotation.x = -0.55;
+      feet.R.pivot.rotation.x = -0.55;
+      feet.L.pivot.position.y = 0.14 + 0.085;
+      feet.R.pivot.position.y = 0.14 + 0.085;
+      feet.L.pivot.position.z = 0;
+      feet.R.pivot.position.z = 0;
+    } else {
+      feet.L.pivot.rotation.x = (liftL * 0.72 - liftR * 0.2) * blend;
+      feet.R.pivot.rotation.x = (liftR * 0.72 - liftL * 0.2) * blend;
+      feet.L.pivot.position.y = 0.14 + liftL * 0.17 * blend;
+      feet.R.pivot.position.y = 0.14 + liftR * 0.17 * blend;
+      feet.L.pivot.position.z = -Math.cos(phase) * 0.085 * blend;
+      feet.R.pivot.position.z = Math.cos(phase) * 0.085 * blend;
+    }
 
     if (root.userData.carrying) {
       arms.L.pivot.rotation.x = -1.02 + stride * 0.16;
@@ -857,23 +882,23 @@ export function createPurl(opts = {}) {
       arms.R.pivot.rotation.z = rest.armRZ + Math.sin(time * 1.4) * 0.025;
     }
 
-    headPivot.rotation.x = -0.035 * pace + Math.sin(time * 1.7) * 0.015;
-    headPivot.rotation.z = -stride2 * 0.035;
-    headPivot.position.y = rest.headBaseY + Math.sin(time * 1.8) * 0.005;
+    headPivot.rotation.x = -0.04 * blend + Math.sin(time * 1.7) * 0.015;
+    headPivot.rotation.z = -stride2 * 0.045;
+    headPivot.position.y = rest.headBaseY + Math.sin(time * 1.8) * 0.005 + Math.abs(swing) * 0.01 * blend;
     for (const side of ['L', 'R']) {
       const dir = side === 'L' ? -1 : 1;
       const f = feelers[side];
-      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 - pace * 0.12;
+      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 - blend * 0.1;
       f.pivot.rotation.z = Math.sin(time * 1.35 + dir) * 0.13 + dir * 0.04;
       f.seg2.rotation.x = 0.08 + Math.sin(time * 2.1 + dir * 0.6) * 0.14;
       f.seg3.rotation.z = Math.sin(time * 2.45 + dir) * 0.18;
     }
-    wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + pace * 0.15;
-    wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - pace * 0.15;
-    flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - pace * 0.035;
-    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + pace * 0.08;
+    wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + blend * 0.15;
+    wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - blend * 0.15;
+    flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - blend * 0.035;
+    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + blend * 0.08;
     flag.position.y = rest.flagBaseY + Math.sin(time * 1.4) * 0.005;
-    if (flag.visible) animateFlag(flag, time, 1 + pace * 0.7);
+    if (flag.visible) animateFlag(flag, time, 1 + blend * 0.7);
   };
 
   root.userData.setCarrying = (carrying) => {

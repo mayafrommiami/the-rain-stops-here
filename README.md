@@ -73,6 +73,17 @@ Controls, the source layout, the dependency inventory and the honest limits are 
 - The prompt pack is preserved as submitted, so its own README still links to the private working repositories it came from, and it describes the brief as a working draft.
 - Screenshots in [`docs/`](docs) were captured from this v5 source build in Chrome.
 
+## Fork notes — local corrections
+
+Small playability corrections added on top of v5 (source under `game/site/src/`):
+
+- **Click-to-move with pathfinding** — clicking (or tapping) the ground now plans a walkable route around benches, beds, plots and pillars (`game/site/src/sim/walk-path.js`, wired into `game/site/src/main.js`, with a target marker and clean arrival/cancel). Clicking a plot, anchor or obstacle centre walks Purl up to its edge instead of pushing into it, and a blocked route is re-planned once and then abandoned instead of walking in place.
+- **Readable stepping feet** — `createPurl`'s gait now lifts, swings and plants each foot in turn with a body bob and foot pitch, and it is driven by the distance actually walked (not key input), so Purl no longer marches in place against an obstacle.
+- **The Last Platform loops** — walking off either end of the 43 m station tile (x −19 → 24) wraps to the other end with the camera snapped by the same 43 m so the view does not sweep; a copy of the platform deck sits just past each end so the paving continues across the seam. Open road connections stay real exits (Ward viaduct west, Canopy hand-tow span east; that east deck copy hides while the span is open), and the garden terrace is not part of the loop.
+- **Tests**: `node --test tests/*.test.mjs` → **57 passed, 0 failed** (the original 51 plus 6 in `game/tests/walk-path.test.mjs` for the path planner and loop helper).
+- **Single-file build**: `game/dist/The-Rain-Stops-Here.html` was rebuilt with `node game/tools/build-single-offline.mjs` (a dependency-free Node bundler; esbuild is not installed here). It is unminified (3.07 MB instead of 1.27 MB) and boots cleanly to the title screen and through New journey; `npm run build` with esbuild still regenerates the minified build from the same source. The "matches a fresh `npm run build` bit for bit" note below applies to the original v5 commit, not to this fork's `dist`.
+- Verified in headed Chrome for Testing: foot lift 0.14 → 0.29 m on both feet in turn, click paths around the bench and up to a plot edge, east/west wraps at the tile seam (with connector roads still exiting), 0 page errors; native suite 57/57.
+
 ## Credits
 
 - Story and design: John Haugeland

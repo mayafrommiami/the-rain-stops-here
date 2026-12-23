@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { buildRegion } from './region-kit.js';
 import { createLamp, createTree, createPainterlyMaterials } from './asset-kit.js';
 import { REGIONS, REGION_ORDER } from '../content/world.js';
+import { STATION_LOOP, stationLoopWrap } from '../sim/walk-path.js';
+
+export { STATION_LOOP };
 
 // The authored districts are laid out once in shared world metres. Every group
 // remains live at the same time; there is no scene swap or loading screen
@@ -22,9 +25,11 @@ export const WORLD_LAYOUT = Object.freeze({
 
 // Local rectangular play areas use the real built decks/terraces. A region may
 // have more than one rectangle where its authored plan has a dog-leg.
+// The station's platform band runs the full 43 m loop tile (x -19..24) so the
+// walk can step off either end and wrap (see STATION_LOOP / stationLoopWrap).
 export const REGION_WALK_AREAS = Object.freeze({
   station: [
-    { minX: -19.0, maxX: 23.4, minZ: -0.8, maxZ: 6.05 },
+    { minX: -19.0, maxX: 24.0, minZ: -0.8, maxZ: 6.05 },
     { minX: -19.4, maxX: 18.5, minZ: 5.75, maxZ: 11.5 },
   ],
   ward: [{ minX: -17.4, maxX: 19.0, minZ: 3.05, maxZ: 7.35 }],
@@ -269,8 +274,47 @@ export class OpenWorld {
     this.buildLocalLinks();
     this.carveConnectorSwaths();
     this.buildObstaclesBounds();
+    this.buildStationLoopEcho();
     this.computeSafeSpawns();
     this.updateAccess(state, true);
+  }
+
+  // Seamless station loop scenery: a copy of the 43 m platform deck sits just
+  // past each end (x = 24 and x = -19) so the paving continues across the wrap.
+  // Only the raised platform group is repeated — the tracks, ground, hills and
+  // props are not periodic and stay on the real tile.
+  buildStationLoopEcho() {
+    const station = this.regions.get('station');
+    const plaza = station?.group?.getObjectByName('Raised station platform');
+    if (!plaza) return;
+    const layout = WORLD_LAYOUT.station;
+    const group = new THREE.Group();
+    group.name = 'Station loop echoes';
+    this.stationEcho = [];
+    this.stationEchoEast = null;
+    for (const shift of [-STATION_LOOP.period, STATION_LOOP.period]) {
+      const echo = plaza.clone(true);
+      echo.name = `Raised station platform echo ${shift > 0 ? '+' : '-'}${STATION_LOOP.period}`;
+      echo.position.set(layout.x + plaza.position.x + shift, plaza.position.y, layout.z + plaza.position.z);
+      echo.traverse((o) => { if (o.isLight) o.visible = false; });
+      group.add(echo);
+      this.stationEcho.push(echo);
+      if (shift > 0) this.stationEchoEast = echo;
+    }
+    this.root.add(group);
+  }
+
+  // Wrap a station move that steps off either end of the 43 m platform tile.
+  // Returns null when the move is not a loop crossing (including walking out
+  // along an open connector road such as the Ward viaduct or Canopy span).
+  wrapStationMove(prevX, prevZ, nextX, nextZ, state) {
+    const layout = WORLD_LAYOUT.station;
+    return stationLoopWrap(prevX, prevZ, nextX, nextZ, {
+      layoutX: layout.x,
+      layoutZ: layout.z,
+      canExit: (x, z) => Boolean(this.connectionAt(x, z, state)),
+      walkable: (x, z) => this.isWalkable(x, z, state),
+    });
   }
 
   buildTerrain() {
@@ -780,6 +824,14 @@ export class OpenWorld {
       for (const child of conn.columns || []) child.visible = conn.open;
       for (const child of conn.trees || []) child.visible = conn.open;
       if (conn.group) conn.group.userData.open = conn.open;
+    }
+    // The east echo platform would sit over the open Hand-Tow Span road (the
+    // road is a ribbon at y ~0.44, below the platform top 0.56), so it is only
+    // shown while that road is closed. The west echo stays: the Ward viaduct
+    // rides above the deck.
+    if (this.stationEchoEast) {
+      const canopy = this.connections.find((conn) => conn.id === 'station-canopy');
+      this.stationEchoEast.visible = !(canopy && canopy.open);
     }
     for (const [id, region] of this.regions) {
       const open = unlocked.includes(id);

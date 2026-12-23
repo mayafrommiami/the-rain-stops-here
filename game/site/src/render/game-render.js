@@ -902,6 +902,17 @@ export class GameRenderer {
     }
   }
 
+  // Move the damped follow camera with the player across the station loop
+  // seam, so the view does not sweep the whole platform after a wrap.
+  snapFollow(dx, dz = 0) {
+    if (!dx && !dz) return;
+    this.cameraTarget.x += dx;
+    this.cameraTarget.z += dz;
+    this.focus.x += dx;
+    this.focus.z += dz;
+    if (this.targetMarker?.visible) this.targetMarker.position.x += dx;
+  }
+
   update(time, dt, state, input = {}) {
     this.time = time;
     this.state = state;

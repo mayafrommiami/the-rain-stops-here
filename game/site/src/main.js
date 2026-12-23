@@ -36,6 +36,7 @@ import {
   renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc,
 } from './ui/panels.js';
 import { generateValidatedCell } from './sim/frontier.js';
+import { planWalkPath } from './sim/walk-path.js';
 
 const params = new URLSearchParams(location.search);
 const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -96,6 +97,8 @@ class RainApp {
     this.pulsePattern = null;
     this.pulsePhase = 1;
     this.moveTarget = null;
+    this.movePath = null;
+    this.moveStall = 0;
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
     this.stickBound = false;
@@ -232,7 +235,7 @@ class RainApp {
   flushInput() {
     this.keys.clear();
     this.touchMove.x = 0; this.touchMove.y = 0;
-    this.moveTarget = null;
+    this.clearMoveTarget();
     this.dodge = null;
     this.pointerDown = null;
     this.rowDrag = null;
@@ -599,24 +602,32 @@ class RainApp {
     const mag = Math.hypot(ix, iz);
     if (mag > 1) { ix /= mag; iz /= mag; }
     const manual = Math.hypot(ix, iz) > 0.08;
-    if (manual) this.moveTarget = null;
+    if (manual) { this.moveTarget = null; this.movePath = null; this.moveStall = 0; }
     let vx = 0, vz = 0;
+    let actualVx = 0, actualVz = 0;
     if (!this.buildMode) {
       const running = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || Math.hypot(this.touchMove.x, this.touchMove.y) > 0.82;
       const speed = running ? 4.55 : 2.4;
       if (manual) {
         vx = ix * speed; vz = iz * speed;
       } else if (this.moveTarget) {
-        const dx = this.moveTarget.x - state.player.x;
-        const dz = this.moveTarget.z - state.player.z;
-        const distance = Math.hypot(dx, dz);
-        if (distance < 0.12) {
-          this.moveTarget = null;
-          this.renderer.setTargetMarker(NaN, NaN);
+        // Follow the planned walk path one waypoint at a time; the last
+        // waypoint is the clicked destination (or the nearest reachable spot).
+        if (!Array.isArray(this.movePath)) this.movePath = [];
+        while (this.movePath.length > 0 && Math.hypot(this.movePath[0].x - state.player.x, this.movePath[0].z - state.player.z) < 0.2) this.movePath.shift();
+        const remaining = Math.hypot(this.moveTarget.x - state.player.x, this.moveTarget.z - state.player.z);
+        if (this.movePath.length === 0 && remaining < 0.14) {
+          this.clearMoveTarget();
         } else {
-          const step = Math.min(distance, 2.8 * dt);
-          vx = dx / distance * step / Math.max(dt, 1e-5);
-          vz = dz / distance * step / Math.max(dt, 1e-5);
+          const wp = this.movePath.length ? this.movePath[0] : this.moveTarget;
+          const dx = wp.x - state.player.x;
+          const dz = wp.z - state.player.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance >= 1e-4) {
+            const step = Math.min(distance, 2.8 * dt);
+            vx = dx / distance * step / Math.max(dt, 1e-5);
+            vz = dz / distance * step / Math.max(dt, 1e-5);
+          }
         }
       }
       if (this.dodge) {
@@ -630,7 +641,14 @@ class RainApp {
       const oldX = state.player.x, oldZ = state.player.z;
       const dx = vx * dt, dz = vz * dt;
       let nx = oldX + dx, nz = oldZ + dz;
-      if (!world.isWalkable(nx, nz, state)) {
+      // The Last Platform loops: stepping off either end of the station tile
+      // wraps to the other end (open connector roads still leave the station).
+      let wrapDx = 0;
+      if (typeof world.wrapStationMove === 'function') {
+        const wrap = world.wrapStationMove(oldX, oldZ, nx, nz, state);
+        if (wrap) { nx = wrap.x; wrapDx = wrap.dx; }
+      }
+      if (!wrapDx && !world.isWalkable(nx, nz, state)) {
         // Slide along a gate, planter or model rather than stopping dead.
         if (world.isWalkable(oldX + dx, oldZ, state)) {
           nx = oldX + dx; nz = oldZ;
@@ -653,12 +671,26 @@ class RainApp {
       }
       state.player.x = nx;
       state.player.z = nz;
+      if (wrapDx) this.onStationWrap(wrapDx);
+      const walked = wrapDx ? Math.hypot(nx - wrapDx - oldX, nz - oldZ) : Math.hypot(nx - oldX, nz - oldZ);
+      actualVx = wrapDx ? (nx - wrapDx - oldX) / Math.max(dt, 1e-5) : (nx - oldX) / Math.max(dt, 1e-5);
+      actualVz = (nz - oldZ) / Math.max(dt, 1e-5);
       if (state.onboarding && Number.isFinite(state.onboarding.moved)) {
-        state.onboarding.moved += Math.hypot(nx - oldX, nz - oldZ);
+        state.onboarding.moved += walked;
       }
       if (Math.hypot(vx, vz) > 0.1) {
         state.player.yaw = Math.atan2(vx, vz);
         state.player.lastMovedMinute = absoluteMinute(state.calendar);
+      }
+      // A blocked click-path route is re-planned once, then abandoned cleanly.
+      if (this.moveTarget && Math.hypot(vx, vz) * dt > 1e-4 && walked < Math.hypot(vx, vz) * dt * 0.25) {
+        this.moveStall += dt;
+        if (this.moveStall > 0.3) {
+          this.moveStall = 0;
+          if (!this.setMoveTarget(this.moveTarget.x, this.moveTarget.z, { silent: true })) this.clearMoveTarget();
+        }
+      } else {
+        this.moveStall = 0;
       }
       state.player.sheltered = this.isSheltered(state);
       const enteredRegion = world.regionAt(state.player.x, state.player.z);
@@ -686,13 +718,15 @@ class RainApp {
     }
     this.applyWeatherExposure(dt);
     this.visualTime += dt;
-    this.renderer.update(this.visualTime, dt, state, { vx, vz });
+    // The feet and the step sound follow what actually moved this frame, so
+    // walking into a wall or a closed gate does not march in place.
+    this.renderer.update(this.visualTime, dt, state, { vx: actualVx, vz: actualVz });
     // A soft footstep on each half-stride keeps the feet and the walk in step.
     const loopPhase = this.renderer.purl?.userData?.walkPhase || 0;
     const loopStep = Math.floor(loopPhase / Math.PI);
     if (loopStep !== this.stepSoundIndex) {
       this.stepSoundIndex = loopStep;
-      if (Math.hypot(vx, vz) > 0.3) this.audio.sfx?.('step');
+      if (Math.hypot(actualVx, actualVz) > 0.3) this.audio.sfx?.('step');
     }
     this.syncRendererState(false);
     this.advanceOnboarding();
@@ -811,7 +845,7 @@ class RainApp {
     state.player.z = recovery.z;
     state.player.sheltered = true;
     state.player.satchelLost = lost;
-    this.moveTarget = null;
+    this.clearMoveTarget();
     this.renderer.focusRegion('station', state, { teleport: false });
     this.audio.setScene?.('station');
     this.syncSignature = '';
@@ -860,7 +894,7 @@ class RainApp {
     this.renderer.enterInvariant(state);
     this.resize();
     this.audio.setScene?.('invariant');
-    this.moveTarget = null;
+    this.clearMoveTarget();
     this.contextSignature = '';
     this.updateHud(true);
     this.ui.toast('The Invariant. Outside time is frozen; the chamber keeps its own 60 Hz minute.', 'info', 4200);
@@ -1504,7 +1538,7 @@ class RainApp {
     const state = this.state;
     state.player.region = region;
     state.player.corridorLabel = null;
-    this.moveTarget = null;
+    this.clearMoveTarget();
     this.renderer.focusRegion(region, state, { teleport: true });
     state.player.sheltered = region === 'station';
     this.renderer.resize(window.innerWidth, window.innerHeight);
@@ -1645,6 +1679,7 @@ class RainApp {
       const ya = this.state.player.yaw;
       const x = snap(this.state.player.x + Math.sin(ya) * 2.6, 0.625);
       const z = snap(this.state.player.z + Math.cos(ya) * 2.6, 0.625);
+      this.clearMoveTarget();
       this.buildMode = { planId, x, z, rotation: 0 };
       this.updateBuildGhost();
       this.ui.toast(`${plan.name}: hover or tap ground to move the ghost • R rotates • E / Place confirms • Esc cancels`, 'info', 4500);
@@ -2345,10 +2380,43 @@ class RainApp {
     el.textContent = `Row: ${wet.length} pour${wet.length === 1 ? '' : 's'} → square${wet.length === 1 ? '' : 's'} ${wet.map((id) => Number(id.split('.').pop())).join(' → ')} • release on the bed to commit, pull away to cancel`;
   }
 
-  setMoveTarget(x, z) {
-    this.moveTarget = { x, z };
-    this.renderer.setTargetMarker(x, z);
-    this.audio.sfx?.('click');
+  clearMoveTarget() {
+    this.moveTarget = null;
+    this.movePath = null;
+    this.moveStall = 0;
+    this.renderer?.setTargetMarker?.(NaN, NaN);
+  }
+
+  // Plan a walkable route to (x, z) and follow it one waypoint at a time.
+  // Clicking an obstacle, plot or anchor centre snaps the goal to the nearest
+  // reachable walkable point, so Purl walks up to things instead of pushing
+  // into them. Returns false (and clears the target) when nothing is reachable.
+  setMoveTarget(x, z, opts = {}) {
+    const state = this.state;
+    const world = this.renderer?.world;
+    if (!state?.player || !world) return false;
+    const plan = planWalkPath(world, { x: state.player.x, z: state.player.z }, { x, z }, state);
+    if (!plan.ok) {
+      this.clearMoveTarget();
+      if (!opts.silent) this.audio.sfx?.('cancel');
+      return false;
+    }
+    this.movePath = plan.path.map((point) => ({ x: point.x, z: point.z }));
+    this.moveTarget = { x: plan.goal.x, z: plan.goal.z };
+    this.moveStall = 0;
+    this.renderer.setTargetMarker(plan.goal.x, plan.goal.z);
+    if (!opts.silent) this.audio.sfx?.('click');
+    return true;
+  }
+
+  // The Last Platform loops in x. Shift everything that lives in tile space by
+  // the same delta so the camera and the click marker do not sweep the seam.
+  onStationWrap(dx) {
+    if (!dx) return;
+    this.renderer?.snapFollow?.(dx, 0);
+    if (this.moveTarget) this.moveTarget = { x: this.moveTarget.x + dx, z: this.moveTarget.z };
+    if (Array.isArray(this.movePath)) for (const point of this.movePath) point.x += dx;
+    this.moveStall = 0;
   }
 
   moveBuildGhostTo(hit) {
@@ -2362,7 +2430,7 @@ class RainApp {
     if (this.stickBound) return;
     this.stickBound = true;
     this.ui.bindStick({
-      move: (x, y) => { this.touchMove.x = x; this.touchMove.y = y; if (Math.hypot(x, y) > 0.1) this.moveTarget = null; },
+      move: (x, y) => { this.touchMove.x = x; this.touchMove.y = y; if (Math.hypot(x, y) > 0.1) { this.moveTarget = null; this.movePath = null; this.moveStall = 0; } },
       end: () => { this.touchMove.x = 0; this.touchMove.y = 0; },
     });
   }
