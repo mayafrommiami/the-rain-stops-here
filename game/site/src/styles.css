@@ -1562,3 +1562,98 @@ body.left-handed .context-area {
   .setting-row select { max-width: 132px; }
   .seed-grid .seed-btn.seed-tile { flex: 1 1 100%; }
 }
+
+/* ── Guided opening: one goal, one icon, one short line (sim/opening.js) ── */
+.opening-guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(226, 172, 82, 0.5);
+  background: linear-gradient(135deg, rgba(22, 34, 58, 0.94), rgba(16, 26, 47, 0.88));
+  backdrop-filter: blur(9px);
+  border-radius: 16px 5px 16px 5px;
+  padding: 8px 14px 10px 9px;
+  max-width: 292px;
+  box-shadow: 0 10px 28px rgba(7, 11, 25, 0.34);
+  pointer-events: none;
+  text-align: left;
+}
+.opening-guide[hidden] { display: none; }
+.opening-icon {
+  width: 42px; height: 42px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 236, 196, 0.28), rgba(226, 172, 82, 0.12));
+  border: 1px solid rgba(226, 172, 82, 0.42);
+}
+.opening-icon .ui-icon { width: 28px; height: 28px; }
+.opening-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.opening-kicker { color: var(--brass); font-size: 0.56rem; letter-spacing: 0.14em; font-weight: 800; }
+.opening-title { font-family: var(--serif); font-size: 1rem; font-weight: 700; line-height: 1.15; color: #fff3d6; }
+.opening-hint { color: #c7d2d0; font-size: 0.7rem; line-height: 1.32; }
+.opening-bar { display: block; height: 4px; margin-top: 6px; border-radius: 99px; background: rgba(242, 223, 187, 0.16); overflow: hidden; }
+.opening-bar i { display: block; height: 100%; width: 8%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--amber)); transition: width 420ms ease; }
+
+body.opening-active .lead-chip { display: none; }
+
+/* The bobbing icon over the next verb in the scene. */
+.goal-bubble {
+  position: fixed;
+  left: 0; top: 0;
+  width: 44px; height: 44px;
+  margin: 0; padding: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fff7df, #f4d89c 62%, #e2ac52 100%);
+  border: 2px solid #fff8e8;
+  box-shadow: 0 6px 16px rgba(7, 11, 25, 0.46), 0 0 0 4px rgba(226, 172, 82, 0.22);
+  pointer-events: none;
+  z-index: 16;
+  will-change: transform;
+}
+.goal-bubble[hidden] { display: none; }
+.goal-bubble-icon { width: 28px; height: 28px; display: grid; place-items: center; animation: goalBob 1.5s ease-in-out infinite; }
+.goal-bubble-icon .ui-icon { width: 28px; height: 28px; }
+@keyframes goalBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* The clock pill glows when the 18:12 signal is due or waiting. */
+.clock-pill.signal-soon {
+  border-color: var(--amber);
+  animation: signalSoon 1.7s ease-in-out infinite;
+}
+@keyframes signalSoon {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 210, 134, 0.2), 0 0 14px rgba(255, 200, 120, 0.22); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 210, 134, 0.42), 0 0 30px rgba(255, 200, 120, 0.52); }
+}
+
+/* Controls arrive with their verb: nothing is shown before it can be used. */
+body.lock-use .action-cluster,
+body.lock-use .context-area { display: none; }
+body.lock-tools #btn-tool,
+body.lock-tools #btn-inspect,
+body.lock-evade #btn-evade,
+body.lock-ctxmore #context-more { display: none; }
+body.lock-tools .action-cluster { grid-template-columns: 82px; grid-template-areas: "use"; }
+body.lock-evade .action-cluster { grid-template-columns: 60px 82px; grid-template-areas: "tool use" "inspect use"; }
+body.lock-journal #btn-journal,
+body.lock-map #btn-map,
+body.lock-build #btn-build { display: none; }
+body.lock-vitals .vitals { display: none; }
+
+@media (pointer: coarse), (max-width: 800px) {
+  .opening-guide {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 72px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 7px 13px 9px 8px;
+    border-radius: 14px 4px 14px 4px;
+  }
+  .opening-icon { width: 36px; height: 36px; }
+  .opening-icon .ui-icon { width: 24px; height: 24px; }
+  .opening-title { font-size: 0.92rem; }
+  body.lock-tools .action-cluster { grid-template-columns: 70px; }
+  body.lock-evade .action-cluster { grid-template-columns: 52px 70px; }
+}

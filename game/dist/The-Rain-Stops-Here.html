@@ -1571,6 +1571,101 @@ body.left-handed .context-area {
   .setting-row select { max-width: 132px; }
   .seed-grid .seed-btn.seed-tile { flex: 1 1 100%; }
 }
+
+/* ── Guided opening: one goal, one icon, one short line (sim/opening.js) ── */
+.opening-guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(226, 172, 82, 0.5);
+  background: linear-gradient(135deg, rgba(22, 34, 58, 0.94), rgba(16, 26, 47, 0.88));
+  backdrop-filter: blur(9px);
+  border-radius: 16px 5px 16px 5px;
+  padding: 8px 14px 10px 9px;
+  max-width: 292px;
+  box-shadow: 0 10px 28px rgba(7, 11, 25, 0.34);
+  pointer-events: none;
+  text-align: left;
+}
+.opening-guide[hidden] { display: none; }
+.opening-icon {
+  width: 42px; height: 42px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 236, 196, 0.28), rgba(226, 172, 82, 0.12));
+  border: 1px solid rgba(226, 172, 82, 0.42);
+}
+.opening-icon .ui-icon { width: 28px; height: 28px; }
+.opening-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.opening-kicker { color: var(--brass); font-size: 0.56rem; letter-spacing: 0.14em; font-weight: 800; }
+.opening-title { font-family: var(--serif); font-size: 1rem; font-weight: 700; line-height: 1.15; color: #fff3d6; }
+.opening-hint { color: #c7d2d0; font-size: 0.7rem; line-height: 1.32; }
+.opening-bar { display: block; height: 4px; margin-top: 6px; border-radius: 99px; background: rgba(242, 223, 187, 0.16); overflow: hidden; }
+.opening-bar i { display: block; height: 100%; width: 8%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--amber)); transition: width 420ms ease; }
+
+body.opening-active .lead-chip { display: none; }
+
+/* The bobbing icon over the next verb in the scene. */
+.goal-bubble {
+  position: fixed;
+  left: 0; top: 0;
+  width: 44px; height: 44px;
+  margin: 0; padding: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fff7df, #f4d89c 62%, #e2ac52 100%);
+  border: 2px solid #fff8e8;
+  box-shadow: 0 6px 16px rgba(7, 11, 25, 0.46), 0 0 0 4px rgba(226, 172, 82, 0.22);
+  pointer-events: none;
+  z-index: 16;
+  will-change: transform;
+}
+.goal-bubble[hidden] { display: none; }
+.goal-bubble-icon { width: 28px; height: 28px; display: grid; place-items: center; animation: goalBob 1.5s ease-in-out infinite; }
+.goal-bubble-icon .ui-icon { width: 28px; height: 28px; }
+@keyframes goalBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* The clock pill glows when the 18:12 signal is due or waiting. */
+.clock-pill.signal-soon {
+  border-color: var(--amber);
+  animation: signalSoon 1.7s ease-in-out infinite;
+}
+@keyframes signalSoon {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 210, 134, 0.2), 0 0 14px rgba(255, 200, 120, 0.22); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 210, 134, 0.42), 0 0 30px rgba(255, 200, 120, 0.52); }
+}
+
+/* Controls arrive with their verb: nothing is shown before it can be used. */
+body.lock-use .action-cluster,
+body.lock-use .context-area { display: none; }
+body.lock-tools #btn-tool,
+body.lock-tools #btn-inspect,
+body.lock-evade #btn-evade,
+body.lock-ctxmore #context-more { display: none; }
+body.lock-tools .action-cluster { grid-template-columns: 82px; grid-template-areas: "use"; }
+body.lock-evade .action-cluster { grid-template-columns: 60px 82px; grid-template-areas: "tool use" "inspect use"; }
+body.lock-journal #btn-journal,
+body.lock-map #btn-map,
+body.lock-build #btn-build { display: none; }
+body.lock-vitals .vitals { display: none; }
+
+@media (pointer: coarse), (max-width: 800px) {
+  .opening-guide {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 72px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 7px 13px 9px 8px;
+    border-radius: 14px 4px 14px 4px;
+  }
+  .opening-icon { width: 36px; height: 36px; }
+  .opening-icon .ui-icon { width: 24px; height: 24px; }
+  .opening-title { font-size: 0.92rem; }
+  body.lock-tools .action-cluster { grid-template-columns: 70px; }
+  body.lock-evade .action-cluster { grid-template-columns: 52px 70px; }
+}
 </style>
   </head>
 <body>
@@ -1639,6 +1734,15 @@ body.left-handed .context-area {
           <button class="icon-btn" data-caption="Build" id="btn-build" aria-label="Open building plans (B)" title="Build — B"><span class="icon-slot" data-icon="build"></span><kbd>B</kbd></button>
           <button class="icon-btn" data-caption="Pause" id="btn-pause" aria-label="Pause (Esc)" title="Pause — Esc"><span class="icon-slot" data-icon="pause"></span></button>
         </div>
+        <div id="opening-guide" class="opening-guide" hidden aria-live="polite">
+          <span id="opening-icon" class="opening-icon" aria-hidden="true"></span>
+          <div class="opening-copy">
+            <span id="opening-kicker" class="opening-kicker">FIRST STEPS • 1/12</span>
+            <strong id="opening-title">Walk the platform</strong>
+            <small id="opening-hint">W A S D, arrows or click the tiles</small>
+            <span class="opening-bar"><i id="opening-progress"></i></span>
+          </div>
+        </div>
         <button id="lead-chip" class="lead-chip" aria-label="Open current story lead">
           <span id="lead-thread">I • THE STATIONKEEPER</span>
           <strong id="lead-title">The salute</strong>
@@ -1698,6 +1802,10 @@ body.left-handed .context-area {
       </div>
 
       <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+      <div id="goal-bubble" class="goal-bubble" hidden aria-hidden="true">
+        <span id="goal-bubble-icon" class="goal-bubble-icon"></span>
+      </div>
     </section>
 
     <section id="panel-layer" class="panel-layer" hidden aria-modal="true" role="dialog">
@@ -2946,11 +3054,345 @@ __exports["morningById"] = morningById;
 __exports["eveningSummaryLines"] = eveningSummaryLines;
 });
 
+__define("site/src/sim/opening.js", function (__exports, __req) {
+"use strict";
+// ─────────────────────────────────────────────────────────────────────────────
+// The Opening — a guided first evening and first morning, disguised as play.
+//
+// What Animal Crossing: New Horizons and Rune Factory 5 do, distilled:
+//
+// 1. ONE VERB AT A TIME. The world itself is the prompt: the next useful thing
+//    is ringed in the scene and the single context button names the verb.
+// 2. FEATURES ARRIVE AS REWARDS, never as a tour. The map is met at the route
+//    board. The watering can is earned by pouring the first cup. The side
+//    districts open when the kettle wakes the lift ("Ilex: the lift answers
+//    now, and the hand tow will carry you under the canopy").
+// 3. LIMITED CONTROLS, GROWING. No wall of buttons on the first frame: the
+//    action cluster, vitals, journal, map and build buttons appear only when
+//    they can be used, one at a time.
+// 4. SHOW, DON'T TELL. A ring on the ground, a bobbing icon over the thing, a
+//    short title and at most one tiny line. No paragraphs, no modal tutorial.
+// 5. A SMALL FIRST CEREMONY. The 18:12 salute is the payoff of the evening;
+//    sleeping on the bench is the door to the next morning; the first morning
+//    is a short chain of small chores that hands over to the real leads.
+// 6. NEVER TRAP ANYONE. Out-of-order actions count, every beat can be caught
+//    up on, nothing is ever taken away permanently, and QA fixtures and old
+//    saves are treated as already finished.
+//
+// Beat sheet (stage — verb taught — unlock — cue — done when):
+//   wake   walk                ring at the bench, "W A S D / click the tiles"           moved 3 m or near the bench
+//   cup    pick up / use       bottom action pill + Use cluster appear                  E on the cracked cup / cupTaken || plant open
+//   pour   carry + use         watering can, tool wheel, inspect, vitals               E at the six-handed plant / plant.firstCause
+//   flag   the evening signal  (wait) 18:12 prompt; ring at the flag socket             firstEveningResolved
+//   rest   sleep               ring at the sheltered nook by the kettle house          calendar.day >= 2
+//   board  map & journal       E at the route board opens the atlas                     opening.sawMap
+//   plant  garden              journal + map buttons, garden tab                        farm.starterPlanted >= 1
+//   water  watering            E on the planted square                                  farm.rowsWatered >= 1
+//   gutter clear a drain       E at the gutter channel                                  station.gutterCleared
+//   drawer open the catch tray E at the pressure hatch                                  station.drawerOpened
+//   nut    repair              E at the kettle house                                    station.nutSeated
+//   heat   wake the kettle     E at the kettle -> Ward lift + Canopy hand-tow open      station.kettleHeated  (opening DONE)
+//
+// The module is pure: it reads and normalises `state.opening` and the real
+// simulation flags, so saves, tests and the UI agree without extra plumbing.
+// ─────────────────────────────────────────────────────────────────────────────
+const { SIGNAL_MINUTE } = __req("site/src/content/world.js");
+
+// Station anchor positions (region-local = world; the station layout is 0,0).
+// Used by the pure completion rules and as a fallback for the world bubble.
+const OPENING_TARGETS = Object.freeze({
+  bench: { x: -5.0, z: 2.5 },
+  cup: { x: 0.25, z: 3.42 },
+  plant: { x: 1.84, z: 3.42 },
+  flag: { x: -2.05, z: 2.35 },
+  mapBoard: { x: -11.6, z: 3.42 },
+  beds: { x: 7.85, z: 4.05 },
+  gutter: { x: 3.9, z: 1.5 },
+  drawer: { x: -7.2, z: 5.0 },
+  kettle: { x: -9.85, z: 9.78 },
+  shelter: { x: -7.1, z: 9.86 },
+  // A first step along the platform, on open paving just west of the route board.
+  walk: { x: -13.2, z: 2.7 },
+});
+
+const near = (state, id, radius) => {
+  const t = OPENING_TARGETS[id];
+  const p = state?.player;
+  if (!t || !p) return false;
+  return Math.hypot(p.x - t.x, p.z - t.z) <= radius;
+};
+
+// Every beat: id, short title, one-line hint (desktop / touch), icon, target,
+// and the real simulation condition that means "this verb is done".
+const OPENING_STAGE_DEFS = Object.freeze([
+  {
+    id: 'wake', title: 'Walk the platform', target: 'walk', icon: ['misc', 'flag'],
+    hint: 'W A S D, arrows or click the tiles', hintTouch: 'Drag the ring or tap the tiles',
+    done: (s) => (s.opening?.moved || 0) >= 3 || near(s, 'walk', 1.2),
+  },
+  {
+    id: 'cup', title: 'Take the cracked cup', target: 'cup', icon: ['misc', 'drop'],
+    hint: 'By the bench • press E', hintTouch: 'Tap the cup by the bench',
+    done: (s) => Boolean(s.station?.cupTaken || s.plant?.firstCause),
+  },
+  {
+    id: 'pour', title: 'Pour the cup on the plant', target: 'plant', icon: ['crop', 'pocket_bean'],
+    hint: 'The six-handed plant • press E', hintTouch: 'Tap the six-handed plant',
+    done: (s) => Boolean(s.plant?.firstCause),
+  },
+  {
+    id: 'flag', title: 'Raise the flag at 18:12', target: 'flag', icon: ['misc', 'flag'],
+    hint: 'Wait at the flag for 18:12', hintTouch: 'Wait at the flag for 18:12',
+    done: (s) => Boolean(s.station?.firstEveningResolved),
+  },
+  {
+    id: 'rest', title: 'Sleep until morning', target: 'shelter', icon: ['misc', 'cloud'],
+    hint: 'The kettle-house nook • press E', hintTouch: 'Tap the sheltered nook',
+    done: (s) => (s.calendar?.day || 1) >= 2,
+  },
+  {
+    id: 'board', title: 'Open the route board', target: 'mapBoard', icon: ['tab', 'map'],
+    hint: 'Read the station map • press E', hintTouch: 'Tap the route board',
+    done: (s) => Boolean(s.opening?.sawMap),
+  },
+  {
+    id: 'plant', title: 'Plant a seed in the bed', target: 'beds', icon: ['crop', 'pocket_bean'],
+    hint: 'The four starter squares • press E', hintTouch: 'Tap the starter squares',
+    done: (s) => (s.farm?.starterPlanted || 0) >= 1,
+  },
+  {
+    id: 'water', title: 'Water the seed', target: 'beds', icon: ['misc', 'drop'],
+    hint: 'Water the square • press E', hintTouch: 'Tap the square again',
+    done: (s) => (s.farm?.rowsWatered || 0) >= 1,
+  },
+  {
+    id: 'gutter', title: 'Clear the gutter leaf', target: 'gutter', icon: ['misc', 'hand'],
+    hint: 'The roof channel • press E', hintTouch: 'Tap the gutter channel',
+    done: (s) => Boolean(s.station?.gutterCleared),
+  },
+  {
+    id: 'drawer', title: 'Open the catch tray', target: 'drawer', icon: ['misc', 'coin'],
+    hint: 'The pressure hatch • press E', hintTouch: 'Tap the catch tray',
+    done: (s) => Boolean(s.station?.drawerOpened),
+  },
+  {
+    id: 'nut', title: 'Fit the nut at the kettle', target: 'kettle', icon: ['misc', 'wrench'],
+    hint: 'The kettle house • press E', hintTouch: 'Tap the kettle house',
+    done: (s) => Boolean(s.station?.nutSeated),
+  },
+  {
+    id: 'heat', title: 'Heat the kettle', target: 'kettle', icon: ['misc', 'flame'],
+    hint: 'Wake the station kettle • press E', hintTouch: 'Tap the kettle again',
+    done: (s) => Boolean(s.station?.kettleHeated),
+  },
+]);
+
+const OPENING_STAGE_IDS = Object.freeze(OPENING_STAGE_DEFS.map((d) => d.id));
+const OPENING_TOTAL = OPENING_STAGE_DEFS.length;
+const OPENING_INDEX = Object.freeze(Object.fromEntries(OPENING_STAGE_IDS.map((id, i) => [id, i])));
+
+// Small celebration lines for the moments a feature is handed over.
+const OPENING_UNLOCKS = Object.freeze({
+  pour: 'Watering can unlocked',
+  flag: 'The evening signal is coming',
+  rest: 'First morning',
+  board: 'Map & journal unlocked',
+  heat: 'The lift hums: Ward and Canopy are open',
+});
+
+function defaultOpeningState() {
+  return { stage: 0, moved: 0, sawMap: false };
+}
+
+function doneOpeningState() {
+  return { stage: OPENING_TOTAL, moved: 0, sawMap: true };
+}
+
+/**
+ * Read or back-fill `state.opening`. Old saves, imported states and QA
+ * fixtures that predate the opening slice (or are already past the first
+ * evening) normalise to "done", so nothing about them changes.
+ */
+function ensureOpening(state) {
+  if (!state || typeof state !== 'object') return defaultOpeningState();
+  const cur = state.opening;
+  if (cur && typeof cur === 'object') {
+    if (!Number.isInteger(cur.stage)) cur.stage = 0;
+    cur.stage = Math.max(0, Math.min(OPENING_TOTAL, cur.stage));
+    const moved = Number(state.onboarding?.moved);
+    if (!Number.isFinite(cur.moved)) cur.moved = Number.isFinite(moved) ? moved : 0;
+    else if (Number.isFinite(moved) && moved > cur.moved) cur.moved = moved;
+    cur.sawMap = Boolean(cur.sawMap || (state.world?.visited?.length || 0) > 1 || (state.world?.unlocked?.length || 0) > 1);
+    return cur;
+  }
+  const step = Number(state.onboarding?.step ?? 4);
+  const past = Boolean(state.qa?.stationFixture)
+    || (state.calendar?.day || 1) > 1
+    || state.calendar?.opening === false
+    || Boolean(state.station?.firstEveningResolved)
+    || (state.world?.unlocked?.length || 0) > 1
+    || step >= 4
+    || (state.story?.I?.cursor || 0) >= 1;
+  const o = past ? doneOpeningState() : { stage: Math.max(0, Math.min(3, step | 0)), moved: 0, sawMap: false };
+  state.opening = o;
+  return o;
+}
+
+function openingDone(state) {
+  return ensureOpening(state).stage >= OPENING_TOTAL;
+}
+
+function openingStage(state) {
+  const o = ensureOpening(state);
+  return o.stage < OPENING_TOTAL ? OPENING_STAGE_DEFS[o.stage] : null;
+}
+
+/**
+ * Which parts of the interface a journey has earned so far. Pure; QA mode,
+ * finished openings and old saves return true for everything.
+ */
+function openingFeature(state, feature) {
+  if (!state) return true;
+  const o = ensureOpening(state);
+  const stage = o.stage;
+  const done = stage >= OPENING_TOTAL;
+  const at = (id) => OPENING_INDEX[id];
+  switch (feature) {
+    case 'use':
+    case 'context':
+      return stage >= at('cup');
+    case 'tools':
+    case 'wheel':
+    case 'inspect':
+      return stage >= at('flag');
+    case 'evade':
+      return stage >= at('board');
+    case 'journal':
+    case 'map':
+      return done || stage > at('board') || Boolean(o.sawMap);
+    case 'build':
+      return done || (state.home?.phase ?? 0) >= 2;
+    case 'vitals':
+      return stage >= at('flag');
+    case 'leadChip':
+      return done;
+    default:
+      return true;
+  }
+}
+
+// The journal opens at the route board with only the tabs that make sense on
+// the first morning; everything else arrives when the kettle has woken.
+const OPENING_TABS = Object.freeze(['leads', 'garden', 'settings']);
+
+function openingJournalTab(state, tab) {
+  if (openingDone(state)) return tab;
+  return OPENING_TABS.includes(tab) ? tab : 'leads';
+}
+
+function openingTabAllowed(state, tab) {
+  return openingDone(state) || OPENING_TABS.includes(tab);
+}
+
+function clock(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * The one visible goal: what to do next, where it is, its icon and (for the
+ * evening signal) the seconds left before 18:12. Null once the opening is done.
+ */
+function openingGoal(state, options = {}) {
+  if (!state) return null;
+  const o = ensureOpening(state);
+  if (o.stage >= OPENING_TOTAL) return null;
+  const def = OPENING_STAGE_DEFS[o.stage];
+  const touch = Boolean(options.touch);
+  let hint = touch ? def.hintTouch : def.hint;
+  let countdown = 0;
+  let pulse = false;
+  if (def.id === 'flag') {
+    const left = Math.max(0, SIGNAL_MINUTE - (state.calendar?.minute ?? SIGNAL_MINUTE));
+    if (state.calendar?.signalPending) {
+      hint = 'Press E at the flag';
+      pulse = true;
+    } else if (left > 0) {
+      // During the opening one game minute lasts three active seconds.
+      const secs = Math.ceil(left * 3);
+      countdown = secs;
+      pulse = secs <= 30;
+      hint = `Wait at the flag • 18:12 in ${clock(secs)}`;
+    } else {
+      pulse = true;
+    }
+  }
+  if (def.id === 'rest' && state.calendar?.signalPending) {
+    hint = touch ? 'Raise the flag first' : 'Answer the 18:12 signal first';
+  }
+  const t = OPENING_TARGETS[def.target];
+  return {
+    id: def.id,
+    index: o.stage + 1,
+    total: OPENING_TOTAL,
+    kicker: `FIRST STEPS • ${o.stage + 1}/${OPENING_TOTAL}`,
+    title: def.title,
+    hint,
+    icon: def.icon,
+    touch,
+    countdown,
+    pulse,
+    target: { region: 'station', anchorId: def.target, x: t.x, z: t.z },
+  };
+}
+
+/**
+ * Advance the opening as far as the state allows (several beats at once when
+ * the player acted out of order). Returns the beat ids that just completed.
+ * Keeps the legacy `state.onboarding.step` in step for old callers/tests.
+ */
+function advanceOpening(state) {
+  const o = ensureOpening(state);
+  const from = o.stage;
+  const finished = [];
+  while (o.stage < OPENING_TOTAL) {
+    const def = OPENING_STAGE_DEFS[o.stage];
+    let ok = false;
+    try { ok = Boolean(def.done(state)); } catch { ok = false; }
+    if (!ok) break;
+    finished.push(def.id);
+    o.stage += 1;
+  }
+  if (state.onboarding && typeof state.onboarding === 'object') {
+    state.onboarding.step = o.stage >= 4 ? 4 : o.stage;
+  }
+  return { from, to: o.stage, finished, done: o.stage >= OPENING_TOTAL };
+}
+
+__exports["OPENING_TARGETS"] = OPENING_TARGETS;
+__exports["OPENING_STAGE_DEFS"] = OPENING_STAGE_DEFS;
+__exports["OPENING_STAGE_IDS"] = OPENING_STAGE_IDS;
+__exports["OPENING_TOTAL"] = OPENING_TOTAL;
+__exports["OPENING_INDEX"] = OPENING_INDEX;
+__exports["OPENING_UNLOCKS"] = OPENING_UNLOCKS;
+__exports["defaultOpeningState"] = defaultOpeningState;
+__exports["doneOpeningState"] = doneOpeningState;
+__exports["ensureOpening"] = ensureOpening;
+__exports["openingDone"] = openingDone;
+__exports["openingStage"] = openingStage;
+__exports["openingFeature"] = openingFeature;
+__exports["openingJournalTab"] = openingJournalTab;
+__exports["openingTabAllowed"] = openingTabAllowed;
+__exports["openingGoal"] = openingGoal;
+__exports["advanceOpening"] = advanceOpening;
+});
+
 __define("site/src/sim/state.js", function (__exports, __req) {
 "use strict";
 const { GAME_VERSION, GENERATION_VERSION, MODES, CROPS, STORY_THREADS, RESIDENTS } = __req("site/src/content/world.js");
 const { seasonOf } = __req("site/src/sim/clock.js");
 const { EVENING_GUEST_IDS, EVENING_MORNING_IDS } = __req("site/src/content/endgame.js");
+const { defaultOpeningState } = __req("site/src/sim/opening.js");
 
 const SCHEMA_VERSION = 1;
 const START_MINUTE = 16 * 60 + 52;
@@ -3039,6 +3481,8 @@ function createInitialState(options = {}) {
     revision: 0,
     status: 'active', // active | resumable | memorial | retired
     onboarding: { step: 0, moved: 0 },
+    // The guided first evening and first morning (see sim/opening.js).
+    opening: defaultOpeningState(),
     createdAt: options.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     calendar: {
@@ -98293,9 +98737,12 @@ function engineBlock(ctx) {
 function soundBlock(ctx) {
   const m = ctx.materials;
   // Cobalt open water and layered distant swells.
+  // A matte-satin cobalt: heavy clearcoat gloss under the warm key light was
+  // reflecting amber over the blue and reading olive, so keep the sheen mild.
   const oceanMat = new THREE.MeshPhysicalMaterial({
-    color: 0x194da7, roughness: 0.16, metalness: 0.11, transparent: true, opacity: 0.92,
-    clearcoat: 0.72, clearcoatRoughness: 0.15, depthWrite: false, side: THREE.DoubleSide,
+    color: 0x1b5cc4, roughness: 0.42, metalness: 0.02, transparent: true, opacity: 0.94,
+    clearcoat: 0.18, clearcoatRoughness: 0.5, depthWrite: false, side: THREE.DoubleSide,
+    emissive: 0x06204a, emissiveIntensity: 0.55,
   });
   worldGridPlane(ctx, oceanMat, 76, 58, 0, 0.02, 0);
   const deepMat = new THREE.MeshBasicMaterial({ color: 0x102950, transparent: true, opacity: 0.5, depthWrite: false });
@@ -100267,6 +100714,11 @@ class OpenWorld {
         if (!o.isMesh) return;
         const box = new THREE.Box3().setFromObject(o);
         const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        // Region-spanning floors, seas and ice sheets are never corridor clutter
+        // (the Outer Sound sea plane's centre sits on the ferry-walk swath, and
+        // hiding it uncovered the olive world terrain underneath).
+        if (size.x > 14 || size.z > 14) return;
         // Authored content on the region's own play surface is never carved:
         // the connector swaths overlap the decks where roads start, and hiding
         // deck furniture there (walls, arches, pillars, beds, the west arbor)
@@ -101066,6 +101518,10 @@ class Lighting {
     const lamp = clamp(tod.lamp + 0.22 * sev, 0, 1.15);
     const cool = clamp(tod.cool + 0.2 * sev, 0, 1);
     const sunEl = clamp(Math.sin(((hour - 6) / 12) * Math.PI), 0, 1);
+    // Districts whose own sky is already deep blue (Outer Sound, Drowned Ward,
+    // Weather Engine, the lungworks...) keep their cobalt water under the warm
+    // hour: the amber sun and wash are damped so blue never turns olive.
+    const coolId = clamp((id.hemiSky.b - id.hemiSky.r) * 2.2, 0, 1);
 
     t.key = tod.key; t.hemi = tod.hemi; t.rim = tod.rim; t.amb = tod.amb; t.expo = tod.expo; t.fog = tod.fog;
     t.lamp = lamp; t.cool = cool; t.sev = sev; t.sunEl = sunEl;
@@ -101079,23 +101535,23 @@ class Lighting {
     t.fogDensity = id.fogDensity * tod.fog * (1 + 0.5 * sev);
 
     // Colours: start from the district's own identity and tilt with the hour.
-    const keyMix = clamp(0.34 + 0.5 * cool + (tod.key < 0.8 ? 0.2 : 0), 0, 0.86);
+    const keyMix = clamp((0.34 + 0.5 * cool + (tod.key < 0.8 ? 0.2 : 0)) * (1 - 0.5 * coolId), 0, 0.86);
     t.keyCol.copy(id.sun).lerp(tod.keyC, keyMix).lerp(COOL_WASH, 0.22 * sev);
-    t.hemiSky.copy(id.hemiSky).lerp(tod.skyC, 0.42 + 0.36 * cool).lerp(COOL_WASH, 0.2 * sev);
+    t.hemiSky.copy(id.hemiSky).lerp(tod.skyC, (0.42 + 0.36 * cool) * (1 - 0.3 * coolId)).lerp(COOL_WASH, 0.2 * sev);
     t.hemiGround.copy(id.hemiGround).lerp(tod.horC, 0.32 + 0.25 * cool).lerp(STORM_WASH, 0.16 * sev);
     t.rimCol.copy(id.rim).lerp(tod.rimC, 0.38 + 0.48 * cool);
     t.ambCol.copy(id.hemiGround).lerp(tod.skyC, 0.45 + 0.2 * cool);
     t.fillCol.copy(id.glow).lerp(WARM_BOUNCE, 0.45).lerp(COOL_WASH, 0.25 * sev);
-    t.fogCol.copy(id.fog).lerp(tod.horC, 0.3 + 0.3 * cool).lerp(STORM_WASH, 0.34 * sev);
+    t.fogCol.copy(id.fog).lerp(tod.horC, (0.3 + 0.3 * cool) * (1 - 0.45 * coolId)).lerp(STORM_WASH, 0.34 * sev);
     t.bgCol.copy(id.background).lerp(tod.skyC, 0.5 + 0.15 * cool).lerp(STORM_WASH, 0.22 * sev);
     t.skyTop.copy(t.bgCol);
-    t.skyHor.copy(id.fog).lerp(tod.horC, 0.58).lerp(STORM_WASH, 0.3 * sev);
+    t.skyHor.copy(id.fog).lerp(tod.horC, 0.58 * (1 - 0.5 * coolId)).lerp(STORM_WASH, 0.3 * sev);
     t.skyGlow.copy(id.glow).lerp(tod.glowC, 0.68).lerp(COOL_WASH, 0.2 * sev);
     t.moteCol.copy(id.glow).lerp(tod.glowC, 0.6);
 
     // Grade overlay: a warm amber wash at golden hour/dusk, a very faint warm
     // neutral by day, a cool blue wash at night and in rain (never a grey).
-    const warmW = clamp(1 - cool * 1.9, 0, 1) * clamp(lamp * 1.5, 0, 1);
+    const warmW = clamp(1 - cool * 1.9, 0, 1) * clamp(lamp * 1.5, 0, 1) * (1 - 0.6 * coolId);
     const coolW = clamp(cool * 1.1 + sev * 0.25, 0, 1);
     const warmC = [255, 182, 112], neutralC = [255, 236, 206], coolC = [126, 148, 222];
     for (let i = 0; i < 3; i += 1) {
@@ -103454,8 +103910,8 @@ __define("site/src/ui/shell.js", function (__exports, __req) {
 const { TOOLS, CROPS, MODES, REGIONS } = __req("site/src/content/world.js");
 const { activeLeads } = __req("site/src/sim/story.js");
 const { formatClock, weatherAt, seasonOf } = __req("site/src/sim/clock.js");
-const { onboardingHint } = __req("site/src/sim/state.js");
-const { icon, TOOL_ICON, TOOL_SHORT } = __req("site/src/ui/icons.js");
+const { openingGoal, openingFeature } = __req("site/src/sim/opening.js");
+const { icon, contentIcon, TOOL_ICON, TOOL_SHORT } = __req("site/src/ui/icons.js");
 
 const $ = (id) => document.getElementById(id);
 
@@ -103477,8 +103933,12 @@ class Shell {
       'film-card-title', 'film-card-sub', 'film-play', 'film-time', 'film-seek', 'film-chapters',
       'film-credits-btn', 'film-export-btn', 'film-side', 'fade', 'boot-error', 'btn-continue', 'btn-new',
       'btn-title-film', 'btn-title-settings', 'btn-memorials',
+      'opening-guide', 'opening-progress', 'opening-icon', 'opening-kicker', 'opening-title', 'opening-hint',
+      'goal-bubble', 'goal-bubble-icon',
     ]) this.el[id] = $(id);
     this.dialogue = null;
+    this.bubbleKey = '';
+    this.bubbleAt = { x: -1, y: -1 };
     this.panelParent = null;
     this.bound = false;
     for (const slot of document.querySelectorAll('[data-icon]')) {
@@ -103718,13 +104178,36 @@ class Shell {
       this.el[key]?.classList?.toggle('is-idle', idleAction);
       if (this.el[key]) this.el[key].dataset.idle = idleAction ? 'true' : 'false';
     }
+    // Guided opening: one goal, one icon, one short line; features arrive one
+    // at a time (see sim/opening.js). After it the usual lead chip returns.
+    const coarse = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth <= 800;
+    const goal = openingGoal(state, { touch: coarse });
+    document.body.classList.toggle('opening-active', Boolean(goal));
+    this.el['opening-guide'].hidden = !goal;
+    if (goal) {
+      this.el['opening-kicker'].textContent = goal.kicker;
+      this.el['opening-title'].textContent = goal.title;
+      this.el['opening-hint'].textContent = goal.hint;
+      const iconKey = `${goal.icon[0]}:${goal.icon[1]}`;
+      if (this.el['opening-icon'].dataset.key !== iconKey) {
+        this.el['opening-icon'].innerHTML = contentIcon(goal.icon[0], goal.icon[1], 'ui-icon ci');
+        this.el['opening-icon'].dataset.key = iconKey;
+      }
+      this.el['opening-progress'].style.width = `${Math.round((goal.index / goal.total) * 100)}%`;
+    }
+    for (const [feature, cls] of [
+      ['use', 'lock-use'], ['tools', 'lock-tools'], ['evade', 'lock-evade'],
+      ['journal', 'lock-journal'], ['map', 'lock-map'], ['build', 'lock-build'],
+      ['vitals', 'lock-vitals'], ['inspect', 'lock-ctxmore'],
+    ]) document.body.classList.toggle(cls, !openingFeature(state, feature));
+    this.el['clock-pill'].classList.toggle('signal-soon', Boolean(goal?.pulse));
     const leads = activeLeads(state);
     const lead = leads.find((l) => !l.complete) || leads.find((l) => !l.complete && l.ready);
-    const firstHint = onboardingHint(state, (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth <= 800);
-    if (firstHint) {
-      this.el['lead-thread'].textContent = `FIRST STEPS • ${firstHint.step + 1}/4`;
-      this.el['lead-title'].textContent = firstHint.title;
-      this.el['lead-hint'].textContent = firstHint.text;
+    if (goal) {
+      // The guide card carries the goal while the opening runs.
+      this.el['lead-thread'].textContent = goal.kicker;
+      this.el['lead-title'].textContent = goal.title;
+      this.el['lead-hint'].textContent = goal.hint;
     } else if (lead) {
       this.el['lead-thread'].textContent = `${lead.thread.id} • ${lead.threadName.toUpperCase()}`;
       this.el['lead-title'].textContent = lead.scene.title;
@@ -103750,6 +104233,29 @@ class Shell {
     document.body.classList.toggle('hide-icon-labels', state.settings.showButtonLabels === false);
     document.body.classList.toggle('touch', Boolean(state.settings.touchControls && (matchMedia('(pointer: coarse)').matches || innerWidth < 800)));
     document.documentElement.style.setProperty('--text-scale', String(state.settings.textScale || 1));
+  }
+
+  // The little icon that bobs over the next thing to do in the scene. Null
+  // hides it. Positioned in viewport pixels by the app from the live camera.
+  setGoalBubble(cue) {
+    const el = this.el['goal-bubble'];
+    if (!el) return;
+    if (!cue) {
+      if (!el.hidden) el.hidden = true;
+      return;
+    }
+    const key = cue.key || '';
+    if (key !== this.bubbleKey) {
+      const [kind, id] = (cue.icon || ['misc', 'spark']);
+      this.el['goal-bubble-icon'].innerHTML = contentIcon(kind, id, 'ui-icon ci');
+      this.bubbleKey = key;
+    }
+    const x = Math.round(cue.x), y = Math.round(cue.y);
+    if (el.hidden || Math.abs(x - this.bubbleAt.x) > 0.5 || Math.abs(y - this.bubbleAt.y) > 0.5) {
+      this.bubbleAt = { x, y };
+      el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+    }
+    if (el.hidden) el.hidden = false;
   }
 
   setSaveStamp(kind, text = null) {
@@ -107490,6 +107996,7 @@ const { buildFilmEdit, validateEdit } = __req("site/src/sim/film-model.js");
 const { formatClock, weatherAt, nextSignalAbsolute, dayFromAbsolute, minuteFromAbsolute } = __req("site/src/sim/clock.js");
 const { generateValidatedCell } = __req("site/src/sim/frontier.js");
 const { onboardingHint } = __req("site/src/sim/state.js");
+const { openingDone, openingTabAllowed, openingGoal } = __req("site/src/sim/opening.js");
 const { icon, contentIcon, TOOL_ICON, TOOL_SHORT } = __req("site/src/ui/icons.js");
 
 function esc(value) {
@@ -107531,13 +108038,18 @@ const MAP_LINKS = [
 ];
 
 function journalTabs(state, active) {
-  return `<button class="panel-tab tab-with-icon" data-qa="map" data-panel-action="open-map">${icon('map')}<span>Map</span></button>` + PANEL_TABS.map(([id, label, ic]) =>
+  // During the guided opening the journal only carries the tabs that make
+  // sense on the first morning (see sim/opening.js); the rest arrive with the
+  // kettle. A finished opening shows every tab as before.
+  const tabs = openingDone(state) ? PANEL_TABS : PANEL_TABS.filter(([id]) => openingTabAllowed(state, id));
+  return `<button class="panel-tab tab-with-icon" data-qa="map" data-panel-action="open-map">${icon('map')}<span>Map</span></button>` + tabs.map(([id, label, ic]) =>
     `<button class="panel-tab tab-with-icon" role="tab" aria-selected="${active === id}" data-journal-tab="${id}">${contentIcon('tab', ic)}<span>${label}</span></button>`,
   ).join('');
 }
 
 function renderJournal(app, tab = 'leads') {
   const state = app.state;
+  if (!openingTabAllowed(state, tab)) tab = 'leads';
   const content = {
     leads: renderLeads(state),
     garden: renderGarden(state),
@@ -108353,7 +108865,8 @@ function renderOruPulsePanel(app, phase = 1) {
 }
 
 function renderPausePanel(state) {
-  const hint = onboardingHint(state);
+  const goal = openingGoal(state);
+  const hint = goal ? { title: goal.title, text: goal.hint } : onboardingHint(state);
   const lead = activeLeads(state).find((l) => !l.complete) || null;
   const next = hint
     ? { title: hint.title, text: hint.text }
@@ -108559,7 +109072,7 @@ __exports["renderSmallStories"] = renderSmallStories;
 __define("site/src/main.js", function (__exports, __req) {
 "use strict";
 const { MODES, REGIONS, TOOLS, CROPS, RECIPES, BUILDINGS, ACHIEVEMENTS, VOICE_CUES } = __req("site/src/content/world.js");
-const { createInitialState, normalizeSeed, assertValidStateNumbers, onboardingHint } = __req("site/src/sim/state.js");
+const { createInitialState, normalizeSeed, assertValidStateNumbers } = __req("site/src/sim/state.js");
 const { SaveStore, validateImport, exportState, canResume } = __req("site/src/sim/persistence.js");
 const { dispatch, submitPanel, tickWorld, availableInteractions, primaryInteraction, autoProgress, emit } = __req("site/src/sim/commands.js");
 const { advanceInvariant, resetEnteringInvariant, invariantAt, INVARIANT_EVENTS } = __req("site/src/sim/invariant.js");
@@ -108576,6 +109089,8 @@ const { Shell } = __req("site/src/ui/shell.js");
 const { renderLastEveningPanel } = __req("site/src/ui/endgame-panels.js");
 const { eveningChoices, eveningPrimary, eveningInteract, eveningCeremony, eveningEndingCard, eveningStatus } = __req("site/src/sim/evening.js");
 const { icon } = __req("site/src/ui/icons.js");
+const THREE = __req("site/vendor/three/build/three.module.js");
+const { OPENING_INDEX, OPENING_UNLOCKS, openingGoal, openingFeature, openingJournalTab, openingDone, openingStage, ensureOpening, advanceOpening, doneOpeningState } = __req("site/src/sim/opening.js");
 const { renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials, renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel, renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel, renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc } = __req("site/src/ui/panels.js");
 const { generateValidatedCell } = __req("site/src/sim/frontier.js");
 const { planWalkPath, planStationLoop, resolveStep } = __req("site/src/sim/walk-path.js");
@@ -108670,6 +109185,8 @@ class RainApp {
     this.qaReady = false;
     this.qaLastPanel = 'world';
     this.lastSavedLabel = null;
+    this._goalVec = null;
+    this._openingLastStage = -1;
   }
 
   async init() {
@@ -108716,6 +109233,7 @@ class RainApp {
     state.calendar.opening = false;
     state.calendar.minute = 17 * 60 + 10;
     state.onboarding = { step: 4, moved: 0 };
+    state.opening = doneOpeningState();
     state.station.firstEveningResolved = true;
     state.story.I.cursor = 1;
     state.tools.owned = [...new Set([...state.tools.owned, 'pick'])];
@@ -108962,6 +109480,8 @@ class RainApp {
 
   async enterPlay(state, options = {}) {
     this.state = state;
+    ensureOpening(state);
+    this._openingLastStage = -1;
     this.view = 'play';
     this.ui.hideTitle();
     this.ui.showHUD(true);
@@ -108977,9 +109497,14 @@ class RainApp {
     this.syncRendererState(true);
     this.ui.setSaveStamp('saved', options.fromSave ? 'journey resumed' : 'new ticket stamped');
     this.updateHudNow(true);
-    if (options.first && state.onboarding?.step === 0 && this.leadChipHidden()) {
-      const hint = onboardingHint(state, true);
-      if (hint) this.ui.toast(hint.text, 'info', 6000);
+    this.updateGoalBubble();
+    // One quiet line to open the evening; the guide card and the ring do the rest.
+    if (options.first && openingStage(state)?.id === 'wake') {
+      setTimeout(() => {
+        if (this.state === state && this.view === 'play' && openingStage(state)?.id === 'wake') {
+          this.ui.toast('Purl wakes at the edge of the Last Platform. Something red waits by the old bench.', 'info', 4800);
+        }
+      }, 500);
     }
     if (!this.qaMode) {
       this.unlockAudio().then(() => {
@@ -109263,6 +109788,7 @@ class RainApp {
     this.syncRendererState(false);
     this.advanceOnboarding();
     this.updateHud(false);
+    this.updateGoalBubble();
     const weather = weatherAt(state);
     const weatherId = `${weather.id}:${state.player.region}`;
     if (weatherId !== this.lastWeatherId) {
@@ -109274,22 +109800,66 @@ class RainApp {
     if (this.buildMode) this.updateBuildGhost();
   }
 
+  openingAllows(feature) {
+    return !this.state || openingFeature(this.state, feature);
+  }
+
+  // Advance the guided opening (see sim/opening.js) and celebrate each beat
+  // that just completed. Out-of-order play is caught up here, one beat at a
+  // time, with a short chime for the moments that hand a feature over.
   advanceOnboarding() {
     const s = this.state;
-    const o = s?.onboarding;
-    if (!o || o.step >= 4) return;
-    let next = o.step;
-    if (next === 0 && (o.moved >= 0.5 || s.station.cupTaken)) next = 1;
-    if (next === 1 && s.station.cupTaken) next = 2;
-    if (next === 2 && s.plant.open) next = 3;
-    if (next === 3 && s.station.firstEveningResolved) next = 4;
-    if (next > o.step) {
-      o.step = next;
-      const hint = onboardingHint(s, true);
-      // On wide screens the FIRST STEPS card already shows the hint; only the
-      // small layout (where that card is hidden) gets the toast instead.
-      if (hint && this.leadChipHidden()) this.ui.toast(hint.text, 'info', 5600);
+    if (!s) return;
+    const res = advanceOpening(s);
+    if (!res.finished.length) return;
+    for (const id of res.finished) {
+      const line = OPENING_UNLOCKS[id];
+      if (line) {
+        this.ui.toast(line, 'achievement', 3000);
+        this.audio.sfx?.('chime');
+      }
     }
+    this.updateHudNow(true);
+  }
+
+  // Project the current goal onto the HUD: ring on the ground, icon bubble
+  // above the anchor, and nothing at all once the opening is finished.
+  updateGoalBubble() {
+    const state = this.state;
+    const ui = this.ui;
+    if (!state || !ui?.setGoalBubble) return;
+    if (this.view !== 'play' || !this.renderer?.camera) {
+      ui.setGoalBubble(null);
+      return;
+    }
+    const goal = openingGoal(state);
+    if (!goal) {
+      this._openingLastStage = -1;
+      ui.setGoalBubble(null);
+      if (!this.moveTarget) this.renderer.setTargetMarker?.(NaN, NaN);
+      return;
+    }
+    const a = this.renderer.anchors?.[`${goal.target.region}:${goal.target.anchorId}`];
+    const x = a ? a.x : goal.target.x;
+    const z = a ? a.z : goal.target.z;
+    const y = (a && Number.isFinite(a.y) ? a.y : (this.renderer.world?.groundHeightAt?.(x, z) ?? 0));
+    const px = state.player.x, pz = state.player.z;
+    const dist = Math.hypot(px - x, pz - z);
+    const quiet = Boolean(this.panelKind || ui.isDialogueOpen());
+    // The ground ring marks the next verb unless a click target already owns it.
+    if (!quiet && !this.moveTarget && dist > 1.6) this.renderer.setTargetMarker?.(x, z);
+    if (quiet || dist <= 1.6) {
+      ui.setGoalBubble(null);
+      return;
+    }
+    if (!this._goalVec) this._goalVec = new THREE.Vector3();
+    const cam = this.renderer.camera;
+    this._goalVec.set(x, y + 1.15, z).project(cam);
+    const w = window.innerWidth, h = window.innerHeight;
+    const sx = (this._goalVec.x * 0.5 + 0.5) * w;
+    const sy = (-this._goalVec.y * 0.5 + 0.5) * h;
+    const onScreen = this._goalVec.z < 1 && sx > 16 && sx < w - 16 && sy > 40 && sy < h - 60;
+    ui.setGoalBubble(onScreen ? { icon: goal.icon, key: `${goal.id}`, x: sx, y: sy } : null);
   }
 
   leadChipHidden() {
@@ -109582,9 +110152,27 @@ class RainApp {
       }
     }
     if (anchorId) {
+      // During the guided opening the ringed goal owns the prompt whenever Purl
+      // is within its reach, so a neighbouring anchor cannot steal the verb
+      // (the bench nook sits inside the flag's radius; the kettle beside the shelter).
+      const guided = openingGoal(state);
+      if (guided && guided.target && state.player.region === 'station' && guided.target.anchorId !== anchorId) {
+        const ga = this.renderer.anchors?.[`${guided.target.region}:${guided.target.anchorId}`];
+        if (ga && Math.hypot(x - ga.x, z - ga.z) <= (ga.radius || 2.4) + 0.3) {
+          anchorId = guided.target.anchorId;
+          anchorRegion = guided.target.region;
+          anchor = ga;
+        }
+      }
       // Last Evening guests and morning rounds take the prompt while they wait.
       const evening = eveningPrimary(state, anchorRegion, anchorId);
-      const primary = evening || primaryInteraction(state, anchorRegion, anchorId);
+      let primary = evening || primaryInteraction(state, anchorRegion, anchorId);
+      // First night: the bench offers "Rest until morning" so the opening can
+      // reach the first morning; the shelter-naming panel is a later treat.
+      if (primary && primary.id === 'shelter_name' && !openingDone(state)) {
+        const rest = availableInteractions(state, anchorRegion, anchorId).find((o) => o.id === 'shelter_rest' && o.enabled);
+        if (rest) primary = rest;
+      }
       if (primary) {
         return {
           kind: 'anchor', anchorId, anchorRegion, action: primary.id,
@@ -109609,11 +110197,13 @@ class RainApp {
   updateHud(force = false) {
     if (!this.state) return;
     this.currentContext = this.computeContext();
+    const goal = openingGoal(this.state);
     const sig = [
       this.currentContext.kind, this.currentContext.anchorId, this.currentContext.plotId,
       this.currentContext.action, this.currentContext.label, this.currentContext.enabled,
       this.state.tools.selected, this.state.player.water, Math.floor(this.state.player.health * 2),
       Math.floor(this.state.player.energy), Math.floor(this.state.player.hunger),
+      goal ? `${goal.id}:${goal.countdown}:${goal.pulse ? 1 : 0}` : 'open',
     ].join('|');
     this.hudTimer += 1;
     if (!force && sig === this.contextSignature && this.hudTimer < 18) return;
@@ -109667,6 +110257,7 @@ class RainApp {
       this.buildAction('place');
       return;
     }
+    if (!this.openingAllows('use')) return;
     const ctx = this.computeContext();
     this.currentContext = ctx;
     if (ctx.kind === 'plot') {
@@ -109707,6 +110298,7 @@ class RainApp {
 
   async inspectNearby() {
     if (!this.state) return;
+    if (!this.openingAllows('inspect')) return;
     if (this.view === 'invariant') return this.invariantMenu();
     if (this.ui.isDialogueOpen()) return;
     if (this.buildMode) return this.buildAction('cancel');
@@ -109752,6 +110344,7 @@ class RainApp {
 
   evade() {
     if (this.qaMode) return;
+    if (!this.openingAllows('evade')) return;
     if (this.ui.isDialogueOpen()) return this.ui.closeDialogue();
     if (this.view === 'invariant') return this.invariantMenu();
     if (this.buildMode) return this.buildAction('cancel');
@@ -110156,6 +110749,8 @@ class RainApp {
 
   openJournal(tab = 'leads') {
     if (!this.state) return;
+    if (!this.openingAllows('journal')) return;
+    tab = openingJournalTab(this.state, tab);
     if (this.view === 'play' || this.view === 'invariant') this.flushInput();
     this.journalTab = tab;
     this.panelKind = 'journal';
@@ -110167,6 +110762,9 @@ class RainApp {
 
   openMap(parent = null) {
     if (!this.state) return;
+    const opening = ensureOpening(this.state);
+    if (!this.openingAllows('map') && opening.stage < OPENING_INDEX.board) return;
+    if (opening.stage === OPENING_INDEX.board) opening.sawMap = true;
     this.flushInput();
     this.mapParent = parent;
     this.mapSelection = this.state.player.region;
@@ -110214,6 +110812,7 @@ class RainApp {
 
   openToolWheel() {
     if (!this.state || this.view !== 'play' || this.panelKind || this.ui.isDialogueOpen()) return;
+    if (!this.openingAllows('tools')) return;
     this.flushInput();
     this.panelKind = 'wheel';
     this.wheelPreview = this.state.tools.selected;
@@ -110243,6 +110842,7 @@ class RainApp {
 
   openBuild() {
     if (!this.state || this.view !== 'play') return;
+    if (!this.openingAllows('build')) return;
     if (this.state.home.phase < 2) {
       this.ui.toast('Home opens after a shared meal, two fertile squares and one repaired route. The plan drawer is waiting.', 'info', 4000);
       this.openJournal('home');
@@ -110799,6 +111399,7 @@ class RainApp {
   useFlagShortcut() {
     const state = this.state;
     if (!state) return;
+    if (!this.openingAllows('tools')) return;
     if (state.engine.lastEveningBegun && !state.engine.finalCommitted) {
       this.offerFinalGesture();
       return;

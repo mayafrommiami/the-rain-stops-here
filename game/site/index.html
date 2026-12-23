@@ -84,6 +84,15 @@
           <button class="icon-btn" data-caption="Build" id="btn-build" aria-label="Open building plans (B)" title="Build — B"><span class="icon-slot" data-icon="build"></span><kbd>B</kbd></button>
           <button class="icon-btn" data-caption="Pause" id="btn-pause" aria-label="Pause (Esc)" title="Pause — Esc"><span class="icon-slot" data-icon="pause"></span></button>
         </div>
+        <div id="opening-guide" class="opening-guide" hidden aria-live="polite">
+          <span id="opening-icon" class="opening-icon" aria-hidden="true"></span>
+          <div class="opening-copy">
+            <span id="opening-kicker" class="opening-kicker">FIRST STEPS • 1/12</span>
+            <strong id="opening-title">Walk the platform</strong>
+            <small id="opening-hint">W A S D, arrows or click the tiles</small>
+            <span class="opening-bar"><i id="opening-progress"></i></span>
+          </div>
+        </div>
         <button id="lead-chip" class="lead-chip" aria-label="Open current story lead">
           <span id="lead-thread">I • THE STATIONKEEPER</span>
           <strong id="lead-title">The salute</strong>
@@ -143,6 +152,10 @@
       </div>
 
       <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+      <div id="goal-bubble" class="goal-bubble" hidden aria-hidden="true">
+        <span id="goal-bubble-icon" class="goal-bubble-icon"></span>
+      </div>
     </section>
 
     <section id="panel-layer" class="panel-layer" hidden aria-modal="true" role="dialog">

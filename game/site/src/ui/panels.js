@@ -9,6 +9,7 @@ import { buildFilmEdit, validateEdit } from '../sim/film-model.js';
 import { formatClock, weatherAt, nextSignalAbsolute, dayFromAbsolute, minuteFromAbsolute } from '../sim/clock.js';
 import { generateValidatedCell } from '../sim/frontier.js';
 import { onboardingHint } from '../sim/state.js';
+import { openingDone, openingTabAllowed, openingGoal } from '../sim/opening.js';
 import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
 export function esc(value) {
@@ -50,13 +51,18 @@ const MAP_LINKS = [
 ];
 
 export function journalTabs(state, active) {
-  return `<button class="panel-tab tab-with-icon" data-qa="map" data-panel-action="open-map">${icon('map')}<span>Map</span></button>` + PANEL_TABS.map(([id, label, ic]) =>
+  // During the guided opening the journal only carries the tabs that make
+  // sense on the first morning (see sim/opening.js); the rest arrive with the
+  // kettle. A finished opening shows every tab as before.
+  const tabs = openingDone(state) ? PANEL_TABS : PANEL_TABS.filter(([id]) => openingTabAllowed(state, id));
+  return `<button class="panel-tab tab-with-icon" data-qa="map" data-panel-action="open-map">${icon('map')}<span>Map</span></button>` + tabs.map(([id, label, ic]) =>
     `<button class="panel-tab tab-with-icon" role="tab" aria-selected="${active === id}" data-journal-tab="${id}">${contentIcon('tab', ic)}<span>${label}</span></button>`,
   ).join('');
 }
 
 export function renderJournal(app, tab = 'leads') {
   const state = app.state;
+  if (!openingTabAllowed(state, tab)) tab = 'leads';
   const content = {
     leads: renderLeads(state),
     garden: renderGarden(state),
@@ -872,7 +878,8 @@ export function renderOruPulsePanel(app, phase = 1) {
 }
 
 export function renderPausePanel(state) {
-  const hint = onboardingHint(state);
+  const goal = openingGoal(state);
+  const hint = goal ? { title: goal.title, text: goal.hint } : onboardingHint(state);
   const lead = activeLeads(state).find((l) => !l.complete) || null;
   const next = hint
     ? { title: hint.title, text: hint.text }

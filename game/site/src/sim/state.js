@@ -3,6 +3,7 @@ import {
 } from '../content/world.js';
 import { seasonOf } from './clock.js';
 import { EVENING_GUEST_IDS, EVENING_MORNING_IDS } from '../content/endgame.js';
+import { defaultOpeningState } from './opening.js';
 
 export const SCHEMA_VERSION = 1;
 export const START_MINUTE = 16 * 60 + 52;
@@ -91,6 +92,8 @@ export function createInitialState(options = {}) {
     revision: 0,
     status: 'active', // active | resumable | memorial | retired
     onboarding: { step: 0, moved: 0 },
+    // The guided first evening and first morning (see sim/opening.js).
+    opening: defaultOpeningState(),
     createdAt: options.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     calendar: {

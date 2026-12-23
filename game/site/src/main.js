@@ -1,7 +1,7 @@
 import {
   MODES, REGIONS, TOOLS, CROPS, RECIPES, BUILDINGS, ACHIEVEMENTS, VOICE_CUES,
 } from './content/world.js';
-import { createInitialState, normalizeSeed, assertValidStateNumbers, onboardingHint } from './sim/state.js';
+import { createInitialState, normalizeSeed, assertValidStateNumbers } from './sim/state.js';
 import {
   SaveStore, validateImport, exportState, canResume,
 } from './sim/persistence.js';
@@ -33,6 +33,11 @@ import {
   eveningChoices, eveningPrimary, eveningInteract, eveningCeremony, eveningEndingCard, eveningStatus,
 } from './sim/evening.js';
 import { icon } from './ui/icons.js';
+import * as THREE from 'three';
+import {
+  OPENING_INDEX, OPENING_UNLOCKS, openingGoal, openingFeature, openingJournalTab, openingDone,
+  openingStage, ensureOpening, advanceOpening, doneOpeningState,
+} from './sim/opening.js';
 import {
   renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials,
   renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel,
@@ -132,6 +137,8 @@ class RainApp {
     this.qaReady = false;
     this.qaLastPanel = 'world';
     this.lastSavedLabel = null;
+    this._goalVec = null;
+    this._openingLastStage = -1;
   }
 
   async init() {
@@ -178,6 +185,7 @@ class RainApp {
     state.calendar.opening = false;
     state.calendar.minute = 17 * 60 + 10;
     state.onboarding = { step: 4, moved: 0 };
+    state.opening = doneOpeningState();
     state.station.firstEveningResolved = true;
     state.story.I.cursor = 1;
     state.tools.owned = [...new Set([...state.tools.owned, 'pick'])];
@@ -424,6 +432,8 @@ class RainApp {
 
   async enterPlay(state, options = {}) {
     this.state = state;
+    ensureOpening(state);
+    this._openingLastStage = -1;
     this.view = 'play';
     this.ui.hideTitle();
     this.ui.showHUD(true);
@@ -439,9 +449,14 @@ class RainApp {
     this.syncRendererState(true);
     this.ui.setSaveStamp('saved', options.fromSave ? 'journey resumed' : 'new ticket stamped');
     this.updateHudNow(true);
-    if (options.first && state.onboarding?.step === 0 && this.leadChipHidden()) {
-      const hint = onboardingHint(state, true);
-      if (hint) this.ui.toast(hint.text, 'info', 6000);
+    this.updateGoalBubble();
+    // One quiet line to open the evening; the guide card and the ring do the rest.
+    if (options.first && openingStage(state)?.id === 'wake') {
+      setTimeout(() => {
+        if (this.state === state && this.view === 'play' && openingStage(state)?.id === 'wake') {
+          this.ui.toast('Purl wakes at the edge of the Last Platform. Something red waits by the old bench.', 'info', 4800);
+        }
+      }, 500);
     }
     if (!this.qaMode) {
       this.unlockAudio().then(() => {
@@ -725,6 +740,7 @@ class RainApp {
     this.syncRendererState(false);
     this.advanceOnboarding();
     this.updateHud(false);
+    this.updateGoalBubble();
     const weather = weatherAt(state);
     const weatherId = `${weather.id}:${state.player.region}`;
     if (weatherId !== this.lastWeatherId) {
@@ -736,22 +752,66 @@ class RainApp {
     if (this.buildMode) this.updateBuildGhost();
   }
 
+  openingAllows(feature) {
+    return !this.state || openingFeature(this.state, feature);
+  }
+
+  // Advance the guided opening (see sim/opening.js) and celebrate each beat
+  // that just completed. Out-of-order play is caught up here, one beat at a
+  // time, with a short chime for the moments that hand a feature over.
   advanceOnboarding() {
     const s = this.state;
-    const o = s?.onboarding;
-    if (!o || o.step >= 4) return;
-    let next = o.step;
-    if (next === 0 && (o.moved >= 0.5 || s.station.cupTaken)) next = 1;
-    if (next === 1 && s.station.cupTaken) next = 2;
-    if (next === 2 && s.plant.open) next = 3;
-    if (next === 3 && s.station.firstEveningResolved) next = 4;
-    if (next > o.step) {
-      o.step = next;
-      const hint = onboardingHint(s, true);
-      // On wide screens the FIRST STEPS card already shows the hint; only the
-      // small layout (where that card is hidden) gets the toast instead.
-      if (hint && this.leadChipHidden()) this.ui.toast(hint.text, 'info', 5600);
+    if (!s) return;
+    const res = advanceOpening(s);
+    if (!res.finished.length) return;
+    for (const id of res.finished) {
+      const line = OPENING_UNLOCKS[id];
+      if (line) {
+        this.ui.toast(line, 'achievement', 3000);
+        this.audio.sfx?.('chime');
+      }
     }
+    this.updateHudNow(true);
+  }
+
+  // Project the current goal onto the HUD: ring on the ground, icon bubble
+  // above the anchor, and nothing at all once the opening is finished.
+  updateGoalBubble() {
+    const state = this.state;
+    const ui = this.ui;
+    if (!state || !ui?.setGoalBubble) return;
+    if (this.view !== 'play' || !this.renderer?.camera) {
+      ui.setGoalBubble(null);
+      return;
+    }
+    const goal = openingGoal(state);
+    if (!goal) {
+      this._openingLastStage = -1;
+      ui.setGoalBubble(null);
+      if (!this.moveTarget) this.renderer.setTargetMarker?.(NaN, NaN);
+      return;
+    }
+    const a = this.renderer.anchors?.[`${goal.target.region}:${goal.target.anchorId}`];
+    const x = a ? a.x : goal.target.x;
+    const z = a ? a.z : goal.target.z;
+    const y = (a && Number.isFinite(a.y) ? a.y : (this.renderer.world?.groundHeightAt?.(x, z) ?? 0));
+    const px = state.player.x, pz = state.player.z;
+    const dist = Math.hypot(px - x, pz - z);
+    const quiet = Boolean(this.panelKind || ui.isDialogueOpen());
+    // The ground ring marks the next verb unless a click target already owns it.
+    if (!quiet && !this.moveTarget && dist > 1.6) this.renderer.setTargetMarker?.(x, z);
+    if (quiet || dist <= 1.6) {
+      ui.setGoalBubble(null);
+      return;
+    }
+    if (!this._goalVec) this._goalVec = new THREE.Vector3();
+    const cam = this.renderer.camera;
+    this._goalVec.set(x, y + 1.15, z).project(cam);
+    const w = window.innerWidth, h = window.innerHeight;
+    const sx = (this._goalVec.x * 0.5 + 0.5) * w;
+    const sy = (-this._goalVec.y * 0.5 + 0.5) * h;
+    const onScreen = this._goalVec.z < 1 && sx > 16 && sx < w - 16 && sy > 40 && sy < h - 60;
+    ui.setGoalBubble(onScreen ? { icon: goal.icon, key: `${goal.id}`, x: sx, y: sy } : null);
   }
 
   leadChipHidden() {
@@ -1044,9 +1104,27 @@ class RainApp {
       }
     }
     if (anchorId) {
+      // During the guided opening the ringed goal owns the prompt whenever Purl
+      // is within its reach, so a neighbouring anchor cannot steal the verb
+      // (the bench nook sits inside the flag's radius; the kettle beside the shelter).
+      const guided = openingGoal(state);
+      if (guided && guided.target && state.player.region === 'station' && guided.target.anchorId !== anchorId) {
+        const ga = this.renderer.anchors?.[`${guided.target.region}:${guided.target.anchorId}`];
+        if (ga && Math.hypot(x - ga.x, z - ga.z) <= (ga.radius || 2.4) + 0.3) {
+          anchorId = guided.target.anchorId;
+          anchorRegion = guided.target.region;
+          anchor = ga;
+        }
+      }
       // Last Evening guests and morning rounds take the prompt while they wait.
       const evening = eveningPrimary(state, anchorRegion, anchorId);
-      const primary = evening || primaryInteraction(state, anchorRegion, anchorId);
+      let primary = evening || primaryInteraction(state, anchorRegion, anchorId);
+      // First night: the bench offers "Rest until morning" so the opening can
+      // reach the first morning; the shelter-naming panel is a later treat.
+      if (primary && primary.id === 'shelter_name' && !openingDone(state)) {
+        const rest = availableInteractions(state, anchorRegion, anchorId).find((o) => o.id === 'shelter_rest' && o.enabled);
+        if (rest) primary = rest;
+      }
       if (primary) {
         return {
           kind: 'anchor', anchorId, anchorRegion, action: primary.id,
@@ -1071,11 +1149,13 @@ class RainApp {
   updateHud(force = false) {
     if (!this.state) return;
     this.currentContext = this.computeContext();
+    const goal = openingGoal(this.state);
     const sig = [
       this.currentContext.kind, this.currentContext.anchorId, this.currentContext.plotId,
       this.currentContext.action, this.currentContext.label, this.currentContext.enabled,
       this.state.tools.selected, this.state.player.water, Math.floor(this.state.player.health * 2),
       Math.floor(this.state.player.energy), Math.floor(this.state.player.hunger),
+      goal ? `${goal.id}:${goal.countdown}:${goal.pulse ? 1 : 0}` : 'open',
     ].join('|');
     this.hudTimer += 1;
     if (!force && sig === this.contextSignature && this.hudTimer < 18) return;
@@ -1129,6 +1209,7 @@ class RainApp {
       this.buildAction('place');
       return;
     }
+    if (!this.openingAllows('use')) return;
     const ctx = this.computeContext();
     this.currentContext = ctx;
     if (ctx.kind === 'plot') {
@@ -1169,6 +1250,7 @@ class RainApp {
 
   async inspectNearby() {
     if (!this.state) return;
+    if (!this.openingAllows('inspect')) return;
     if (this.view === 'invariant') return this.invariantMenu();
     if (this.ui.isDialogueOpen()) return;
     if (this.buildMode) return this.buildAction('cancel');
@@ -1214,6 +1296,7 @@ class RainApp {
 
   evade() {
     if (this.qaMode) return;
+    if (!this.openingAllows('evade')) return;
     if (this.ui.isDialogueOpen()) return this.ui.closeDialogue();
     if (this.view === 'invariant') return this.invariantMenu();
     if (this.buildMode) return this.buildAction('cancel');
@@ -1618,6 +1701,8 @@ class RainApp {
 
   openJournal(tab = 'leads') {
     if (!this.state) return;
+    if (!this.openingAllows('journal')) return;
+    tab = openingJournalTab(this.state, tab);
     if (this.view === 'play' || this.view === 'invariant') this.flushInput();
     this.journalTab = tab;
     this.panelKind = 'journal';
@@ -1629,6 +1714,9 @@ class RainApp {
 
   openMap(parent = null) {
     if (!this.state) return;
+    const opening = ensureOpening(this.state);
+    if (!this.openingAllows('map') && opening.stage < OPENING_INDEX.board) return;
+    if (opening.stage === OPENING_INDEX.board) opening.sawMap = true;
     this.flushInput();
     this.mapParent = parent;
     this.mapSelection = this.state.player.region;
@@ -1676,6 +1764,7 @@ class RainApp {
 
   openToolWheel() {
     if (!this.state || this.view !== 'play' || this.panelKind || this.ui.isDialogueOpen()) return;
+    if (!this.openingAllows('tools')) return;
     this.flushInput();
     this.panelKind = 'wheel';
     this.wheelPreview = this.state.tools.selected;
@@ -1705,6 +1794,7 @@ class RainApp {
 
   openBuild() {
     if (!this.state || this.view !== 'play') return;
+    if (!this.openingAllows('build')) return;
     if (this.state.home.phase < 2) {
       this.ui.toast('Home opens after a shared meal, two fertile squares and one repaired route. The plan drawer is waiting.', 'info', 4000);
       this.openJournal('home');
@@ -2261,6 +2351,7 @@ class RainApp {
   useFlagShortcut() {
     const state = this.state;
     if (!state) return;
+    if (!this.openingAllows('tools')) return;
     if (state.engine.lastEveningBegun && !state.engine.finalCommitted) {
       this.offerFinalGesture();
       return;

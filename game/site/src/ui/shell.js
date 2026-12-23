@@ -1,8 +1,8 @@
 import { TOOLS, CROPS, MODES, REGIONS } from '../content/world.js';
 import { activeLeads } from '../sim/story.js';
 import { formatClock, weatherAt, seasonOf } from '../sim/clock.js';
-import { onboardingHint } from '../sim/state.js';
-import { icon, TOOL_ICON, TOOL_SHORT } from './icons.js';
+import { openingGoal, openingFeature } from '../sim/opening.js';
+import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,8 +24,12 @@ export class Shell {
       'film-card-title', 'film-card-sub', 'film-play', 'film-time', 'film-seek', 'film-chapters',
       'film-credits-btn', 'film-export-btn', 'film-side', 'fade', 'boot-error', 'btn-continue', 'btn-new',
       'btn-title-film', 'btn-title-settings', 'btn-memorials',
+      'opening-guide', 'opening-progress', 'opening-icon', 'opening-kicker', 'opening-title', 'opening-hint',
+      'goal-bubble', 'goal-bubble-icon',
     ]) this.el[id] = $(id);
     this.dialogue = null;
+    this.bubbleKey = '';
+    this.bubbleAt = { x: -1, y: -1 };
     this.panelParent = null;
     this.bound = false;
     for (const slot of document.querySelectorAll('[data-icon]')) {
@@ -265,13 +269,36 @@ export class Shell {
       this.el[key]?.classList?.toggle('is-idle', idleAction);
       if (this.el[key]) this.el[key].dataset.idle = idleAction ? 'true' : 'false';
     }
+    // Guided opening: one goal, one icon, one short line; features arrive one
+    // at a time (see sim/opening.js). After it the usual lead chip returns.
+    const coarse = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth <= 800;
+    const goal = openingGoal(state, { touch: coarse });
+    document.body.classList.toggle('opening-active', Boolean(goal));
+    this.el['opening-guide'].hidden = !goal;
+    if (goal) {
+      this.el['opening-kicker'].textContent = goal.kicker;
+      this.el['opening-title'].textContent = goal.title;
+      this.el['opening-hint'].textContent = goal.hint;
+      const iconKey = `${goal.icon[0]}:${goal.icon[1]}`;
+      if (this.el['opening-icon'].dataset.key !== iconKey) {
+        this.el['opening-icon'].innerHTML = contentIcon(goal.icon[0], goal.icon[1], 'ui-icon ci');
+        this.el['opening-icon'].dataset.key = iconKey;
+      }
+      this.el['opening-progress'].style.width = `${Math.round((goal.index / goal.total) * 100)}%`;
+    }
+    for (const [feature, cls] of [
+      ['use', 'lock-use'], ['tools', 'lock-tools'], ['evade', 'lock-evade'],
+      ['journal', 'lock-journal'], ['map', 'lock-map'], ['build', 'lock-build'],
+      ['vitals', 'lock-vitals'], ['inspect', 'lock-ctxmore'],
+    ]) document.body.classList.toggle(cls, !openingFeature(state, feature));
+    this.el['clock-pill'].classList.toggle('signal-soon', Boolean(goal?.pulse));
     const leads = activeLeads(state);
     const lead = leads.find((l) => !l.complete) || leads.find((l) => !l.complete && l.ready);
-    const firstHint = onboardingHint(state, (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth <= 800);
-    if (firstHint) {
-      this.el['lead-thread'].textContent = `FIRST STEPS • ${firstHint.step + 1}/4`;
-      this.el['lead-title'].textContent = firstHint.title;
-      this.el['lead-hint'].textContent = firstHint.text;
+    if (goal) {
+      // The guide card carries the goal while the opening runs.
+      this.el['lead-thread'].textContent = goal.kicker;
+      this.el['lead-title'].textContent = goal.title;
+      this.el['lead-hint'].textContent = goal.hint;
     } else if (lead) {
       this.el['lead-thread'].textContent = `${lead.thread.id} • ${lead.threadName.toUpperCase()}`;
       this.el['lead-title'].textContent = lead.scene.title;
@@ -297,6 +324,29 @@ export class Shell {
     document.body.classList.toggle('hide-icon-labels', state.settings.showButtonLabels === false);
     document.body.classList.toggle('touch', Boolean(state.settings.touchControls && (matchMedia('(pointer: coarse)').matches || innerWidth < 800)));
     document.documentElement.style.setProperty('--text-scale', String(state.settings.textScale || 1));
+  }
+
+  // The little icon that bobs over the next thing to do in the scene. Null
+  // hides it. Positioned in viewport pixels by the app from the live camera.
+  setGoalBubble(cue) {
+    const el = this.el['goal-bubble'];
+    if (!el) return;
+    if (!cue) {
+      if (!el.hidden) el.hidden = true;
+      return;
+    }
+    const key = cue.key || '';
+    if (key !== this.bubbleKey) {
+      const [kind, id] = (cue.icon || ['misc', 'spark']);
+      this.el['goal-bubble-icon'].innerHTML = contentIcon(kind, id, 'ui-icon ci');
+      this.bubbleKey = key;
+    }
+    const x = Math.round(cue.x), y = Math.round(cue.y);
+    if (el.hidden || Math.abs(x - this.bubbleAt.x) > 0.5 || Math.abs(y - this.bubbleAt.y) > 0.5) {
+      this.bubbleAt = { x, y };
+      el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+    }
+    if (el.hidden) el.hidden = false;
   }
 
   setSaveStamp(kind, text = null) {
