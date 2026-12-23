@@ -1508,6 +1508,12 @@ function wardBlock(ctx) {
   ctx.torus(0.92, 0.11, m.brass, 0, 0.0, 0, { parent: roofBridge, rot: [Math.PI / 2, 0, 0] });
   // Broken upper arch / roof ribbon above the bridge.
   ctx.torus(1.9, 0.22, m.brickDark, 0.8, 2.0, 1.0, { rot: [0, 0, 0], arc: Math.PI * 1.1 });
+  // Two broken piers carry the old arch up out of the flood so its ends do
+  // not hang in the air (ends of the 1.1 pi arc sit at x 2.7 / -1.0).
+  for (const [px, py] of [[2.7, 2.0], [-1.01, 1.41]]) {
+    ctx.box(0.46, py - 0.02, 0.5, m.brickDark, px, 0.02 + (py - 0.02) / 2, 1.0);
+    ctx.box(0.62, 0.14, 0.66, m.stoneDark, px, py + 0.02, 1.0);
+  }
   ctx.box(0.5, 0.3, 0.85, m.stoneDark, -1.3, 1.92, 1.0);
 
   // Orange curtain over the flooded building — full of movement.

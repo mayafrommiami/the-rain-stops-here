@@ -16,14 +16,14 @@
   --plum: #4b355b;
   --panel-border: rgba(226, 172, 82, 0.62);
   --shadow: 0 18px 60px rgba(9, 13, 28, 0.48);
-  /* Storybook lettering that ships with the system — no web fonts, no Comic
-     Sans: Trattatello (calligraphic) for big titles, Luminari (fantasy
-     uncial) behind it, Chalkboard SE / Marker Felt (friendly hand lettering)
-     for headings and story text, Noteworthy (pen-on-paper) for labels and UI
+  /* Storybook lettering that ships with the system — no web fonts:
+     Trattatello (calligraphic) for big titles, Luminari (fantasy uncial)
+     behind it, Chalkboard SE / Marker Felt (friendly hand lettering) for
+     headings and story text, Noteworthy (pen-on-paper) for labels and UI
      copy. The trailing names are only fallbacks for other systems. */
   --display: "Trattatello", "Luminari", "Herculanum", "Chalkduster", "Apple Chancery", "Gabriola", "Lucida Calligraphy", fantasy, cursive;
   --serif: "Chalkboard SE", "Marker Felt", "Bradley Hand", "Ink Free", "MV Boli", "Kristen ITC", "Trebuchet MS", sans-serif;
-  --sans: "Noteworthy", "Chalkboard SE", "Marker Felt", "Ink Free", "Avenir Next", "Gill Sans", sans-serif;
+  --sans: "Noteworthy", "Chalkboard SE", "Marker Felt", "Ink Free", "MV Boli", "Trebuchet MS", sans-serif;
   --text-scale: 1;
 }
 
@@ -1523,3 +1523,42 @@ body.left-handed .context-area {
    in normal flow inside their own round frames. */
 .map-board svg.ui-icon, .map-board svg.ci { position: static; inset: auto; width: 22px; height: 22px; }
 .map-board .map-node-icon svg { position: static; inset: auto; }
+
+/* Big text sizes narrow the usable column: regroup card grids by the panel's
+   own width in ems (em follows the text-size setting) so titles never split
+   mid-word. */
+.panel-content { container-type: inline-size; }
+@container (max-width: 36em) {
+  .plan-grid, .recipe-grid, .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ticket-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 24em) {
+  .plan-grid, .recipe-grid, .field-grid, .ticket-grid { grid-template-columns: 1fr; }
+}
+
+/* Settings rows and the small puzzle panels carry a little framed picture per
+   row so they read like the rest of the field book. */
+.setting-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.row-ic {
+  width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto;
+  border-radius: 9px 12px 9px 12px; border: 1px solid rgba(120, 86, 52, 0.24);
+  background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #f4e4c2 62%, #e7d0a2 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.row-ic .ci { width: 22px; height: 22px; }
+.lbl-ic {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; vertical-align: -6px; margin-right: 6px;
+  border-radius: 7px 9px 7px 9px; background: rgba(255, 251, 239, 0.85); border: 1px solid rgba(120, 86, 52, 0.22);
+}
+.lbl-ic .ci { width: 17px; height: 17px; }
+.pulse-key .pulse-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 5px; vertical-align: -6px; }
+.pulse-key .pulse-ic .ci { width: 24px; height: 24px; }
+.seed-grid .seed-btn.seed-tile { flex: 1 1 210px; }
+@media (max-width: 760px) {
+  .setting-row { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; }
+  .row-ic { width: 26px; height: 26px; }
+  .row-ic .ci { width: 19px; height: 19px; }
+  .setting-row input[type="range"] { width: 92px; }
+  .setting-row select { max-width: 132px; }
+  .seed-grid .seed-btn.seed-tile { flex: 1 1 100%; }
+}

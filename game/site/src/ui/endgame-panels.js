@@ -87,7 +87,7 @@ export function renderLastEveningPanel(app) {
 
   const notice = st.after
     ? `The last evening is written. The morning is open: ${st.morningCount}/${st.morningTotal} rounds walked. ${esc(st.summary.eveningLine)}`
-    : `${c.invitation.ready ? 'The five threads meet here.' : esc(c.invitation.reason)}${c.pending.length ? ` First finish: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' The last evening has begun — the flag is waiting at the Last Platform.' : ''}`;
+    : `${c.invitation.ready ? 'The five threads meet here.' : esc(c.invitation.reason)}${c.pending.length ? ` First finish: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' The last evening has begun — the flag is waiting at the Last Platform; Inspect (C) beside it brings these beats back any time.' : ''}`;
 
   const beginButton = st.begun || st.after
     ? `<span class="fact-stamp">${st.after ? 'evening written' : 'evening begun'}</span>`

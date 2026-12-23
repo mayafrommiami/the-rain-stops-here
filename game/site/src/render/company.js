@@ -421,6 +421,13 @@ function buildPeeker(ctx, k, geo, ground, o) {
     : o.rock === 'iron' ? k.iron
       : o.rock === 'moss' ? k.moss : k.stone;
 
+  // on open water it sits on a floating lily pad with a second pad beside it
+  if (o.lily) {
+    const padM = k.std(0x4f8a4f, { rough: 0.8, flat: false });
+    const padM2 = k.std(0x6fa25a, { rough: 0.8, flat: false });
+    k.sph(g, 0.36, padM, 0.0, 0.02, -0.12, { scale: [1, 0.06, 0.9], seg: 16, cast: false });
+    k.sph(g, 0.3, padM2, -0.42, 0.02, 0.08, { scale: [1, 0.06, 0.85], seg: 14, cast: false });
+  }
   // the stone it hides behind (camera side)
   k.ico(g, 0.27, 1, rockM, 0.02, 0.15, 0.22, { scale: [1.2, 0.72, 0.9], rot: [0.1, 0.5, 0.06] });
   if (o.rock === 'ice') k.sph(g, 0.14, k.std(0xf2f6ff, { rough: 0.25 }), -0.16, 0.22, 0.16, { scale: [0.9, 0.4, 0.8], seg: 8, cast: false });
@@ -456,8 +463,8 @@ function buildPeeker(ctx, k, geo, ground, o) {
     const d = Math.min(0.1, Math.max(0, dt || 0));
     const p = localPlayer(ctx, state);
     const dist = p ? Math.hypot(p.x - x, p.z - z) : 1e9;
-    if (!hidden && dist < 2.0) { hidden = true; tell = 0.3; }
-    else if (hidden && dist > 3.2) hidden = false;
+    if (!hidden && dist < 1.8) { hidden = true; tell = 0.3; }
+    else if (hidden && dist > 3.0) hidden = false;
     hideK = damp(hideK, hidden ? 1 : 0, hidden ? 11 : 2.2, d);
     tell = Math.max(0, tell - d);
     // while hidden, pop up briefly every ~1.7 s to peek again
@@ -1027,20 +1034,21 @@ function buildGlowFountain(ctx, k, geo, ground, o) {
 
 const CAST = {
   station: [
-    // Old Kettle shuffles along the track bed behind the platform, north edge.
+    // Old Kettle shuffles along the track bed north of the platform (always in view from the lane).
     (ctx, k, geo, ground) => buildKettle(ctx, k, geo, ground, { x: -11.4, z: -2.05, fallbackY: 0.16, half: 0.95 }),
     // A peeker between the sleepers, west of the bench.
     (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: -4.35, z: -2.3, fallbackY: 0.16, fur: 0xf0d2a8, furDark: 0xc79a68, belly: 0xfbf0dc, rock: 'moss' }),
   ],
   ward: [
-    // The bug-ball parade drifting on a teak raft south of the arcade.
+    // The bug-ball parade on a teak raft in the flood just north of the arcade; the
+    // ward-sound ferry walk (local x = 0, z >= 3.8) stays clear of it.
     (ctx, k, geo, ground) => buildPorterTrain(ctx, k, geo, ground, { x: 2.0, z: 1.75 }),
   ],
   canopy: [
-    // The leaf-mantled butler paces the south forest edge, tea tray in hand.
+    // The leaf-mantled butler paces the flower bank north of the golden path, tea tray in hand.
     (ctx, k, geo, ground) => buildButler(ctx, k, geo, ground, { x: 9.9, z: 1.8, fallbackY: -0.08, half: 1.1 }),
-    // A mint peeker on the north side of the golden path.
-    (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: 5.5, z: 1.5, fallbackY: -0.08, fur: 0xd9e8c0, furDark: 0x9fb87a, belly: 0xf6f2d8, rock: 'moss' }),
+    // A mint peeker on the north side of the golden path, west of the butler.
+    (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: 5.2, z: 1.6, fallbackY: -0.08, fur: 0xd9e8c0, furDark: 0x9fb87a, belly: 0xf6f2d8, rock: 'moss' }),
   ],
   lungworks: [
     // A violet peeker on the mine's north lip.
@@ -1051,27 +1059,30 @@ const CAST = {
     (ctx, k, geo, ground) => buildKiteTrio(ctx, k, geo, ground, { x: -2.2, z: 1.1, fallbackY: 0.3 }),
   ],
   orchard: [
-    // A beetle porter trundling the south orchard edge, satchel on its side.
+    // A beetle porter trundling the north orchard bank west of the mirror pond, satchel on its side.
     (ctx, k, geo, ground) => buildBeetlePorter(ctx, k, geo, ground, { x: -11.2, z: 0.35, fallbackY: -0.08, half: 1.6 }),
-    // A peach peeker on the north bank away from the mirror pond.
+    // A peach peeker on the north-east bank, clear of the seed archive and the pond.
     (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: 13.2, z: -0.3, fallbackY: -0.08, fur: 0xf2c9a0, furDark: 0xc08050, belly: 0xfbe9d0, rock: 'stone' }),
   ],
   engine: [
-    // A lilac peeker at the south lip of the violet deck plate.
+    // A lilac peeker on the violet deck plate north of the lane.
     (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: 4.5, z: 2.25, fallbackY: 0.36, fur: 0xd6c2e8, furDark: 0x9a82b8, belly: 0xf2e8fb, rock: 'iron' }),
   ],
   sound: [
-    // A glow-grass fountain growing out of the cobalt water south of the dock.
+    // A glow-grass fountain growing out of the cobalt water north of the dock.
     (ctx, k, geo, ground) => buildGlowFountain(ctx, k, geo, ground, { x: 10.5, z: 0.35, fallbackY: 0.02, palette: 'sea' }),
+    // A sea-green peeker on a lily pad in the water further west, peeking over a wet stone.
+    (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: -4.5, z: 0.9, fallbackY: 0.02, fur: 0xcfe6d0, furDark: 0x7fa890, belly: 0xf0f8ec, rock: 'stone', lily: true }),
   ],
   northIce: [
-    // A glow-grass fountain glowing up out of a breathing lead in the ice.
+    // A glow-grass fountain glowing up out of a breathing lead north of the ice lane.
     (ctx, k, geo, ground) => buildGlowFountain(ctx, k, geo, ground, { x: 6.0, z: -1.35, fallbackY: 0.5, palette: 'ice' }),
-    // A snow-white peeker on a drifting floe off the north edge.
+    // A snow-white peeker on the drift floe that edges the north side of the lane.
     (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: -1.5, z: -1.2, fallbackY: 0.08, fur: 0xeaf0ff, furDark: 0xa8b6e0, belly: 0xffffff, rock: 'ice' }),
   ],
   southCoast: [
-    (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: 7.0, z: -0.85, fallbackY: 0.39, fur: 0xf0cfa4, furDark: 0xb08050, belly: 0xfbeedc, rock: 'stone' }),
+    // Two shore peekers on the basalt north of the colony lane (west and east of the descent).
+    (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: 7.0, z: -1.05, fallbackY: 0.39, fur: 0xf0cfa4, furDark: 0xb08050, belly: 0xfbeedc, rock: 'stone' }),
     (ctx, k, geo, ground) => buildPeeker(ctx, k, geo, ground, { x: -5.6, z: -1.3, fallbackY: 0.39, fur: 0xcfd8c0, furDark: 0x8a9a78, belly: 0xf2f2e2, rock: 'moss' }),
   ],
 };

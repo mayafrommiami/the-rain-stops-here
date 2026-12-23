@@ -284,3 +284,33 @@ test('evening state round-trips through JSON and older saves without the slice s
   assert.equal(fixed.guests.brazier, false);
   assert.equal(fixed.morning.brazier, true);
 });
+
+test('the ceremony beats sit beside the final gesture in the flag Inspect list', () => {
+  const state = summitState();
+  // Before the evening begins the flag offers nothing extra.
+  assert.deepEqual(eveningChoices(state, 'station', 'flag'), []);
+  assert.equal(submitPanel(state, 'summit_open', { action: 'begin' }).ok, true);
+  // The E prompt at the flag stays the final gesture; the beats are inside Inspect.
+  assert.equal(eveningPrimary(state, 'station', 'flag'), null);
+  const ids = eveningChoices(state, 'station', 'flag').map((c) => c.id);
+  assert.deepEqual(ids, ['eg_gaze', 'eg_lanterns', 'eg_words', 'eg_tea']);
+  const lanterns = eveningChoices(state, 'station', 'flag').find((c) => c.id === 'eg_lanterns');
+  assert.equal(lanterns.enabled, true);
+  const tea = eveningChoices(state, 'station', 'flag').find((c) => c.id === 'eg_tea');
+  assert.equal(tea.enabled, false, 'no Sallow, no tea');
+  // eg_lanterns delegates to the ceremony.
+  const light = eveningInteract(state, 'station', 'flag', 'eg_lanterns');
+  assert.equal(light.ok, true, light.reason);
+  assert.deepEqual(state.evening.lanterns, [true, false, false, false]);
+  // eg_words returns a three-way choice whose answer commits the words.
+  const ask = eveningInteract(state, 'station', 'flag', 'eg_words');
+  assert.equal(ask.ok, true);
+  assert.deepEqual(ask.choices.map((c) => c.id), ['come', 'stay', 'wait']);
+  const picked = ask.onChoice('stay');
+  assert.equal(picked.ok, true, picked.reason);
+  assert.equal(state.evening.words, 'stay');
+  assert.match(picked.dialogue.text, /Stay a while/);
+  // After the evening the flag list is back to the morning's business (nothing here).
+  assert.equal(interact(state, 'flag', 'final_raise').ok, true);
+  assert.deepEqual(eveningChoices(state, 'station', 'flag'), []);
+});

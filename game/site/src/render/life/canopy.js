@@ -139,12 +139,9 @@ function glowCup(life, x, z, s = 1, opts = {}) {
   // Cup: wide-mouthed bowl with a darker inner throat.
   ctx.cyl(0.64 * s, 0.13 * s, 0.44 * s, cupMat, x, cy + 0.2 * s, z, { seg: 14, cast: false });
   ctx.cyl(0.5 * s, 0.1 * s, 0.07 * s, life.mat(0x3f2b72, { flat: false, roughness: 0.6 }), x, cy + 0.38 * s, z, { seg: 12, cast: false });
-  // Lit heart and stamens.
+  // Lit heart (a single bright dome; the rim petals carry the glow).
   ctx.sphere(0.22 * s, glowMat, x, cy + 0.43 * s, z, { seg: 8, scale: [1, 0.55, 1], cast: false });
-  for (let i = 0; i < 3; i += 1) {
-    const a = i * 2.094 + (opts.seed ?? 0);
-    ctx.sphere(0.06 * s, glowMat, x + Math.cos(a) * 0.19 * s, cy + 0.56 * s, z + Math.sin(a) * 0.19 * s, { seg: 6, cast: false });
-  }
+  ctx.sphere(0.1 * s, glowMat, x, cy + 0.54 * s, z, { seg: 6, cast: false });
   // Five broad rim petals splayed over the lip.
   for (let i = 0; i < 5; i += 1) {
     const a = i * 1.2566 + 0.4 + (opts.seed ?? 0);
@@ -184,7 +181,6 @@ export default function dress(life) {
   const groundY = -0.06;
 
   // Palette: deep jungle greens, gold path-leaf tones and the violet twilight.
-  const GREENS = [0x3f7a4a, 0x5f9a52, 0x7fae55, 0x2f5f44, 0x6f9a4a];
   const FERNS = [0x3f7a4a, 0x5f9a52, 0x2f5f44, 0x6f9a4a, 0x7a5ea8, 0x8aa84e];
   const BIGLEAF = [0xc9b54a, 0xd9c25a, 0x7fae55, 0x9a7ac8, 0x8a7ac0, 0xb8a84e];
   const CLOVER = [0x4f8a52, 0x6aa35c, 0x3f6f4a, 0x8fae4e, 0x9a9a4e, 0x5a8a6a];
@@ -272,18 +268,22 @@ export default function dress(life) {
 
   // 1d. Grass tufts: tall in the north band and outer south border, short on
   // the walkable strip and along the path lips.
-  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
+  // Tall tufts live in their own field (cells 1.8 m) so a chunk never mixes
+  // tall blades with the short lane tufts and straddles the walk edge.
+  const tallTufts = bladeField(life, { roughness: 0.95, cell: 1.8 });
   for (let i = 0; i < 74; i += 1) {
     const x = -20.4 + rand() * 40.8;
-    const z = 0.55 + rand() * 2.35;
+    const z = 0.55 + rand() * 2.2;
     if (Math.abs(x + 0.2) < 2.4 && z < 1.8) continue;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
   }
   for (let i = 0; i < 24; i += 1) {
     const x = -20 + rand() * 40;
-    const z = 10.9 + rand() * 1.5;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
+    const z = 11.05 + rand() * 1.4;
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
   }
+  tallTufts.done();
+  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
   // Walkable south strip: short tufts in loose patches (kept well under 0.28 m).
   for (const [x, z, r, n] of [[-15.8, 8.4, 0.7, 9], [-12.6, 7.7, 0.6, 8], [-8.6, 9.4, 0.7, 9], [-5.6, 7.8, 0.6, 8], [-2.8, 9.6, 0.7, 9], [0.9, 7.6, 0.6, 8], [7.2, 9.2, 0.7, 9], [10.6, 7.9, 0.6, 8], [13.2, 9.3, 0.7, 9], [16.2, 8.0, 0.6, 8], [15.0, 10.0, 0.5, 7], [-0.6, 8.4, 0.5, 7]]) {
     if (!free(life, x, z, 0.25)) continue;
@@ -294,7 +294,7 @@ export default function dress(life) {
   // Path lips: a thin fringe on the leaf-gold band.
   for (let i = 0; i < 30; i += 1) {
     const x = -17 + rand() * 34;
-    const z = rand() < 0.5 ? 3.42 + rand() * 0.5 : 6.95 + rand() * 0.3;
+    const z = rand() < 0.5 ? 3.45 + rand() * 0.45 : 6.95 + rand() * 0.3;
     if (Math.hypot(x + 10.5, z - 4.2) < 2.0 || Math.hypot(x + 0.2, z - 0.8) < 2.6 || Math.hypot(x - 2.7, z - 5.95) < 1.8 || Math.hypot(x - 12.1, z - 3.7) < 1.8) continue;
     tuft(tufts, life, x, pathY - 0.02, z, 0.16, 5, TUFTS, 0.11 + rand() * 0.04);
   }
@@ -318,12 +318,12 @@ export default function dress(life) {
     if (!free(life, x, z, 0.5)) continue;
     for (let i = 0; i < n; i += 1) {
       const a = (i / n) * TAU + rand() * 0.4;
-      life.mushroom(x + Math.cos(a) * 0.42, z + Math.sin(a) * 0.3, s * (0.9 + rand() * 0.35), { y: groundY, cap, count: 2 });
+      life.mushroom(x + Math.cos(a) * 0.42, z + Math.sin(a) * 0.3, s * (0.9 + rand() * 0.35), { y: groundY, cap, count: 1 });
     }
   }
   for (const [x, z, cap] of [[-11.6, 9.9, 0xe2b04a], [8.8, 9.75, 0xd9814a], [-15.0, 8.6, 0xd9814a], [17.2, 10.05, 0xb85c8f]]) {
     if (!free(life, x, z, 0.4)) continue;
-    life.mushroom(x, z, 0.72, { y: groundY, cap, count: 3 });
+    life.mushroom(x, z, 0.72, { y: groundY, cap, count: 2 });
   }
 
   // 1g. Mossy logs with bracket fungi.
@@ -356,6 +356,17 @@ export default function dress(life) {
       const lx = x + 0.1 + k * 0.22, ly = 1.0 - k * len, lz = 0.5 + k * len * 0.28;
       const lf = ctx.leaf(lx, ly, lz, j % 2 ? m.leaf : (m.leafGold ?? m.leaf), 0.42 + rand() * 0.2, [0, 0, 0]);
       lf.rotation.set(0.5 + (rand() - 0.5) * 0.5, (j % 2 ? 0.5 : -0.7) + rand() * 0.5, 0.5, 'YXZ');
+    }
+  }
+
+  // Low shrub hedge along the south border (lean blobs: 3 spheres + 2 leaves each).
+  for (const [x0, x1, z, berries] of [[-18.6, -7.6, 11.12, 0xffc94a], [-2.6, 8.4, 11.22, null], [8.9, 18.6, 11.12, 0xff9a7a]]) {
+    const n = Math.max(2, Math.round((x1 - x0) / 1.9));
+    for (let i = 0; i < n; i += 1) {
+      const x = x0 + (x1 - x0) * (i / (n - 1)) + (rand() - 0.5) * 0.3;
+      const zz = z + (rand() - 0.5) * 0.2;
+      if (life.inWalk(x, zz, 0.9) || !free(life, x, zz, 0.4)) continue;
+      life.bush(x, zz, 0.68 + rand() * 0.14, { y: groundY, berries: berries ?? [0xff9a7a, 0xffc94a][i % 2], blobs: 3, leaves: 2 });
     }
   }
 
@@ -427,11 +438,6 @@ export default function dress(life) {
       { x: 14.6, z: 5.2, rx: 0.5, rz: 0.24, y: pathY, color: 0xd9d28a, opacity: 0.4 },
     ],
     pebbles: [{ x: -14.2, z: 8.6, r: 1.2, n: 6, y: groundY, color: 0x9a9384 }, { x: 12.0, z: 1.6, r: 1.0, n: 5, y: groundY, color: 0x9a9384 }, { x: 4.6, z: 10.0, r: 0.9, n: 5, y: groundY, color: 0x9a9384 }],
-    hedges: [
-      { x0: -18.6, z0: 11.12, x1: -7.6, z1: 11.12, y: groundY, s: 0.7, every: 1.9, berries: 0xffc94a, jitter: 0.2 },
-      { x0: -2.6, z0: 11.2, x1: 8.4, z1: 11.25, y: groundY, s: 0.7, every: 2.0, jitter: 0.2 },
-      { x0: 8.9, z0: 11.1, x1: 18.6, z1: 11.15, y: groundY, s: 0.72, every: 1.8, berries: 0xff9a7a, jitter: 0.2 },
-    ],
     air: {
       clouds: { n: 4, opacity: 0.12, size: 8, speed: 0.3, color: 0x1c2a14 },
       butterflies: { box: { minX: -15, maxX: 15, minZ: 3.5, maxZ: 10.0 }, n: 11, colors: [0xffd166, 0xff9fb8, 0xfff0b8, 0xf08a5a, 0xc8a6ff], y: 0.95, scale: 1.05 },

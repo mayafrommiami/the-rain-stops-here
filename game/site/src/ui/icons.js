@@ -222,6 +222,10 @@ const CI = {
   'person:spindle': `<path d="M6 18.8c.4-4.6 2.6-8 6.6-10l3 1.4c.4 4.6-1.8 8.2-6.2 10.4z" fill="#5f9a6a"/><path d="M7.4 17.8L14.6 9.8" stroke="#2f5a44"/><circle cx="15.6" cy="7.4" r="2" fill="#e8b04c"/><path d="M15.6 5.4c-.2-1.4.4-2.4 1.6-3" stroke="#b98a3a" stroke-width="1.6"/>`,
   'person:rill': `<ellipse cx="7.6" cy="14.8" rx="3.6" ry="3" fill="#d9a05a"/><ellipse cx="12" cy="14.4" rx="3.6" ry="3" fill="#e8b06a"/><ellipse cx="16.4" cy="14.8" rx="3.6" ry="3" fill="#d9a05a"/><path d="M12 9V4.6l4.6 1.2-4.6 1.6" fill="#e2574a"/><path d="M12 8.2l2.8 1" stroke="#fff4dc"/>`,
   'person:oru': `<path d="M5 18.8c.6-4 2.2-7 4.6-9M9.6 18.8c.2-2.6 1-4.6 2.4-6.4M12.4 18.8c.2-3.4 1.4-6 3.6-8.2M15.6 18.8c.2-2 1-3.6 2.6-4.8" stroke="#f0d070" stroke-width="1.8"/><circle cx="9.6" cy="9.6" r="1.1" fill="#fff0a8"/><circle cx="12" cy="12.2" r="1.1" fill="#fff0a8"/><circle cx="16" cy="10.4" r="1.1" fill="#fff0a8"/><path d="M5 19.8h14" stroke="#b98a3a" stroke-width="1.6"/>`,
+  'person:brazier': `<path d="M6.2 12h10c.8 3.8-1.4 6.8-5 6.8s-5.8-3-5-6.8z" fill="#c9805a"/><path d="M9.2 12c0-1.8 1.1-3 2.8-3s2.8 1.2 2.8 3" fill="#e8b04c"/><path d="M16.2 12.4c1.6-2.2 3.2-3.4 4.6-3.2" stroke="#b98a3a" stroke-width="1.8"/><path d="M20 11.4h2.6l-.6 2.2h-1.4z" fill="#ffd27a"/><path d="M8 21h5" stroke-width="1.8"/>`,
+  'person:sallow': `<path d="M12 4v16.6M9.6 20.8h4.8" stroke="#c9a04a" stroke-width="2"/><path d="M12 7.6C8.6 8.6 6.2 11 5.4 15c2.6.6 4.8-.2 6.6-2.2z" fill="#a8c87a"/><path d="M12 7.6c3.4 1 5.8 3.4 6.6 7.4-2.6.6-4.8-.2-6.6-2.2z" fill="#8fb86a"/><path d="M7 5.8h10v1.8H7z" fill="#e8b04c"/><path d="M9.6 4.4h4.8l-.8 1.4h-3.2z" fill="#c96a4a"/><path d="M12 11.4V17" stroke="#5a8a4a" stroke-width="1.1"/>`,
+  'person:winds': `<circle cx="12" cy="12" r="2.2" fill="#f0d0a0"/><path d="M5.4 6.6l4 1.4-1 4z" fill="#a8b8e8"/><path d="M18.6 6.6l-4 1.4 1 4z" fill="#e8b8c8"/><path d="M12 19l-3.4-2.6h6.8z" fill="#f0c04a"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="#e8b04c" stroke-width="1.4" stroke-dasharray="2 2.2"/>`,
+  'person:trundle': `<circle cx="6.6" cy="15.4" r="3.2" fill="#c9985a"/><circle cx="12" cy="15.8" r="3.4" fill="#d9a86a"/><circle cx="17.4" cy="15.4" r="3.2" fill="#c9985a"/><path d="M6.6 12.2v-1.6M12 12.4v-1.6M17.4 12.2v-1.6" stroke="#6a9a4a" stroke-width="1.6"/><path d="M12 9.4V4.2l4.6 1-4.6 1.6" fill="#e2574a"/>`,
   'person:_': `<circle cx="12" cy="8.6" r="3.6" fill="#f0c8a0"/><path d="M5 20.4c.6-4 3.2-6 7-6s6.4 2 7 6z" fill="#7fb0c8"/>`,
 
   // --- species (field guide) -----------------------------------------------
@@ -268,6 +272,9 @@ const CI = {
   'misc:cloud': `<path d="M6.4 16.8h10.4a3.2 3.2 0 0 0 .4-6.4 5 5 0 0 0-9.6-1 3.8 3.8 0 0 0-1.2 7.4z" fill="#d8e4ec"/><path d="M8.6 19.4l-.8 1.8M12.4 19.4l-.8 1.8M16 19.4l-.8 1.8" stroke="#6cc3d0" stroke-width="1.6"/>`,
   'misc:flag': `<path d="M6 21.4V4" stroke-width="2.2"/><path d="M6.4 4.8l11.6 2.6-3.4 2.8 3.6 2.8-11.8-.8z" fill="#e2574a"/>`,
   'misc:spark': `<path d="M12 2.8l1.8 5.4 5.4 1.8-5.4 1.8L12 17.2l-1.8-5.4L4.8 10l5.4-1.8z" fill="#e8b04c"/><path d="M18.2 15.3l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z" fill="#f0c04a"/>`,
+  'misc:note': `<path d="M9.4 17.6V5.8l8.2-1.8v11.4" stroke-width="1.8"/><circle cx="7" cy="17.8" r="2.4" fill="#e8b04c"/><circle cx="15.2" cy="15.6" r="2.4" fill="#e8b04c"/>`,
+  'misc:voice': `<path d="M4.6 5.6h14.8v9.2H11l-3.8 3.2v-3.2H4.6z" fill="#bfe0f8"/><path d="M8.6 9.4h6.8M8.6 11.8h4.4"/>`,
+  'misc:volume': `<path d="M4.6 9.6h3.2L12 6v12l-4.2-3.6H4.6z" fill="#c9985a"/><path d="M15 9.4c1.4 1.4 1.4 3.8 0 5.2M17.4 7.4c2.6 2.6 2.6 6.6 0 9.2"/>`,
   'misc:_': `<path d="M12 2.8l1.8 5.4 5.4 1.8-5.4 1.8L12 17.2l-1.8-5.4L4.8 10l5.4-1.8z" fill="#e8b04c"/>`,
 };
 
@@ -284,7 +291,8 @@ export function contentIcon(kind, id, className = 'ui-icon ci', opts = {}) {
   const key = `${kind}:${id}`;
   const raw = CI[key] || CI[`${kind}:_`] || CI['misc:_'];
   const body = opts.mono ? monoize(raw) : raw;
+  const ink = opts.mono ? 'currentColor' : '#2b2438';
   const hasFilter = ensureBrushDefs();
   const filter = hasFilter ? ` filter="url(#${BRUSH_ID})"` : '';
-  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b2438" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${filter}>${body}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${filter}>${body}</svg>`;
 }

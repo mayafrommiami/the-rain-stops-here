@@ -138,8 +138,8 @@ function redTree(life, canopy, x, z, s = 1.2, opts = {}) {
   const trunkH = 2.35 * s;
   ctx.cyl(0.26 * s, 0.4 * s, trunkH, m.woodDark, 0, trunkH / 2, 0, { parent: g, seg: 8, rot: [(rand() - 0.5) * 0.08, 0, (rand() - 0.5) * 0.1] });
   // Root flare.
-  for (let i = 0; i < 3; i += 1) {
-    const a = i * 2.1 + rand();
+  for (let i = 0; i < 2; i += 1) {
+    const a = i * Math.PI + rand() * 0.6;
     ctx.cyl(0.13 * s, 0.2 * s, 0.36 * s, m.woodDark, Math.cos(a) * 0.34 * s, 0.1 * s, Math.sin(a) * 0.34 * s, { parent: g, seg: 6, rot: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5] });
   }
   const top = trunkH - 0.1 * s;
@@ -224,7 +224,6 @@ export default function dress(life) {
   const CLOVER = [0x5f8a4a, 0x7a9a4c, 0x4a7a42, 0x9aa44e, 0x8a8a46];
   const TUFTS = [0x7a9a44, 0x9cae4e, 0x5f8a48, 0xc0a24a, 0x8a8a46];
   const FERNS = [0x5f8a4a, 0x7a9a4c, 0x4c7a3c, 0x9aa84a, 0xc9884a, 0xd8745a];
-  const MAPLE = [0xd84a34, 0xe8643c, 0xf08a4a, 0xc23a32, 0xe2552e, 0xf2b04a];
 
   // ---- 1. Pond: lily pads, lotus, reeds and drifting petals ---------------
   const padMatA = life.mat(0x4f8a4a, { flat: false, roughness: 0.8 });
@@ -310,17 +309,21 @@ export default function dress(life) {
   ferns.done();
 
   // Grass tufts: long in the border and meadow edges, short on the walk strip.
-  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
+  // Tall border and far-bank tufts live in their own field (cells 1.8 m, all
+  // at z >= 11.25 or z <= -8) so no tall chunk straddles the walk edge.
+  const tallTufts = bladeField(life, { roughness: 0.95, cell: 1.8 });
   for (let i = 0; i < 60; i += 1) {
     const x = -20 + rand() * 40;
-    const z = 10.85 + rand() * 1.75;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
+    const z = 11.25 + rand() * 1.4;
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
   }
   for (let i = 0; i < 26; i += 1) {
     const x = -19 + rand() * 38;
     const z = -9.4 + rand() * 1.4;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
   }
+  tallTufts.done();
+  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
   // Walkable south strip: short tufts in loose patches (kept under 0.28 m).
   for (const [x, z, r, n] of [[-15.4, 7.7, 0.65, 10], [-12.0, 8.2, 0.6, 9], [-9.4, 9.6, 0.7, 10], [-6.4, 8.2, 0.6, 9], [-3.6, 9.7, 0.65, 10], [0.2, 8.6, 0.6, 9], [8.0, 9.2, 0.65, 10], [10.4, 8.4, 0.6, 9], [13.8, 9.4, 0.65, 10], [15.8, 8.0, 0.6, 9], [17.0, 9.9, 0.55, 8], [-17.2, 9.2, 0.55, 8], [7.0, 8.1, 0.5, 8], [11.8, 10.2, 0.5, 8], [-11.8, 10.1, 0.5, 8],
     [-8.2, 8.6, 0.6, 9], [-5.6, 10.2, 0.55, 8], [-2.4, 10.4, 0.55, 8], [3.0, 9.1, 0.55, 8], [-7.2, 7.6, 0.5, 8], [18.2, 9.0, 0.45, 7], [-18.2, 8.3, 0.45, 7]]) {
@@ -355,7 +358,7 @@ export default function dress(life) {
   crate(life, 13.0, 0.55, -0.15, { y: groundY });
 
   // ---- 5. Lantern posts (two lit, two unlit) ------------------------------
-  for (const [x, z, lit, h] of [[-12.6, 11.0, true, 2.1], [9.4, 11.0, true, 2.1], [1.3, 11.1, false, 1.95], [17.2, 11.05, false, 1.9], [-11.3, 0.5, false, 1.9]]) {
+  for (const [x, z, lit, h] of [[-12.6, 11.22, true, 2.1], [9.4, 11.22, true, 2.1], [1.3, 11.3, false, 1.95], [17.2, 11.24, false, 1.9], [-11.3, 0.5, false, 1.9]]) {
     if (life.inWalk(x, z, 0.4) || !free(life, x, z, 0.5)) continue;
     ctx.cyl(0.06, 0.1, h, m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
     ctx.cyl(0.09, 0.13, 0.12, m.stoneDark, x, groundY + 0.06, z, { seg: 7 });
@@ -365,7 +368,7 @@ export default function dress(life) {
   // ---- 6. Shrubs and ferns framing the outer border ------------------------
   for (const [x, z, s, berries] of [[-18.4, 11.5, 0.95, 0xd8452f], [-13.4, 11.85, 0.9, null], [-3.6, 11.9, 1.0, 0xf0a23a], [3.4, 11.85, 0.9, null], [8.8, 11.9, 0.95, 0xd8452f], [15.6, 11.75, 0.9, null], [19.4, 11.2, 0.9, 0xf0a23a], [-19.6, 10.6, 0.85, null], [-17.0, 0.45, 0.75, null], [12.8, 0.45, 0.75, 0xf0a23a], [19.6, 0.5, 0.75, null], [-10.2, -8.6, 0.85, 0xd8452f], [6.6, -8.7, 0.8, null]]) {
     if (life.inWalk(x, z, 0.7) || !free(life, x, z, 0.6)) continue;
-    life.bush(x, z, s, { y: groundY, berries, materials: [m.leaf, m.moss, m.leafGold ?? m.leaf] });
+    life.bush(x, z, s, { y: groundY, berries, blobs: 3, leaves: 2, materials: [m.leaf, m.moss, m.leafGold ?? m.leaf] });
   }
 
   // ---- 7. Base recipe: flat ground paint, blooms, petals, puddles, air -----

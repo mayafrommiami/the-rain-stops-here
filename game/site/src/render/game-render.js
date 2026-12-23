@@ -5,6 +5,7 @@ import { REGIONS, CROPS } from '../content/world.js';
 import { invariantAt } from '../sim/invariant.js';
 import { weatherAt } from '../sim/clock.js';
 import { OpenWorld, WORLD_LAYOUT } from './open-world.js';
+import { createLighting } from './lighting.js';
 
 const QUALITY = {
   low: { dpr: 0.85, rain: 420, shadows: 1024, particles: 80 },
@@ -72,6 +73,7 @@ export class GameRenderer {
     this.targetMarker = null;
     this.materials = createPainterlyMaterials();
     this.lights = this.createLights();
+    this.lighting = createLighting(this);
     this.createSkyAndAtmosphere();
     this.createRain();
     this.createMotes();
@@ -112,7 +114,13 @@ export class GameRenderer {
     this.scene.add(rim);
     const ambient = new THREE.AmbientLight('#745876', 0.35);
     this.scene.add(ambient);
-    return { hemi, key, rim, ambient };
+    // Low warm bounce fill (no shadows): the lantern-lit side of the street.
+    // lighting.js drives its colour and intensity with the clock and weather.
+    const fill = new THREE.DirectionalLight('#ffd9a0', 0.5);
+    fill.position.set(8, 4.2, 8);
+    fill.castShadow = false;
+    this.scene.add(fill, fill.target);
+    return { hemi, key, rim, ambient, fill };
   }
 
   createSkyAndAtmosphere() {
@@ -304,6 +312,13 @@ export class GameRenderer {
 
   applyPalette(regionId) {
     const palette = REGIONS[regionId]?.palette || ['#D99164', '#464262', '#568064', '#B1BEB0', '#FFD286', '#9C392E'];
+    // lighting.js adopts the district's own environment + palette as its
+    // identity and immediately snaps the rig, fog, sky, exposure and lantern
+    // accents to the current clock and weather for this region.
+    if (this.lighting) {
+      this.lighting.applyRegion(regionId);
+      return;
+    }
     this.scene.background = new THREE.Color(palette[1]);
     this.scene.fog = new THREE.FogExp2(palette[3], regionId === 'salt' ? 0.009 : regionId === 'engine' ? 0.008 : 0.013);
     this.sky.material.uniforms.uTop.value.set(palette[1]);
@@ -742,6 +757,7 @@ export class GameRenderer {
 
   enterInvariant(state) {
     this.invariantMode = true;
+    this.lighting?.setActive(false);
     this.invariantRoot.visible = true;
     this.heroGroup.visible = false;
     if (this.world?.root) this.world.root.visible = false;
@@ -764,6 +780,7 @@ export class GameRenderer {
 
   leaveInvariant() {
     this.invariantMode = false;
+    this.lighting?.setActive(true);
     this.invariantRoot.visible = false;
     this.heroGroup.visible = true;
     if (this.world?.root) this.world.root.visible = true;
@@ -939,11 +956,10 @@ export class GameRenderer {
     this.applyCamera(dt);
     this.world?.update(time, dt, state, state.player.region);
     for (const resident of this.residents.values()) resident.userData.animate?.(time + resident.position.x);
-    // Light, sky, rain and motes follow the player across the same world.
-    this.lights.key.position.set(state.player.x - 10, groundY + 18, state.player.z + 10);
-    this.lights.key.target.position.set(state.player.x, groundY, state.player.z);
-    this.lights.key.target.updateMatrixWorld();
-    this.lights.rim.position.set(state.player.x + 12, groundY + 9, state.player.z - 14);
+    // Sky, rain and motes follow the player across the same world. The light
+    // rig (sun/rim/fill positions, colours, fog, exposure, lantern accents,
+    // grade overlay) is driven further down by lighting.js from the clock,
+    // the weather front and the district's own identity colours.
     this.sky.position.set(state.player.x, 0, state.player.z);
     if (this.rain) this.rain.position.set(state.player.x, groundY, state.player.z);
     if (this.motes) this.motes.position.set(state.player.x, groundY, state.player.z);
@@ -964,7 +980,11 @@ export class GameRenderer {
     }
     // Weather.
     const weather = weatherAt(state);
-    const rainAmt = state.player.region === 'ward' || state.player.region === 'sound' || state.player.region === 'northIce' ? Math.max(weather.rain, 0.018) : weather.rain;
+    // Presentation rain: district minima plus the opening drizzle at the Last
+    // Platform until the first 18:12 signal is answered (see lighting.js).
+    const rainAmt = this.lighting
+      ? this.lighting.rainAmount(state, weather)
+      : (state.player.region === 'ward' || state.player.region === 'sound' || state.player.region === 'northIce' ? Math.max(weather.rain, 0.018) : weather.rain);
     if (this.rain) {
       this.rain.visible = rainAmt > 0.01;
       this.rain.material.opacity = 0.16 + Math.min(0.42, rainAmt * 2.8);
@@ -985,11 +1005,11 @@ export class GameRenderer {
       }
       pos.needsUpdate = true;
     }
-    if (this.motes) {
-      this.motes.material.opacity = weather.id === 'clear' || weather.id === 'drizzle' ? 0.72 : 0.34;
-      if (!this.reducedMotion) this.motes.rotation.y = time * 0.012;
-    }
+    if (this.motes && !this.reducedMotion) this.motes.rotation.y = time * 0.012;
     this.sky.material.uniforms.uTime.value = time;
+    // Time-of-day + weather light rig, lantern halos/pools, mist shafts and
+    // the grade overlay (also sets the motes tint/opacity and rain colour).
+    this.lighting?.update(time, dt, state, weather, rainAmt, state.player.x, groundY, state.player.z);
     if (this.stationProps?.userData.cloth) this.stationProps.userData.cloth.material.color.set(state.station.flagRepaired ? '#d94935' : '#c53f30');
     if (this.targetMarker?.visible) this.targetMarker.rotation.z = time * 0.8;
     // Keep current hero and dynamic groups visible.
@@ -1046,6 +1066,7 @@ export class GameRenderer {
   }
 
   dispose() {
+    this.lighting?.dispose?.();
     this.world?.dispose?.();
     this.renderer.dispose();
   }

@@ -807,6 +807,11 @@ export class OpenWorld {
       region.group.updateMatrixWorld(true);
       region.group.traverse((o) => {
         if (!o.isMesh || !visibleTree(o, region.group)) return;
+        // Walkable plates (the drifting ice floes of the Lantern Pack) are
+        // floor, not furniture: their raised snow lips must never block the lane.
+        let holder = o;
+        while (holder.parent && holder.parent !== region.group) holder = holder.parent;
+        if (holder !== o && holder.name === 'Moving ice floe') return;
         const box = new THREE.Box3().setFromObject(o);
         const size = box.getSize(new THREE.Vector3());
         // Floors, paving, ground planes and backdrop walls are not body-height blockers.

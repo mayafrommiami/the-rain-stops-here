@@ -2,6 +2,7 @@ import {
   STORY_THREADS, VOICE_CUES, FILM_SUBTITLES, BUILDINGS,
 } from '../content/world.js';
 import { SIGNAL_MINUTE } from '../content/world.js';
+import { EVENING_GUESTS } from '../content/endgame.js';
 
 export const THREAD_ORDER = ['I', 'II', 'III', 'IV', 'V'];
 
@@ -182,10 +183,19 @@ export function endingInvitationStatus(state) {
   if ((state.story.V.cursor || 0) < 4) missing.push('set the invitation down across the river');
   if (!firstActivePublicService(state)) missing.push('keep one public service active');
   if (state.calendar.signalPending) missing.push('resolve the current 18:12 signal');
+  let reason = missing.length ? `Still needed: ${missing.join('; ')}.` : 'The summit invitation is open.';
+  // Once the invitation is open, the Last Evening Company is the other thing
+  // worth saying out loud — four guests around the valley can still be won.
+  if (!missing.length && state.evening && !state.engine?.finalCommitted) {
+    const came = EVENING_GUESTS.filter((g) => state.evening.guests?.[g.id]).length;
+    if (came === 0) reason += ' Four guests of the last evening can still be invited — Inspect (C) at the kettle room, the Canopy visitors’ book, the Sound mooring and the Ward rope tray.';
+    else if (came < EVENING_GUESTS.length) reason += ` ${came} of ${EVENING_GUESTS.length} guests are coming; the rest are still around the valley.`;
+    else reason += ' Everyone is here for the last evening.';
+  }
   return {
     ready: missing.length === 0,
     missing,
-    reason: missing.length ? `Still needed: ${missing.join('; ')}.` : 'The summit invitation is open.',
+    reason,
   };
 }
 

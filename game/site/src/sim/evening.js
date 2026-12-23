@@ -72,7 +72,7 @@ export function eveningStatus(state) {
     guests, guestCount, guestTotal: EVENING_GUESTS.length,
     lanterns: ev.lanterns.slice(), lanternCount,
     canLight: eveningOpen(state) && (anyDarkGuest || (!ev.lanternsLit && lanternCount === 0)),
-    words: ev.words, wordsLabel: wordById(ev.words)?.line || null,
+    words: ev.words, wordsLabel: wordById(ev.words)?.line || null, wordsChoice: wordById(ev.words)?.label || null,
     teaAsked: ev.teaAsked, teaCaddy: ev.teaCaddy, teaShared: ev.teaShared,
     canTea: eveningOpen(state) && Boolean(ev.guests.sallow) && ev.teaCaddy && !ev.teaShared,
     morning, morningCount, morningTotal: morning.length, morningCard: ev.morningCard,
@@ -104,6 +104,15 @@ export function eveningChoices(state, region, anchor) {
     return list;
   }
   if (!eveningOpen(state)) return list;
+  // The ceremony beats sit beside the final gesture at the red flag.
+  if (region === 'station' && anchor === 'flag' && state.engine?.lastEveningBegun && !state.engine?.finalCommitted) {
+    const st = eveningStatus(state);
+    list.push({ id: 'eg_gaze', label: 'Look at who came', detail: 'Who is here, and who is still missing.', enabled: true, reason: '', evening: true });
+    list.push({ id: 'eg_lanterns', label: 'Light the corner lanterns', detail: st.canLight ? 'One corner for each guest, and one for Purl.' : 'Nothing left to light.', enabled: st.canLight, reason: 'Nothing left to light.', evening: true });
+    list.push({ id: 'eg_words', label: 'Choose what the flag will say', detail: st.wordsChoice ? `Now: ${st.wordsChoice}` : 'Come back. Stay a while. I will wait with you.', enabled: true, reason: '', evening: true });
+    list.push({ id: 'eg_tea', label: 'Share Sallow’s tea', detail: st.teaShared ? 'The cups are empty.' : st.canTea ? 'Two cups before the flag.' : 'Needs Sallow and the tea caddy.', enabled: st.canTea, reason: 'Needs Sallow and the tea caddy.', evening: true });
+    return list;
+  }
   if (region === 'station' && anchor === 'kettle' && !ev.guests.brazier) {
     const g = guestById('brazier');
     const warm = Boolean(state.station?.kettleHeated);
@@ -142,6 +151,9 @@ export function eveningChoices(state, region, anchor) {
 
 /** The prompt to show on the HUD when Purl is close to an anchor with an evening choice. */
 export function eveningPrimary(state, region, anchor) {
+  // At the red flag the final gesture (raise / pass / rest) stays the E prompt;
+  // the ceremony beats live one step inside it, in the Inspect list.
+  if (region === 'station' && anchor === 'flag') return null;
   const choices = eveningChoices(state, region, anchor).filter((c) => c.enabled);
   if (!choices.length) return null;
   const top = choices[0];
@@ -183,6 +195,22 @@ export function eveningInteract(state, region, anchor, choice) {
   }
 
   if (choice.startsWith('eg_morning')) return { ok: false, reason: 'That comes after the last evening.' };
+
+  // The ceremony beats offered beside the flag in the Inspect list.
+  if (['eg_gaze', 'eg_lanterns', 'eg_tea'].includes(choice)) {
+    return eveningCeremony(state, choice.slice(3));
+  }
+  if (choice === 'eg_words') {
+    if (!state.engine?.lastEveningBegun) return { ok: false, reason: 'Begin the last evening first.' };
+    return {
+      ok: true,
+      events: [],
+      achievements: [],
+      dialogue: { speaker: 'The flag', text: 'What will the flag say tonight?' },
+      choices: EVENING_WORDS.map((w) => ({ id: w.id, label: w.label, detail: 'Tie these words into the flag’s hem.' })),
+      onChoice: (value) => ({ ...eveningCeremony(state, 'words', value), panel: null }),
+    };
+  }
 
   // Brazier — kettle automaton at the station kettle room.
   if (choice === 'eg_brazier') {
@@ -296,7 +324,7 @@ export function eveningCeremony(state, kind, value = null) {
 
   if (kind === 'gaze') {
     const lines = EVENING_GUESTS.map((g) => (ev.guests[g.id]
-      ? `${g.name} — here. ${ev.lanterns[g.lantern] ? 'Their lantern is lit.' : 'Waiting for a lantern.'}`
+      ? `${g.name} — here. ${ev.lanterns[g.lantern] ? 'Lantern lit.' : 'Waiting for a lantern.'}`
       : `${g.name} — not yet. ${g.where[0].toUpperCase()}${g.where.slice(1)}.`));
     const tail = status.lanternCount > 0 ? ` ${status.lanternCount} of 4 lanterns are burning.` : ' No lanterns are lit yet.';
     return finish(state, true, [], say(`${lines.join(' ')}${tail}`, 'The company'));

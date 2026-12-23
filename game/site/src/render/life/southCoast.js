@@ -185,13 +185,21 @@ export default function dress(life) {
 
   // ---- 6. Shore paint: rust lichen, wet basalt, gravel trail ----------------
   const lichenCols = [0xa8452a, 0xb85a30, 0x8f4a2a, 0xc0663a, 0x9a5230];
+  // Lichen is batched: one instanced mesh per side for the shore (west/east)
+  // and two for the far tide lip, so ~75 patches x 3 flecks cost 4 draw calls
+  // instead of ~220 separate discs.
+  const lichenGeo = new THREE.CircleGeometry(1, 10);
+  const lichenMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: false, transparent: true, opacity: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
+  const lichenItems = { w: [], e: [], tw: [], te: [] };
   const lichen = (x, z, r) => {
     if (!clearOfCarve(x, z, r * 1.3)) return;
-    paint(x, z, r, r * (0.5 + rand() * 0.5), lichenCols[Math.floor(rand() * lichenCols.length)], 0.3 + rand() * 0.2, { lift: 0.012, rot: rand() * 3 });
+    const bucket = z < -2.5 ? (x < 0 ? lichenItems.tw : lichenItems.te) : (x < 0 ? lichenItems.w : lichenItems.e);
+    const put = (px, pz, rx, rz, op) => bucket.push({ x: px, z: pz, rx, rz, rot: rand() * 3.2, col: lichenCols[Math.floor(rand() * lichenCols.length)], op });
+    put(x, z, r, r * (0.5 + rand() * 0.5), 0.3 + rand() * 0.2);
     // a couple of satellite flecks so the patch reads as growth, not a dot
     for (let i = 0; i < 2; i += 1) {
       const a = rand() * TAU, d = r * (0.9 + rand() * 0.8);
-      paint(x + Math.cos(a) * d, z + Math.sin(a) * d * 0.8, r * (0.3 + rand() * 0.3), r * (0.22 + rand() * 0.25), lichenCols[Math.floor(rand() * lichenCols.length)], 0.26 + rand() * 0.16, { lift: 0.0115, rot: rand() * 3 });
+      put(x + Math.cos(a) * d, z + Math.sin(a) * d * 0.8, r * (0.3 + rand() * 0.3), r * (0.22 + rand() * 0.25), 0.26 + rand() * 0.16);
     }
   };
   // lichen along the north lip, the south lip and scattered over the open floor
@@ -199,6 +207,23 @@ export default function dress(life) {
   for (let i = 0; i < 20; i += 1) lichen(-17 + rand() * 34, 6.9 + rand() * 1.6, 0.24 + rand() * 0.42);
   for (let i = 0; i < 22; i += 1) lichen((i % 2 ? 1 : -1) * (3.6 + rand() * 11.0), 0.4 + rand() * 6.2, 0.2 + rand() * 0.42);
   for (let i = 0; i < 14; i += 1) lichen(-20 + rand() * 40, -5.3 + rand() * 1.2, 0.22 + rand() * 0.34);
+  for (const items of Object.values(lichenItems)) {
+    if (!items.length) continue;
+    const inst = new THREE.InstancedMesh(lichenGeo, lichenMat, items.length);
+    inst.castShadow = false; inst.receiveShadow = false; inst.frustumCulled = false;
+    inst.renderOrder = 1;
+    items.forEach((it, i) => {
+      kd.position.set(it.x, SHORE_Y + 0.0125 + (it.op - 0.36) * 0.003, it.z);
+      kd.rotation.set(-Math.PI / 2, 0, it.rot);
+      kd.scale.set(it.rx, it.rz, 1);
+      kd.updateMatrix();
+      inst.setMatrixAt(i, kd.matrix);
+      inst.setColorAt(i, kc.setHex(it.col).offsetHSL(0, 0, (it.op - 0.36) * 0.5));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.instanceColor.needsUpdate = true;
+    rootAdd(inst);
+  }
   // damp basalt stains
   for (let i = 0; i < 12; i += 1) {
     const x = (i % 2 ? 1 : -1) * (4.0 + rand() * 11.0), z = -0.5 + rand() * 8.0;
@@ -357,7 +382,7 @@ export default function dress(life) {
     ],
     pebbles: [{ x: -9.4, z: 8.4, r: 1.2, n: 5, y: SHORE_Y + 0.01, color: 0x4a4a52 }, { x: 10.8, z: 8.5, r: 1.2, n: 5, y: SHORE_Y + 0.01, color: 0x4a4a52 }, { x: 11.6, z: 1.9, r: 1.0, n: 4, y: SHORE_Y + 0.01, color: 0x54565e }, { x: -12.2, z: -5.25, r: 1.4, n: 6, y: SHORE_Y + 0.01, color: 0xe8dcc8, size: 0.07 }, { x: 6.4, z: -5.2, r: 1.5, n: 6, y: SHORE_Y + 0.01, color: 0xf0d8c8, size: 0.07 }, { x: 14.6, z: -5.25, r: 1.3, n: 5, y: SHORE_Y + 0.01, color: 0xe8dcc8, size: 0.07 }],
     air: {
-      clouds: { n: 4, opacity: 0.14, size: 9, speed: 0.4, color: 0x0a1c1c, y: SEA_Y + 0.02, area: { minX: -24, maxX: 24, minZ: -6, maxZ: 13 } },
+      clouds: { n: 4, opacity: 0.14, size: 9, speed: 0.4, color: 0x0a1c1c, y: SEA_Y + 0.02, area: { minX: -15.5, maxX: 24, minZ: -6, maxZ: 13 } },
       birds: { n: 3, z: -12.5, y: 7.0, color: 0x14262c, speed: 1.1, scale: 1.25, span: 36 },
     },
   });

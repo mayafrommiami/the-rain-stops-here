@@ -25,14 +25,14 @@
   --plum: #4b355b;
   --panel-border: rgba(226, 172, 82, 0.62);
   --shadow: 0 18px 60px rgba(9, 13, 28, 0.48);
-  /* Storybook lettering that ships with the system — no web fonts, no Comic
-     Sans: Trattatello (calligraphic) for big titles, Luminari (fantasy
-     uncial) behind it, Chalkboard SE / Marker Felt (friendly hand lettering)
-     for headings and story text, Noteworthy (pen-on-paper) for labels and UI
+  /* Storybook lettering that ships with the system — no web fonts:
+     Trattatello (calligraphic) for big titles, Luminari (fantasy uncial)
+     behind it, Chalkboard SE / Marker Felt (friendly hand lettering) for
+     headings and story text, Noteworthy (pen-on-paper) for labels and UI
      copy. The trailing names are only fallbacks for other systems. */
   --display: "Trattatello", "Luminari", "Herculanum", "Chalkduster", "Apple Chancery", "Gabriola", "Lucida Calligraphy", fantasy, cursive;
   --serif: "Chalkboard SE", "Marker Felt", "Bradley Hand", "Ink Free", "MV Boli", "Kristen ITC", "Trebuchet MS", sans-serif;
-  --sans: "Noteworthy", "Chalkboard SE", "Marker Felt", "Ink Free", "Avenir Next", "Gill Sans", sans-serif;
+  --sans: "Noteworthy", "Chalkboard SE", "Marker Felt", "Ink Free", "MV Boli", "Trebuchet MS", sans-serif;
   --text-scale: 1;
 }
 
@@ -1532,6 +1532,45 @@ body.left-handed .context-area {
    in normal flow inside their own round frames. */
 .map-board svg.ui-icon, .map-board svg.ci { position: static; inset: auto; width: 22px; height: 22px; }
 .map-board .map-node-icon svg { position: static; inset: auto; }
+
+/* Big text sizes narrow the usable column: regroup card grids by the panel's
+   own width in ems (em follows the text-size setting) so titles never split
+   mid-word. */
+.panel-content { container-type: inline-size; }
+@container (max-width: 36em) {
+  .plan-grid, .recipe-grid, .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ticket-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 24em) {
+  .plan-grid, .recipe-grid, .field-grid, .ticket-grid { grid-template-columns: 1fr; }
+}
+
+/* Settings rows and the small puzzle panels carry a little framed picture per
+   row so they read like the rest of the field book. */
+.setting-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.row-ic {
+  width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto;
+  border-radius: 9px 12px 9px 12px; border: 1px solid rgba(120, 86, 52, 0.24);
+  background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #f4e4c2 62%, #e7d0a2 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.row-ic .ci { width: 22px; height: 22px; }
+.lbl-ic {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; vertical-align: -6px; margin-right: 6px;
+  border-radius: 7px 9px 7px 9px; background: rgba(255, 251, 239, 0.85); border: 1px solid rgba(120, 86, 52, 0.22);
+}
+.lbl-ic .ci { width: 17px; height: 17px; }
+.pulse-key .pulse-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 5px; vertical-align: -6px; }
+.pulse-key .pulse-ic .ci { width: 24px; height: 24px; }
+.seed-grid .seed-btn.seed-tile { flex: 1 1 210px; }
+@media (max-width: 760px) {
+  .setting-row { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; }
+  .row-ic { width: 26px; height: 26px; }
+  .row-ic .ci { width: 19px; height: 19px; }
+  .setting-row input[type="range"] { width: 92px; }
+  .setting-row select { max-width: 132px; }
+  .seed-grid .seed-btn.seed-tile { flex: 1 1 100%; }
+}
 </style>
   </head>
 <body>
@@ -90195,8 +90234,8 @@ function dress(life) {
   };
   for (let x = -16.4; x <= -4.8; x += 1.55) { const bx = x + (rand() - 0.5) * 0.5, bz = 2.42 + rand() * 0.24; if (tallOK(bx, bz)) addStalk(bedBatches.west, bx, bz); }
   for (let x = 4.8; x <= 13.4; x += 1.5) { const bx = x + (rand() - 0.5) * 0.5, bz = 2.42 + rand() * 0.24; if (tallOK(bx, bz)) addStalk(bedBatches.east, bx, bz); }
-  for (let x = -12.8; x <= -4.4; x += 1.7) { const bx = x + (rand() - 0.5) * 0.5, bz = 7.6 + rand() * 0.2; if (tallOK(bx, bz)) addStalk(bedBatches.southW, bx, bz); }
-  for (let x = 4.4; x <= 12.0; x += 1.9) { const bx = x + (rand() - 0.5) * 0.4, bz = 7.6 + rand() * 0.2; if (tallOK(bx, bz)) addStalk(bedBatches.southM, bx, bz); }
+  for (let x = -12.8; x <= -4.4; x += 1.7) { const bx = x + (rand() - 0.5) * 0.5, bz = 7.73 + rand() * 0.16; if (tallOK(bx, bz)) addStalk(bedBatches.southW, bx, bz); }
+  for (let x = 4.4; x <= 12.0; x += 1.9) { const bx = x + (rand() - 0.5) * 0.4, bz = 7.73 + rand() * 0.16; if (tallOK(bx, bz)) addStalk(bedBatches.southM, bx, bz); }
   for (const [bx, bz, batch] of [[-16.2, 1.1, bedBatches.west], [13.6, 1.0, bedBatches.east], [-15.6, 2.7, bedBatches.west], [-13.2, 1.2, bedBatches.west], [5.2, 1.2, bedBatches.east]]) {
     if (tallOK(bx, bz)) addStalk(batch, bx, bz);
   }
@@ -90330,7 +90369,7 @@ function dress(life) {
   spanGarland(10.0, 13.9, 2.5, 2.72, 0.3, false, 0xffb670);
   const southPosts = [-12.8, -8.4, -4.2];
   for (const x of southPosts) postAt(x, 7.62);
-  spanGarland(-12.8, -8.4, 7.62, 2.72, 0.3, true, 0xffbe78);
+  spanGarland(-12.8, -8.4, 7.62, 2.72, 0.3, false, 0xffbe78);
   spanGarland(-8.4, -4.2, 7.62, 2.72, 0.3, false, 0xffc884);
 
   // ---- 8. Creepers hanging from the arcade edges ---------------------------
@@ -90551,12 +90590,9 @@ function glowCup(life, x, z, s = 1, opts = {}) {
   // Cup: wide-mouthed bowl with a darker inner throat.
   ctx.cyl(0.64 * s, 0.13 * s, 0.44 * s, cupMat, x, cy + 0.2 * s, z, { seg: 14, cast: false });
   ctx.cyl(0.5 * s, 0.1 * s, 0.07 * s, life.mat(0x3f2b72, { flat: false, roughness: 0.6 }), x, cy + 0.38 * s, z, { seg: 12, cast: false });
-  // Lit heart and stamens.
+  // Lit heart (a single bright dome; the rim petals carry the glow).
   ctx.sphere(0.22 * s, glowMat, x, cy + 0.43 * s, z, { seg: 8, scale: [1, 0.55, 1], cast: false });
-  for (let i = 0; i < 3; i += 1) {
-    const a = i * 2.094 + (opts.seed ?? 0);
-    ctx.sphere(0.06 * s, glowMat, x + Math.cos(a) * 0.19 * s, cy + 0.56 * s, z + Math.sin(a) * 0.19 * s, { seg: 6, cast: false });
-  }
+  ctx.sphere(0.1 * s, glowMat, x, cy + 0.54 * s, z, { seg: 6, cast: false });
   // Five broad rim petals splayed over the lip.
   for (let i = 0; i < 5; i += 1) {
     const a = i * 1.2566 + 0.4 + (opts.seed ?? 0);
@@ -90596,7 +90632,6 @@ function dress(life) {
   const groundY = -0.06;
 
   // Palette: deep jungle greens, gold path-leaf tones and the violet twilight.
-  const GREENS = [0x3f7a4a, 0x5f9a52, 0x7fae55, 0x2f5f44, 0x6f9a4a];
   const FERNS = [0x3f7a4a, 0x5f9a52, 0x2f5f44, 0x6f9a4a, 0x7a5ea8, 0x8aa84e];
   const BIGLEAF = [0xc9b54a, 0xd9c25a, 0x7fae55, 0x9a7ac8, 0x8a7ac0, 0xb8a84e];
   const CLOVER = [0x4f8a52, 0x6aa35c, 0x3f6f4a, 0x8fae4e, 0x9a9a4e, 0x5a8a6a];
@@ -90684,18 +90719,22 @@ function dress(life) {
 
   // 1d. Grass tufts: tall in the north band and outer south border, short on
   // the walkable strip and along the path lips.
-  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
+  // Tall tufts live in their own field (cells 1.8 m) so a chunk never mixes
+  // tall blades with the short lane tufts and straddles the walk edge.
+  const tallTufts = bladeField(life, { roughness: 0.95, cell: 1.8 });
   for (let i = 0; i < 74; i += 1) {
     const x = -20.4 + rand() * 40.8;
-    const z = 0.55 + rand() * 2.35;
+    const z = 0.55 + rand() * 2.2;
     if (Math.abs(x + 0.2) < 2.4 && z < 1.8) continue;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
   }
   for (let i = 0; i < 24; i += 1) {
     const x = -20 + rand() * 40;
-    const z = 10.9 + rand() * 1.5;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
+    const z = 11.05 + rand() * 1.4;
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.4 + rand() * 0.16);
   }
+  tallTufts.done();
+  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
   // Walkable south strip: short tufts in loose patches (kept well under 0.28 m).
   for (const [x, z, r, n] of [[-15.8, 8.4, 0.7, 9], [-12.6, 7.7, 0.6, 8], [-8.6, 9.4, 0.7, 9], [-5.6, 7.8, 0.6, 8], [-2.8, 9.6, 0.7, 9], [0.9, 7.6, 0.6, 8], [7.2, 9.2, 0.7, 9], [10.6, 7.9, 0.6, 8], [13.2, 9.3, 0.7, 9], [16.2, 8.0, 0.6, 8], [15.0, 10.0, 0.5, 7], [-0.6, 8.4, 0.5, 7]]) {
     if (!free(life, x, z, 0.25)) continue;
@@ -90706,7 +90745,7 @@ function dress(life) {
   // Path lips: a thin fringe on the leaf-gold band.
   for (let i = 0; i < 30; i += 1) {
     const x = -17 + rand() * 34;
-    const z = rand() < 0.5 ? 3.42 + rand() * 0.5 : 6.95 + rand() * 0.3;
+    const z = rand() < 0.5 ? 3.45 + rand() * 0.45 : 6.95 + rand() * 0.3;
     if (Math.hypot(x + 10.5, z - 4.2) < 2.0 || Math.hypot(x + 0.2, z - 0.8) < 2.6 || Math.hypot(x - 2.7, z - 5.95) < 1.8 || Math.hypot(x - 12.1, z - 3.7) < 1.8) continue;
     tuft(tufts, life, x, pathY - 0.02, z, 0.16, 5, TUFTS, 0.11 + rand() * 0.04);
   }
@@ -90730,12 +90769,12 @@ function dress(life) {
     if (!free(life, x, z, 0.5)) continue;
     for (let i = 0; i < n; i += 1) {
       const a = (i / n) * TAU + rand() * 0.4;
-      life.mushroom(x + Math.cos(a) * 0.42, z + Math.sin(a) * 0.3, s * (0.9 + rand() * 0.35), { y: groundY, cap, count: 2 });
+      life.mushroom(x + Math.cos(a) * 0.42, z + Math.sin(a) * 0.3, s * (0.9 + rand() * 0.35), { y: groundY, cap, count: 1 });
     }
   }
   for (const [x, z, cap] of [[-11.6, 9.9, 0xe2b04a], [8.8, 9.75, 0xd9814a], [-15.0, 8.6, 0xd9814a], [17.2, 10.05, 0xb85c8f]]) {
     if (!free(life, x, z, 0.4)) continue;
-    life.mushroom(x, z, 0.72, { y: groundY, cap, count: 3 });
+    life.mushroom(x, z, 0.72, { y: groundY, cap, count: 2 });
   }
 
   // 1g. Mossy logs with bracket fungi.
@@ -90768,6 +90807,17 @@ function dress(life) {
       const lx = x + 0.1 + k * 0.22, ly = 1.0 - k * len, lz = 0.5 + k * len * 0.28;
       const lf = ctx.leaf(lx, ly, lz, j % 2 ? m.leaf : (m.leafGold ?? m.leaf), 0.42 + rand() * 0.2, [0, 0, 0]);
       lf.rotation.set(0.5 + (rand() - 0.5) * 0.5, (j % 2 ? 0.5 : -0.7) + rand() * 0.5, 0.5, 'YXZ');
+    }
+  }
+
+  // Low shrub hedge along the south border (lean blobs: 3 spheres + 2 leaves each).
+  for (const [x0, x1, z, berries] of [[-18.6, -7.6, 11.12, 0xffc94a], [-2.6, 8.4, 11.22, null], [8.9, 18.6, 11.12, 0xff9a7a]]) {
+    const n = Math.max(2, Math.round((x1 - x0) / 1.9));
+    for (let i = 0; i < n; i += 1) {
+      const x = x0 + (x1 - x0) * (i / (n - 1)) + (rand() - 0.5) * 0.3;
+      const zz = z + (rand() - 0.5) * 0.2;
+      if (life.inWalk(x, zz, 0.9) || !free(life, x, zz, 0.4)) continue;
+      life.bush(x, zz, 0.68 + rand() * 0.14, { y: groundY, berries: berries ?? [0xff9a7a, 0xffc94a][i % 2], blobs: 3, leaves: 2 });
     }
   }
 
@@ -90839,11 +90889,6 @@ function dress(life) {
       { x: 14.6, z: 5.2, rx: 0.5, rz: 0.24, y: pathY, color: 0xd9d28a, opacity: 0.4 },
     ],
     pebbles: [{ x: -14.2, z: 8.6, r: 1.2, n: 6, y: groundY, color: 0x9a9384 }, { x: 12.0, z: 1.6, r: 1.0, n: 5, y: groundY, color: 0x9a9384 }, { x: 4.6, z: 10.0, r: 0.9, n: 5, y: groundY, color: 0x9a9384 }],
-    hedges: [
-      { x0: -18.6, z0: 11.12, x1: -7.6, z1: 11.12, y: groundY, s: 0.7, every: 1.9, berries: 0xffc94a, jitter: 0.2 },
-      { x0: -2.6, z0: 11.2, x1: 8.4, z1: 11.25, y: groundY, s: 0.7, every: 2.0, jitter: 0.2 },
-      { x0: 8.9, z0: 11.1, x1: 18.6, z1: 11.15, y: groundY, s: 0.72, every: 1.8, berries: 0xff9a7a, jitter: 0.2 },
-    ],
     air: {
       clouds: { n: 4, opacity: 0.12, size: 8, speed: 0.3, color: 0x1c2a14 },
       butterflies: { box: { minX: -15, maxX: 15, minZ: 3.5, maxZ: 10.0 }, n: 11, colors: [0xffd166, 0xff9fb8, 0xfff0b8, 0xf08a5a, 0xc8a6ff], y: 0.95, scale: 1.05 },
@@ -91670,8 +91715,8 @@ function redTree(life, canopy, x, z, s = 1.2, opts = {}) {
   const trunkH = 2.35 * s;
   ctx.cyl(0.26 * s, 0.4 * s, trunkH, m.woodDark, 0, trunkH / 2, 0, { parent: g, seg: 8, rot: [(rand() - 0.5) * 0.08, 0, (rand() - 0.5) * 0.1] });
   // Root flare.
-  for (let i = 0; i < 3; i += 1) {
-    const a = i * 2.1 + rand();
+  for (let i = 0; i < 2; i += 1) {
+    const a = i * Math.PI + rand() * 0.6;
     ctx.cyl(0.13 * s, 0.2 * s, 0.36 * s, m.woodDark, Math.cos(a) * 0.34 * s, 0.1 * s, Math.sin(a) * 0.34 * s, { parent: g, seg: 6, rot: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5] });
   }
   const top = trunkH - 0.1 * s;
@@ -91756,7 +91801,6 @@ function dress(life) {
   const CLOVER = [0x5f8a4a, 0x7a9a4c, 0x4a7a42, 0x9aa44e, 0x8a8a46];
   const TUFTS = [0x7a9a44, 0x9cae4e, 0x5f8a48, 0xc0a24a, 0x8a8a46];
   const FERNS = [0x5f8a4a, 0x7a9a4c, 0x4c7a3c, 0x9aa84a, 0xc9884a, 0xd8745a];
-  const MAPLE = [0xd84a34, 0xe8643c, 0xf08a4a, 0xc23a32, 0xe2552e, 0xf2b04a];
 
   // ---- 1. Pond: lily pads, lotus, reeds and drifting petals ---------------
   const padMatA = life.mat(0x4f8a4a, { flat: false, roughness: 0.8 });
@@ -91842,17 +91886,21 @@ function dress(life) {
   ferns.done();
 
   // Grass tufts: long in the border and meadow edges, short on the walk strip.
-  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
+  // Tall border and far-bank tufts live in their own field (cells 1.8 m, all
+  // at z >= 11.25 or z <= -8) so no tall chunk straddles the walk edge.
+  const tallTufts = bladeField(life, { roughness: 0.95, cell: 1.8 });
   for (let i = 0; i < 60; i += 1) {
     const x = -20 + rand() * 40;
-    const z = 10.85 + rand() * 1.75;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
+    const z = 11.25 + rand() * 1.4;
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
   }
   for (let i = 0; i < 26; i += 1) {
     const x = -19 + rand() * 38;
     const z = -9.4 + rand() * 1.4;
-    tuft(tufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
+    tuft(tallTufts, life, x, groundY, z, 0.3 + rand() * 0.25, 6, TUFTS, 0.42 + rand() * 0.18);
   }
+  tallTufts.done();
+  const tufts = bladeField(life, { roughness: 0.95, cell: 2.4 });
   // Walkable south strip: short tufts in loose patches (kept under 0.28 m).
   for (const [x, z, r, n] of [[-15.4, 7.7, 0.65, 10], [-12.0, 8.2, 0.6, 9], [-9.4, 9.6, 0.7, 10], [-6.4, 8.2, 0.6, 9], [-3.6, 9.7, 0.65, 10], [0.2, 8.6, 0.6, 9], [8.0, 9.2, 0.65, 10], [10.4, 8.4, 0.6, 9], [13.8, 9.4, 0.65, 10], [15.8, 8.0, 0.6, 9], [17.0, 9.9, 0.55, 8], [-17.2, 9.2, 0.55, 8], [7.0, 8.1, 0.5, 8], [11.8, 10.2, 0.5, 8], [-11.8, 10.1, 0.5, 8],
     [-8.2, 8.6, 0.6, 9], [-5.6, 10.2, 0.55, 8], [-2.4, 10.4, 0.55, 8], [3.0, 9.1, 0.55, 8], [-7.2, 7.6, 0.5, 8], [18.2, 9.0, 0.45, 7], [-18.2, 8.3, 0.45, 7]]) {
@@ -91887,7 +91935,7 @@ function dress(life) {
   crate(life, 13.0, 0.55, -0.15, { y: groundY });
 
   // ---- 5. Lantern posts (two lit, two unlit) ------------------------------
-  for (const [x, z, lit, h] of [[-12.6, 11.0, true, 2.1], [9.4, 11.0, true, 2.1], [1.3, 11.1, false, 1.95], [17.2, 11.05, false, 1.9], [-11.3, 0.5, false, 1.9]]) {
+  for (const [x, z, lit, h] of [[-12.6, 11.22, true, 2.1], [9.4, 11.22, true, 2.1], [1.3, 11.3, false, 1.95], [17.2, 11.24, false, 1.9], [-11.3, 0.5, false, 1.9]]) {
     if (life.inWalk(x, z, 0.4) || !free(life, x, z, 0.5)) continue;
     ctx.cyl(0.06, 0.1, h, m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
     ctx.cyl(0.09, 0.13, 0.12, m.stoneDark, x, groundY + 0.06, z, { seg: 7 });
@@ -91897,7 +91945,7 @@ function dress(life) {
   // ---- 6. Shrubs and ferns framing the outer border ------------------------
   for (const [x, z, s, berries] of [[-18.4, 11.5, 0.95, 0xd8452f], [-13.4, 11.85, 0.9, null], [-3.6, 11.9, 1.0, 0xf0a23a], [3.4, 11.85, 0.9, null], [8.8, 11.9, 0.95, 0xd8452f], [15.6, 11.75, 0.9, null], [19.4, 11.2, 0.9, 0xf0a23a], [-19.6, 10.6, 0.85, null], [-17.0, 0.45, 0.75, null], [12.8, 0.45, 0.75, 0xf0a23a], [19.6, 0.5, 0.75, null], [-10.2, -8.6, 0.85, 0xd8452f], [6.6, -8.7, 0.8, null]]) {
     if (life.inWalk(x, z, 0.7) || !free(life, x, z, 0.6)) continue;
-    life.bush(x, z, s, { y: groundY, berries, materials: [m.leaf, m.moss, m.leafGold ?? m.leaf] });
+    life.bush(x, z, s, { y: groundY, berries, blobs: 3, leaves: 2, materials: [m.leaf, m.moss, m.leafGold ?? m.leaf] });
   }
 
   // ---- 7. Base recipe: flat ground paint, blooms, petals, puddles, air -----
@@ -92965,13 +93013,21 @@ function dress(life) {
 
   // ---- 6. Shore paint: rust lichen, wet basalt, gravel trail ----------------
   const lichenCols = [0xa8452a, 0xb85a30, 0x8f4a2a, 0xc0663a, 0x9a5230];
+  // Lichen is batched: one instanced mesh per side for the shore (west/east)
+  // and two for the far tide lip, so ~75 patches x 3 flecks cost 4 draw calls
+  // instead of ~220 separate discs.
+  const lichenGeo = new THREE.CircleGeometry(1, 10);
+  const lichenMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: false, transparent: true, opacity: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
+  const lichenItems = { w: [], e: [], tw: [], te: [] };
   const lichen = (x, z, r) => {
     if (!clearOfCarve(x, z, r * 1.3)) return;
-    paint(x, z, r, r * (0.5 + rand() * 0.5), lichenCols[Math.floor(rand() * lichenCols.length)], 0.3 + rand() * 0.2, { lift: 0.012, rot: rand() * 3 });
+    const bucket = z < -2.5 ? (x < 0 ? lichenItems.tw : lichenItems.te) : (x < 0 ? lichenItems.w : lichenItems.e);
+    const put = (px, pz, rx, rz, op) => bucket.push({ x: px, z: pz, rx, rz, rot: rand() * 3.2, col: lichenCols[Math.floor(rand() * lichenCols.length)], op });
+    put(x, z, r, r * (0.5 + rand() * 0.5), 0.3 + rand() * 0.2);
     // a couple of satellite flecks so the patch reads as growth, not a dot
     for (let i = 0; i < 2; i += 1) {
       const a = rand() * TAU, d = r * (0.9 + rand() * 0.8);
-      paint(x + Math.cos(a) * d, z + Math.sin(a) * d * 0.8, r * (0.3 + rand() * 0.3), r * (0.22 + rand() * 0.25), lichenCols[Math.floor(rand() * lichenCols.length)], 0.26 + rand() * 0.16, { lift: 0.0115, rot: rand() * 3 });
+      put(x + Math.cos(a) * d, z + Math.sin(a) * d * 0.8, r * (0.3 + rand() * 0.3), r * (0.22 + rand() * 0.25), 0.26 + rand() * 0.16);
     }
   };
   // lichen along the north lip, the south lip and scattered over the open floor
@@ -92979,6 +93035,23 @@ function dress(life) {
   for (let i = 0; i < 20; i += 1) lichen(-17 + rand() * 34, 6.9 + rand() * 1.6, 0.24 + rand() * 0.42);
   for (let i = 0; i < 22; i += 1) lichen((i % 2 ? 1 : -1) * (3.6 + rand() * 11.0), 0.4 + rand() * 6.2, 0.2 + rand() * 0.42);
   for (let i = 0; i < 14; i += 1) lichen(-20 + rand() * 40, -5.3 + rand() * 1.2, 0.22 + rand() * 0.34);
+  for (const items of Object.values(lichenItems)) {
+    if (!items.length) continue;
+    const inst = new THREE.InstancedMesh(lichenGeo, lichenMat, items.length);
+    inst.castShadow = false; inst.receiveShadow = false; inst.frustumCulled = false;
+    inst.renderOrder = 1;
+    items.forEach((it, i) => {
+      kd.position.set(it.x, SHORE_Y + 0.0125 + (it.op - 0.36) * 0.003, it.z);
+      kd.rotation.set(-Math.PI / 2, 0, it.rot);
+      kd.scale.set(it.rx, it.rz, 1);
+      kd.updateMatrix();
+      inst.setMatrixAt(i, kd.matrix);
+      inst.setColorAt(i, kc.setHex(it.col).offsetHSL(0, 0, (it.op - 0.36) * 0.5));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.instanceColor.needsUpdate = true;
+    rootAdd(inst);
+  }
   // damp basalt stains
   for (let i = 0; i < 12; i += 1) {
     const x = (i % 2 ? 1 : -1) * (4.0 + rand() * 11.0), z = -0.5 + rand() * 8.0;
@@ -93137,7 +93210,7 @@ function dress(life) {
     ],
     pebbles: [{ x: -9.4, z: 8.4, r: 1.2, n: 5, y: SHORE_Y + 0.01, color: 0x4a4a52 }, { x: 10.8, z: 8.5, r: 1.2, n: 5, y: SHORE_Y + 0.01, color: 0x4a4a52 }, { x: 11.6, z: 1.9, r: 1.0, n: 4, y: SHORE_Y + 0.01, color: 0x54565e }, { x: -12.2, z: -5.25, r: 1.4, n: 6, y: SHORE_Y + 0.01, color: 0xe8dcc8, size: 0.07 }, { x: 6.4, z: -5.2, r: 1.5, n: 6, y: SHORE_Y + 0.01, color: 0xf0d8c8, size: 0.07 }, { x: 14.6, z: -5.25, r: 1.3, n: 5, y: SHORE_Y + 0.01, color: 0xe8dcc8, size: 0.07 }],
     air: {
-      clouds: { n: 4, opacity: 0.14, size: 9, speed: 0.4, color: 0x0a1c1c, y: SEA_Y + 0.02, area: { minX: -24, maxX: 24, minZ: -6, maxZ: 13 } },
+      clouds: { n: 4, opacity: 0.14, size: 9, speed: 0.4, color: 0x0a1c1c, y: SEA_Y + 0.02, area: { minX: -15.5, maxX: 24, minZ: -6, maxZ: 13 } },
       birds: { n: 3, z: -12.5, y: 7.0, color: 0x14262c, speed: 1.1, scale: 1.25, span: 36 },
     },
   });
@@ -95949,6 +96022,12 @@ function wardBlock(ctx) {
   ctx.torus(0.92, 0.11, m.brass, 0, 0.0, 0, { parent: roofBridge, rot: [Math.PI / 2, 0, 0] });
   // Broken upper arch / roof ribbon above the bridge.
   ctx.torus(1.9, 0.22, m.brickDark, 0.8, 2.0, 1.0, { rot: [0, 0, 0], arc: Math.PI * 1.1 });
+  // Two broken piers carry the old arch up out of the flood so its ends do
+  // not hang in the air (ends of the 1.1 pi arc sit at x 2.7 / -1.0).
+  for (const [px, py] of [[2.7, 2.0], [-1.01, 1.41]]) {
+    ctx.box(0.46, py - 0.02, 0.5, m.brickDark, px, 0.02 + (py - 0.02) / 2, 1.0);
+    ctx.box(0.62, 0.14, 0.66, m.stoneDark, px, py + 0.02, 1.0);
+  }
   ctx.box(0.5, 0.3, 0.85, m.stoneDark, -1.3, 1.92, 1.0);
 
   // Orange curtain over the flooded building — full of movement.
@@ -99117,6 +99196,11 @@ class OpenWorld {
       region.group.updateMatrixWorld(true);
       region.group.traverse((o) => {
         if (!o.isMesh || !visibleTree(o, region.group)) return;
+        // Walkable plates (the drifting ice floes of the Lantern Pack) are
+        // floor, not furniture: their raised snow lips must never block the lane.
+        let holder = o;
+        while (holder.parent && holder.parent !== region.group) holder = holder.parent;
+        if (holder !== o && holder.name === 'Moving ice floe') return;
         const box = new THREE.Box3().setFromObject(o);
         const size = box.getSize(new THREE.Vector3());
         // Floors, paving, ground planes and backdrop walls are not body-height blockers.
@@ -99412,6 +99496,617 @@ __exports["OpenWorld"] = OpenWorld;
 __exports["worldAnchorsForOpenWorld"] = worldAnchorsForOpenWorld;
 });
 
+__define("site/src/render/lighting.js", function (__exports, __req) {
+"use strict";
+// Lighting: a richer, time-of-day and weather aware light rig.
+//
+//  - Light rig: hemisphere sky/ground, warm key sun (shadow caster), cool rim,
+//    a low warm bounce fill, and an ambient tint. Every district starts from
+//    its own environment colours (REGION_SPECS[id].environment) and palette,
+//    then the clock and the weather front shift intensity, colour, fog,
+//    background, sky glow and exposure: golden hour, blue hour, night, rain
+//    and storm fronts each read differently without changing what a district is.
+//  - Lantern accents: for the loaded district, every lamp gets an additive
+//    halo sprite at its glass and a soft light pool on the ground below, and
+//    every other bright emissive bead (fairy bulbs, crystals, gauges) joins one
+//    Points glow cloud. They fade up at dusk and in rain, and stay out of the
+//    way at midday.
+//  - Mist shafts: a few slow additive smudges drifting high over the far side
+//    of the district, tinted with the district's glow colour.
+//  - Grade overlay: a DOM vignette + warm/cool wash over the canvas (cheap,
+//    no post-processing pass, works under the orthographic camera) with
+//    values that follow the same time/weather curves.
+//  - Opening rain: the first evening at the Last Platform is a steady drizzle
+//    until the 18:12 signal has been answered (presentation only).
+const THREE = __req("site/vendor/three/build/three.module.js");
+const { weatherAt } = __req("site/src/sim/clock.js");
+const { REGIONS } = __req("site/src/content/world.js");
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const damp = (cur, target, lambda, dt) => cur + (target - cur) * (1 - Math.exp(-lambda * dt));
+
+// Keyframes over the hour of day. Intensities are multipliers on the rig's
+// neutral values; colours are tints the district identity is blended toward.
+const C = (hex) => new THREE.Color(hex);
+const NIGHT = {
+  key: 0.20, hemi: 0.64, rim: 0.78, amb: 0.56, expo: 0.96, fog: 1.22, lamp: 1.0, cool: 0.66,
+  keyC: C(0x93a4e2), skyC: C(0x0e1634), horC: C(0x262f5c), glowC: C(0x7a86d0), rimC: C(0x7d8fd8),
+};
+const TOD = [
+  { h: 0.0, ...NIGHT },
+  { h: 4.8, ...NIGHT },
+  {
+    h: 6.0, key: 0.72, hemi: 1.0, rim: 0.9, amb: 0.75, expo: 1.02, fog: 1.22, lamp: 0.4, cool: 0.28,
+    keyC: C(0xffb37a), skyC: C(0x3a4a88), horC: C(0xf2a47e), glowC: C(0xffc890), rimC: C(0x9ab0e0),
+  },
+  {
+    h: 8.0, key: 0.95, hemi: 1.05, rim: 1.0, amb: 0.9, expo: 1.06, fog: 1.0, lamp: 0.06, cool: 0.05,
+    keyC: C(0xfff0d2), skyC: C(0x2f4f8a), horC: C(0xe8c9a8), glowC: C(0xffe6b0), rimC: C(0x9fc4d8),
+  },
+  {
+    h: 12.5, key: 1.0, hemi: 1.08, rim: 1.0, amb: 0.92, expo: 1.08, fog: 0.96, lamp: 0.0, cool: 0.0,
+    keyC: C(0xfff4dc), skyC: C(0x2a5590), horC: C(0xe6d6b8), glowC: C(0xfff0c0), rimC: C(0x8fc8dd),
+  },
+  {
+    h: 16.2, key: 0.98, hemi: 1.04, rim: 1.0, amb: 0.9, expo: 1.06, fog: 1.02, lamp: 0.08, cool: 0.03,
+    keyC: C(0xffe6b8), skyC: C(0x2e4f86), horC: C(0xf0c090), glowC: C(0xffe2a0), rimC: C(0x90c2d8),
+  },
+  {
+    // Golden hour — where the opening (17:10–18:12) sits.
+    h: 17.5, key: 0.92, hemi: 0.98, rim: 1.05, amb: 0.82, expo: 1.06, fog: 1.1, lamp: 0.62, cool: 0.12,
+    keyC: C(0xffa860), skyC: C(0x3a3a7c), horC: C(0xff9860), glowC: C(0xffcf82), rimC: C(0x9aa0e0),
+  },
+  {
+    h: 18.4, key: 0.76, hemi: 0.88, rim: 1.08, amb: 0.74, expo: 1.02, fog: 1.15, lamp: 0.86, cool: 0.26,
+    keyC: C(0xff9558), skyC: C(0x262a66), horC: C(0xe87a5c), glowC: C(0xffb070), rimC: C(0x8f98dc),
+  },
+  {
+    // Blue hour.
+    h: 19.4, key: 0.44, hemi: 0.76, rim: 1.02, amb: 0.64, expo: 0.98, fog: 1.18, lamp: 1.0, cool: 0.44,
+    keyC: C(0xc997c9), skyC: C(0x1a2154), horC: C(0x6a5a9c), glowC: C(0xc8a0e8), rimC: C(0x97a2e2),
+  },
+  {
+    h: 20.8, key: 0.26, hemi: 0.66, rim: 0.82, amb: 0.58, expo: 0.95, fog: 1.21, lamp: 1.0, cool: 0.62,
+    keyC: C(0x93a4e2), skyC: C(0x0e1636), horC: C(0x2a3160), glowC: C(0x8a90d8), rimC: C(0x7d8fd8),
+  },
+  { h: 22.5, ...NIGHT },
+  { h: 24.0, ...NIGHT },
+].map((k) => Object.freeze(k));
+
+const COOL_WASH = C(0x93a9bd);
+const STORM_WASH = C(0x7f93a3);
+const WARM_BOUNCE = C(0xffb066);
+const RAIN_WASH = C(0xdfeef5);
+const RAIN_MIX = C(0x000000);
+
+// Neutral rig values (the "clear midday" baseline the multipliers scale).
+const BASE = { key: 3.1, hemi: 1.65, rim: 1.25, amb: 0.35, fill: 1.0 };
+
+const NUM_FIELDS = ['key', 'hemi', 'rim', 'amb', 'expo', 'fog', 'lamp', 'cool'];
+const COLOR_FIELDS = ['keyC', 'skyC', 'horC', 'glowC', 'rimC'];
+
+function sampleTod(hour, out) {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (i < TOD.length - 2 && h >= TOD[i + 1].h) i += 1;
+  const a = TOD[i];
+  const b = TOD[i + 1];
+  const t = clamp((h - a.h) / Math.max(1e-6, b.h - a.h), 0, 1);
+  const s = t * t * (3 - 2 * t);
+  for (const f of NUM_FIELDS) out[f] = a[f] + (b[f] - a[f]) * s;
+  for (const f of COLOR_FIELDS) out[f].copy(a[f]).lerp(b[f], s);
+  return out;
+}
+
+function makeTarget() {
+  return {
+    key: 1, hemi: 1, rim: 1, amb: 1, expo: 1, fog: 1, lamp: 0, cool: 0,
+    keyC: new THREE.Color(), skyC: new THREE.Color(), horC: new THREE.Color(), glowC: new THREE.Color(), rimC: new THREE.Color(),
+    keyI: BASE.key, hemiI: BASE.hemi, rimI: BASE.rim, ambI: BASE.amb, fillI: 0,
+    exposure: 1.1, fogDensity: 0.012, sunEl: 0.2, sev: 0,
+    keyCol: new THREE.Color(), hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), rimCol: new THREE.Color(),
+    ambCol: new THREE.Color(), fillCol: new THREE.Color(), fogCol: new THREE.Color(), bgCol: new THREE.Color(),
+    skyTop: new THREE.Color(), skyHor: new THREE.Color(), skyGlow: new THREE.Color(), moteCol: new THREE.Color(),
+    gradeTint: [255, 205, 150], gradeA: 0.08, gradeEdge: [10, 8, 24], gradeB: 0.3,
+  };
+}
+
+const copyTarget = (dst, src) => {
+  for (const k of Object.keys(src)) {
+    if (src[k] && src[k].isColor) dst[k].copy(src[k]);
+    else if (Array.isArray(src[k])) { dst[k][0] = src[k][0]; dst[k][1] = src[k][1]; dst[k][2] = src[k][2]; }
+    else dst[k] = src[k];
+  }
+};
+
+function createLighting(gameRenderer) {
+  return new Lighting(gameRenderer);
+}
+
+class Lighting {
+  constructor(gr) {
+    this.gr = gr;
+    this.regionId = null;
+    this.identity = null;
+    this.target = makeTarget();
+    this.cur = makeTarget();
+    this.tod = makeTarget();
+    this.ready = false;
+    this.active = true;
+    this.accents = null;
+    this.accentData = null;
+    this.overlay = null;
+    this.overlaySig = '';
+    this.glowTex = null;
+    this.poolGeo = null;
+    this.shaftCol = new THREE.Color();
+    this.qualityName = gr.qualityName || 'medium';
+  }
+
+  // ---- textures / geometry shared by accents ------------------------------
+
+  glowTexture() {
+    if (this.glowTex) return this.glowTex;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const grad = g.createRadialGradient(64, 64, 1, 64, 64, 63);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.22, 'rgba(255,255,255,0.72)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.24)');
+    grad.addColorStop(0.8, 'rgba(255,255,255,0.05)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.glowTex = tex;
+    return tex;
+  }
+
+  // ---- region identity ----------------------------------------------------
+
+  /** Called from GameRenderer.applyPalette: adopt the district's own colours. */
+  applyRegion(regionId, { snap = true } = {}) {
+    const gr = this.gr;
+    const region = gr.region;
+    const env = region?.environment || null;
+    const palette = REGIONS[regionId]?.palette || ['#D99164', '#464262', '#568064', '#B1BEB0', '#FFD286', '#9C392E'];
+    const col = (c, fallback) => (c && c.isColor ? c.clone() : new THREE.Color(c ?? fallback));
+    this.regionId = regionId;
+    this.identity = {
+      background: col(env?.background, palette[1]),
+      fog: col(env?.fogColor, palette[3]),
+      fogDensity: Math.max(0.0108, env?.fogDensity ?? 0.008) * (regionId === 'salt' ? 0.86 : regionId === 'engine' ? 0.9 : 1),
+      exposure: env?.exposure ?? 1.12,
+      sun: col(env?.sunColor, palette[4]),
+      hemiSky: col(env?.hemiSky, palette[3]),
+      hemiGround: col(env?.hemiGround, palette[1]),
+      rim: new THREE.Color(palette[2]),
+      glow: new THREE.Color(palette[4]),
+      mist: new THREE.Color(palette[3]),
+      warm: new THREE.Color(palette[0]),
+      accent: new THREE.Color(palette[5]),
+    };
+    this.buildAccents();
+    if (typeof document !== 'undefined') this.ensureOverlay();
+    this.ready = false;
+    // Compute targets from the current state/time and snap to them so a region
+    // switch never animates from the previous district's light.
+    this.computeTargets(gr.state);
+    copyTarget(this.cur, this.target);
+    this.apply();
+    this.ready = true;
+  }
+
+  setActive(active) {
+    this.active = Boolean(active);
+    if (this.accents) this.accents.visible = this.active && !this.gr.invariantMode;
+    if (this.overlay) this.overlay.style.display = this.active && !this.gr.invariantMode ? 'block' : 'none';
+  }
+
+  // ---- lantern halos, pools, bead glows, mist shafts ----------------------
+
+  clearAccents() {
+    if (!this.accents) return;
+    const gr = this.gr;
+    this.accents.traverse((o) => {
+      // Sprites share one module-level geometry in three.js, so only our own
+      // meshes / point clouds get their geometry disposed.
+      if (o.isMesh || o.isPoints) {
+        if (o.geometry && o.geometry !== this.poolGeo) o.geometry.dispose?.();
+      }
+      if (o.isMesh || o.isSprite || o.isPoints) {
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose?.());
+          else o.material.dispose?.();
+        }
+      }
+    });
+    gr.scene.remove(this.accents);
+    this.accents = null;
+    this.accentData = null;
+  }
+
+  buildAccents() {
+    const gr = this.gr;
+    this.clearAccents();
+    this.qualityName = gr.qualityName || 'medium';
+    // Low quality keeps the light rig but skips the decorative glows.
+    if (this.qualityName === 'low') return;
+    const region = gr.region;
+    const group = region?.group;
+    const tex = this.glowTexture();
+    if (!group || !tex) return;
+    group.updateMatrixWorld(true);
+    const q = this.qualityName === 'ultra' ? 1.25 : this.qualityName === 'high' ? 1.1 : 0.9;
+    const surfaceY = region.surfaceY ?? 0.4;
+    const accents = new THREE.Group();
+    accents.name = 'Lighting accents';
+    const lamps = [];
+    const beads = [];
+    const tmp = new THREE.Vector3();
+    const seen = new Set();
+
+    group.traverse((o) => {
+      if (o.userData && o.userData.kind === 'lamp') {
+        let glass = null;
+        o.traverse((c) => { if (!glass && c.isMesh && c.material && c.material === o.userData.glass) glass = c; });
+        if (glass) glass.getWorldPosition(tmp);
+        else {
+          o.getWorldPosition(tmp);
+          tmp.y += o.children.length ? 0.1 : 0;
+        }
+        let color = 0xffd286;
+        if (glass?.material?.emissive && (glass.material.emissive.r + glass.material.emissive.g + glass.material.emissive.b) > 0.1) color = glass.material.emissive.getHex();
+        else if (o.userData.light?.color) color = o.userData.light.color.getHex();
+        lamps.push({
+          x: tmp.x, y: tmp.y, z: tmp.z,
+          color: new THREE.Color(color),
+          phase: Math.abs(o.position.x * 1.7 + o.position.z * 2.3) % 6.283,
+          lit: Boolean(o.userData.light),
+        });
+        // Remember the glass material so its meshes are not counted as beads.
+        if (glass?.material) seen.add(glass.material);
+        return;
+      }
+      if (o.isMesh && o.material && o.material.isMeshStandardMaterial && o.material.emissive && o.material.emissiveIntensity >= 1.9) {
+        const mat = o.material;
+        // Lamp glass is already covered by the halo sprite; every other bright
+        // bead (fairy bulbs, crystals, gauges) joins the Points glow cloud.
+        if (seen.has(mat)) return;
+        if (beads.length >= 140) return;
+        o.getWorldPosition(tmp);
+        beads.push({ x: tmp.x, y: tmp.y, z: tmp.z, color: mat.emissive.clone() });
+      }
+    });
+
+    const data = { lamps: [], beadsMat: null, shafts: [] };
+    if (!this.poolGeo) this.poolGeo = new THREE.PlaneGeometry(1, 1);
+
+    // Halo sprites + ground light pools for each lantern.
+    for (const lamp of lamps) {
+      const haloMat = new THREE.SpriteMaterial({
+        map: tex, color: lamp.color.clone(), transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      });
+      const halo = new THREE.Sprite(haloMat);
+      halo.position.set(lamp.x, lamp.y, lamp.z);
+      halo.scale.setScalar((lamp.lit ? 2.1 : 1.6) * q);
+      halo.renderOrder = 6;
+      accents.add(halo);
+
+      const poolMat = new THREE.MeshBasicMaterial({
+        map: tex, color: lamp.color.clone(), transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      });
+      const pool = new THREE.Mesh(this.poolGeo, poolMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(lamp.x, surfaceY + 0.05, lamp.z);
+      pool.scale.set(3.6 * q, 2.4 * q, 1);
+      pool.renderOrder = 4;
+      accents.add(pool);
+      data.lamps.push({ halo, pool, haloMat, poolMat, phase: lamp.phase, lit: lamp.lit, color: lamp.color });
+    }
+
+    // One Points cloud for every other bright bead in the district.
+    if (beads.length) {
+      const list = beads.slice(0, 140);
+      const pos = new Float32Array(list.length * 3);
+      const col = new Float32Array(list.length * 3);
+      for (let i = 0; i < list.length; i += 1) {
+        pos[i * 3] = list[i].x; pos[i * 3 + 1] = list[i].y; pos[i * 3 + 2] = list[i].z;
+        col[i * 3] = list[i].color.r; col[i * 3 + 1] = list[i].color.g; col[i * 3 + 2] = list[i].color.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({
+        map: tex, size: 0.66 * q, sizeAttenuation: true, transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, toneMapped: false, fog: false,
+      });
+      const points = new THREE.Points(geo, mat);
+      points.frustumCulled = false;
+      points.renderOrder = 6;
+      accents.add(points);
+      data.beadsMat = mat;
+    }
+
+    // Mist shafts: soft additive smudges drifting high over the far side.
+    const bounds = region.bounds || { minX: -18, maxX: 18, minZ: 1, maxZ: 10 };
+    const shaftCount = this.qualityName === 'ultra' ? 5 : 4;
+    for (let i = 0; i < shaftCount; i += 1) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, opacity: 0, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false, fog: false, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(this.poolGeo, mat);
+      const k = (i + 0.5) / shaftCount;
+      mesh.position.set(bounds.minX + (bounds.maxX - bounds.minX) * k + (i % 2 ? 1.2 : -0.8), surfaceY + 3.5 + (i % 3) * 0.8, bounds.minZ - 2.2 - (i % 2) * 1.4);
+      mesh.rotation.set(-1.02, 0, (i % 2 ? 1 : -1) * (0.1 + 0.05 * i));
+      mesh.scale.set(8.5 + (i % 2) * 2.0, 2.0 + (i % 3) * 0.45, 1);
+      mesh.renderOrder = 3;
+      accents.add(mesh);
+      data.shafts.push({ mesh, mat, baseX: mesh.position.x, phase: i * 1.7, drift: 0.7 + i * 0.17 });
+    }
+
+    gr.scene.add(accents);
+    accents.visible = this.active && !gr.invariantMode;
+    this.accents = accents;
+    this.accentData = data;
+  }
+
+  // ---- grade overlay -------------------------------------------------------
+
+  ensureOverlay() {
+    if (this.overlay || typeof document === 'undefined') return;
+    const canvas = this.gr.canvas;
+    const parent = canvas?.parentElement;
+    if (!parent) return;
+    try {
+      if (typeof window !== 'undefined' && window.getComputedStyle(parent).position === 'static') return;
+    } catch { return; }
+    const el = document.createElement('div');
+    el.id = 'light-grade';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 86% 82% at 50% 45%, rgba(var(--lt-t), 0) 54%, rgba(var(--lt-t), var(--lt-a)) 84%, rgba(var(--lt-e), var(--lt-b)) 100%);';
+    try {
+      canvas.insertAdjacentElement('afterend', el);
+      this.overlay = el;
+    } catch {
+      this.overlay = null;
+    }
+  }
+
+  // ---- curves ----------------------------------------------------------------
+
+  /** Presentation rain amount (0..~0.2), including the opening drizzle. */
+  rainAmount(state, weather = weatherAt(state)) {
+    const region = state?.player?.region || 'station';
+    let amt = weather?.rain ?? 0;
+    if (region === 'ward' || region === 'sound' || region === 'northIce') amt = Math.max(amt, 0.018);
+    if (this.isOpeningRain(state)) amt = Math.max(amt, 0.17);
+    return amt;
+  }
+
+  /** The first evening in the Last Platform is wet until the signal is answered. */
+  isOpeningRain(state) {
+    if (!state || !state.calendar) return false;
+    const region = state.player?.region || 'station';
+    if (region !== 'station') return false;
+    if (state.engine?.finalCommitted) return false;
+    return state.calendar.opening === true;
+  }
+
+  computeTargets(state) {
+    const id = this.identity;
+    const t = this.target;
+    if (!id || !state) return t;
+    const minute = Number.isFinite(state.calendar?.minute) ? state.calendar.minute : 17 * 60;
+    const hour = (((minute / 60) % 24) + 24) % 24;
+    const tod = sampleTod(hour, this.tod);
+    const weather = weatherAt(state);
+    const opening = this.isOpeningRain(state);
+    const wSev = clamp(weather?.intensity ?? 0, 0, 1);
+    const sev = clamp(Math.max(wSev, opening ? 0.38 : 0), 0, 1);
+    const lamp = clamp(tod.lamp + 0.22 * sev, 0, 1.15);
+    const cool = clamp(tod.cool + 0.2 * sev, 0, 1);
+    const sunEl = clamp(Math.sin(((hour - 6) / 12) * Math.PI), 0, 1);
+
+    t.key = tod.key; t.hemi = tod.hemi; t.rim = tod.rim; t.amb = tod.amb; t.expo = tod.expo; t.fog = tod.fog;
+    t.lamp = lamp; t.cool = cool; t.sev = sev; t.sunEl = sunEl;
+
+    t.keyI = BASE.key * tod.key * (1 - 0.36 * sev);
+    t.hemiI = BASE.hemi * tod.hemi * (1 - 0.10 * sev);
+    t.rimI = BASE.rim * tod.rim * (1 + 0.2 * sev);
+    t.ambI = BASE.amb * tod.amb * (1 + 0.12 * sev);
+    t.fillI = BASE.fill * (0.18 + 0.95 * lamp) * 1.15;
+    t.exposure = id.exposure * tod.expo * (1 - 0.12 * sev);
+    t.fogDensity = id.fogDensity * tod.fog * (1 + 0.5 * sev);
+
+    // Colours: start from the district's own identity and tilt with the hour.
+    const keyMix = clamp(0.34 + 0.5 * cool + (tod.key < 0.8 ? 0.2 : 0), 0, 0.86);
+    t.keyCol.copy(id.sun).lerp(tod.keyC, keyMix).lerp(COOL_WASH, 0.22 * sev);
+    t.hemiSky.copy(id.hemiSky).lerp(tod.skyC, 0.42 + 0.36 * cool).lerp(COOL_WASH, 0.2 * sev);
+    t.hemiGround.copy(id.hemiGround).lerp(tod.horC, 0.32 + 0.25 * cool).lerp(STORM_WASH, 0.16 * sev);
+    t.rimCol.copy(id.rim).lerp(tod.rimC, 0.38 + 0.48 * cool);
+    t.ambCol.copy(id.hemiGround).lerp(tod.skyC, 0.45 + 0.2 * cool);
+    t.fillCol.copy(id.glow).lerp(WARM_BOUNCE, 0.45).lerp(COOL_WASH, 0.25 * sev);
+    t.fogCol.copy(id.fog).lerp(tod.horC, 0.3 + 0.3 * cool).lerp(STORM_WASH, 0.34 * sev);
+    t.bgCol.copy(id.background).lerp(tod.skyC, 0.5 + 0.15 * cool).lerp(STORM_WASH, 0.22 * sev);
+    t.skyTop.copy(t.bgCol);
+    t.skyHor.copy(id.fog).lerp(tod.horC, 0.58).lerp(STORM_WASH, 0.3 * sev);
+    t.skyGlow.copy(id.glow).lerp(tod.glowC, 0.68).lerp(COOL_WASH, 0.2 * sev);
+    t.moteCol.copy(id.glow).lerp(tod.glowC, 0.6);
+
+    // Grade overlay: a warm amber wash at golden hour/dusk, a very faint warm
+    // neutral by day, a cool blue wash at night and in rain (never a grey).
+    const warmW = clamp(1 - cool * 1.9, 0, 1) * clamp(lamp * 1.5, 0, 1);
+    const coolW = clamp(cool * 1.1 + sev * 0.25, 0, 1);
+    const warmC = [255, 182, 112], neutralC = [255, 236, 206], coolC = [126, 148, 222];
+    for (let i = 0; i < 3; i += 1) {
+      const w = neutralC[i] + (warmC[i] - neutralC[i]) * warmW;
+      t.gradeTint[i] = clamp(Math.round(w + (coolC[i] - w) * coolW), 0, 255);
+    }
+    t.gradeA = 0.035 + 0.07 * clamp(lamp, 0, 1) + 0.03 * sev;
+    t.gradeEdge[0] = Math.round(10 + 6 * sev); t.gradeEdge[1] = Math.round(8 + 8 * sev); t.gradeEdge[2] = Math.round(24 + 10 * (1 - cool));
+    t.gradeB = 0.22 + 0.12 * clamp(lamp, 0, 1) + 0.05 * sev;
+    t._hour = hour;
+    return t;
+  }
+
+  // ---- per-frame update ------------------------------------------------------
+
+  /**
+   * Called every frame from GameRenderer.update after the rain block.
+   * Returns the presentation rain amount.
+   */
+  update(time, dt, state, weather, rainAmt, px, gy, pz) {
+    const gr = this.gr;
+    if (!this.ready || !this.identity) {
+      this.computeTargets(state);
+      copyTarget(this.cur, this.target);
+      this.ready = true;
+    } else {
+      this.computeTargets(state);
+    }
+    const c = this.cur;
+    const t = this.target;
+    const step = dt > 0 ? Math.min(0.1, dt) : 0;
+    if (step > 0) {
+      for (const f of ['keyI', 'hemiI', 'rimI', 'ambI', 'fillI', 'exposure', 'fogDensity', 'lamp', 'cool', 'sev', 'sunEl', 'gradeA', 'gradeB']) {
+        c[f] = damp(c[f], t[f], f === 'sunEl' ? 1.2 : 3.2, step);
+      }
+      for (const f of ['keyCol', 'hemiSky', 'hemiGround', 'rimCol', 'ambCol', 'fillCol', 'fogCol', 'bgCol', 'skyTop', 'skyHor', 'skyGlow', 'moteCol']) {
+        if (!c[f] || !c[f].isColor) c[f] = t[f].clone();
+        else c[f].lerp(t[f], 1 - Math.exp(-2.6 * step));
+      }
+      for (const f of ['gradeTint', 'gradeEdge']) {
+        if (!Array.isArray(c[f])) c[f] = [0, 0, 0];
+        for (let i = 0; i < 3; i += 1) c[f][i] = damp(c[f][i], t[f][i], 2.4, step);
+      }
+    } else if (!c.keyCol) {
+      copyTarget(c, t);
+    }
+    this.apply();
+
+    // Sun / rim / fill positions follow the player; a low sun stretches the
+    // throw so golden hour casts long shadows.
+    const L = gr.lights;
+    if (L) {
+      const el = clamp(c.sunEl, 0, 1);
+      const reach = 1 + 0.42 * (1 - el);
+      const kx = -10 * reach, kz = 10 * reach, ky = 6.5 + 12 * Math.max(el, 0.45);
+      L.key.position.set(px + kx, gy + ky, pz + kz);
+      L.key.target.position.set(px, gy, pz);
+      L.key.target.updateMatrixWorld();
+      L.rim.position.set(px + 12, gy + 9, pz - 14);
+      if (L.fill) {
+        L.fill.position.set(px + 8.5 * reach, gy + 4.2, pz + 7.5 * reach);
+        L.fill.target.position.set(px, gy + 0.4, pz);
+        L.fill.target.updateMatrixWorld();
+      }
+    }
+
+    // Lantern accents: halos, pools, bead glows and mist shafts react to the
+    // same lamp/cool curves as the rig.
+    const data = this.accentData;
+    if (data) {
+      const lampK = clamp(c.lamp, 0, 1.1);
+      const flick = 0.86 + Math.sin(time * 7.1) * 0.05 + Math.sin(time * 12.8) * 0.03;
+      for (const d of data.lamps) {
+        const pulse = 0.8 + 0.2 * Math.sin(time * 5.2 + d.phase * 3.1);
+        d.haloMat.opacity = (d.lit ? 0.5 : 0.36) * lampK * flick * pulse;
+        d.poolMat.opacity = (d.lit ? 0.34 : 0.24) * lampK * pulse;
+        const hs = (d.lit ? 2.1 : 1.6) * (0.94 + 0.08 * pulse) * (0.9 + 0.1 * lampK);
+        d.halo.scale.setScalar(hs);
+      }
+      if (data.beadsMat) data.beadsMat.opacity = clamp(0.22 + 0.62 * lampK, 0, 0.9) * (0.9 + 0.1 * Math.sin(time * 2.1));
+      const shaftK = 0.022 + 0.042 * clamp(c.cool + 0.35 * c.sev + 0.3 * (1 - c.sunEl), 0, 1);
+      this.shaftCol.copy(c.fogCol).lerp(c.skyGlow, 0.3);
+      for (const s of data.shafts) {
+        const drift = Math.sin(time * 0.07 + s.phase) * s.drift;
+        s.mesh.position.x = s.baseX + drift;
+        s.mesh.position.y += Math.sin(time * 0.11 + s.phase * 2) * 0.0012;
+        s.mat.opacity = shaftK * (0.7 + 0.3 * Math.sin(time * 0.23 + s.phase));
+        s.mat.color.copy(this.shaftCol);
+      }
+    }
+
+    // Overlay: update the CSS variables only when they move noticeably.
+    if (this.overlay) {
+      const a = Math.round(c.gradeA * 100) / 100;
+      const b = Math.round(c.gradeB * 100) / 100;
+      const tint = `${Math.round(c.gradeTint[0])},${Math.round(c.gradeTint[1])},${Math.round(c.gradeTint[2])}`;
+      const edge = `${Math.round(c.gradeEdge[0])},${Math.round(c.gradeEdge[1])},${Math.round(c.gradeEdge[2])}`;
+      const sig = `${tint}|${a}|${edge}|${b}`;
+      if (sig !== this.overlaySig) {
+        this.overlaySig = sig;
+        const st = this.overlay.style;
+        st.setProperty('--lt-t', tint);
+        st.setProperty('--lt-a', String(a));
+        st.setProperty('--lt-e', edge);
+        st.setProperty('--lt-b', String(b));
+        st.opacity = String(clamp(0.72 + 0.28 * clamp(c.lamp, 0, 1), 0, 1));
+      }
+      this.overlay.style.display = this.active && !gr.invariantMode ? 'block' : 'none';
+    }
+    return rainAmt;
+  }
+
+  /** Push the current (damped) light values into the three.js rig and sky. */
+  apply() {
+    const gr = this.gr;
+    const c = this.cur;
+    const L = gr.lights;
+    if (!L) return;
+    L.hemi.color.copy(c.hemiSky);
+    L.hemi.groundColor.copy(c.hemiGround);
+    L.hemi.intensity = c.hemiI;
+    L.key.color.copy(c.keyCol);
+    L.key.intensity = c.keyI;
+    L.rim.color.copy(c.rimCol);
+    L.rim.intensity = c.rimI;
+    if (L.ambient) { L.ambient.color.copy(c.ambCol); L.ambient.intensity = c.ambI; }
+    if (L.fill) { L.fill.color.copy(c.fillCol); L.fill.intensity = c.fillI; }
+
+    const scene = gr.scene;
+    if (scene.fog && scene.fog.isFogExp2) {
+      scene.fog.color.copy(c.fogCol);
+      scene.fog.density = clamp(c.fogDensity, 0.004, 0.024);
+    }
+    if (scene.background && scene.background.isColor) scene.background.copy(c.bgCol);
+    if (gr.sky?.material?.uniforms) {
+      const u = gr.sky.material.uniforms;
+      u.uTop.value.copy(c.skyTop);
+      u.uHorizon.value.copy(c.skyHor);
+      u.uGlow.value.copy(c.skyGlow);
+    }
+    gr.renderer.toneMappingExposure = clamp(c.exposure, 0.72, 1.4);
+    if (gr.motes?.material) {
+      gr.motes.material.color.copy(c.moteCol);
+      gr.motes.material.opacity = 0.34 + 0.4 * clamp(c.lamp, 0, 1);
+    }
+    if (gr.rain?.material) {
+      RAIN_MIX.copy(c.fogCol).lerp(RAIN_WASH, 0.55);
+      gr.rain.material.color.copy(RAIN_MIX);
+    }
+  }
+
+  dispose() {
+    this.clearAccents();
+    if (this.glowTex) { this.glowTex.dispose?.(); this.glowTex = null; }
+    if (this.poolGeo) { this.poolGeo.dispose?.(); this.poolGeo = null; }
+    if (this.overlay) { this.overlay.remove?.(); this.overlay = null; }
+  }
+}
+
+__exports["createLighting"] = createLighting;
+});
+
 __define("site/src/render/game-render.js", function (__exports, __req) {
 "use strict";
 const THREE = __req("site/vendor/three/build/three.module.js");
@@ -99421,6 +100116,7 @@ const { REGIONS, CROPS } = __req("site/src/content/world.js");
 const { invariantAt } = __req("site/src/sim/invariant.js");
 const { weatherAt } = __req("site/src/sim/clock.js");
 const { OpenWorld, WORLD_LAYOUT } = __req("site/src/render/open-world.js");
+const { createLighting } = __req("site/src/render/lighting.js");
 
 const QUALITY = {
   low: { dpr: 0.85, rain: 420, shadows: 1024, particles: 80 },
@@ -99488,6 +100184,7 @@ class GameRenderer {
     this.targetMarker = null;
     this.materials = createPainterlyMaterials();
     this.lights = this.createLights();
+    this.lighting = createLighting(this);
     this.createSkyAndAtmosphere();
     this.createRain();
     this.createMotes();
@@ -99528,7 +100225,13 @@ class GameRenderer {
     this.scene.add(rim);
     const ambient = new THREE.AmbientLight('#745876', 0.35);
     this.scene.add(ambient);
-    return { hemi, key, rim, ambient };
+    // Low warm bounce fill (no shadows): the lantern-lit side of the street.
+    // lighting.js drives its colour and intensity with the clock and weather.
+    const fill = new THREE.DirectionalLight('#ffd9a0', 0.5);
+    fill.position.set(8, 4.2, 8);
+    fill.castShadow = false;
+    this.scene.add(fill, fill.target);
+    return { hemi, key, rim, ambient, fill };
   }
 
   createSkyAndAtmosphere() {
@@ -99720,6 +100423,13 @@ class GameRenderer {
 
   applyPalette(regionId) {
     const palette = REGIONS[regionId]?.palette || ['#D99164', '#464262', '#568064', '#B1BEB0', '#FFD286', '#9C392E'];
+    // lighting.js adopts the district's own environment + palette as its
+    // identity and immediately snaps the rig, fog, sky, exposure and lantern
+    // accents to the current clock and weather for this region.
+    if (this.lighting) {
+      this.lighting.applyRegion(regionId);
+      return;
+    }
     this.scene.background = new THREE.Color(palette[1]);
     this.scene.fog = new THREE.FogExp2(palette[3], regionId === 'salt' ? 0.009 : regionId === 'engine' ? 0.008 : 0.013);
     this.sky.material.uniforms.uTop.value.set(palette[1]);
@@ -100158,6 +100868,7 @@ class GameRenderer {
 
   enterInvariant(state) {
     this.invariantMode = true;
+    this.lighting?.setActive(false);
     this.invariantRoot.visible = true;
     this.heroGroup.visible = false;
     if (this.world?.root) this.world.root.visible = false;
@@ -100180,6 +100891,7 @@ class GameRenderer {
 
   leaveInvariant() {
     this.invariantMode = false;
+    this.lighting?.setActive(true);
     this.invariantRoot.visible = false;
     this.heroGroup.visible = true;
     if (this.world?.root) this.world.root.visible = true;
@@ -100355,11 +101067,10 @@ class GameRenderer {
     this.applyCamera(dt);
     this.world?.update(time, dt, state, state.player.region);
     for (const resident of this.residents.values()) resident.userData.animate?.(time + resident.position.x);
-    // Light, sky, rain and motes follow the player across the same world.
-    this.lights.key.position.set(state.player.x - 10, groundY + 18, state.player.z + 10);
-    this.lights.key.target.position.set(state.player.x, groundY, state.player.z);
-    this.lights.key.target.updateMatrixWorld();
-    this.lights.rim.position.set(state.player.x + 12, groundY + 9, state.player.z - 14);
+    // Sky, rain and motes follow the player across the same world. The light
+    // rig (sun/rim/fill positions, colours, fog, exposure, lantern accents,
+    // grade overlay) is driven further down by lighting.js from the clock,
+    // the weather front and the district's own identity colours.
     this.sky.position.set(state.player.x, 0, state.player.z);
     if (this.rain) this.rain.position.set(state.player.x, groundY, state.player.z);
     if (this.motes) this.motes.position.set(state.player.x, groundY, state.player.z);
@@ -100380,7 +101091,11 @@ class GameRenderer {
     }
     // Weather.
     const weather = weatherAt(state);
-    const rainAmt = state.player.region === 'ward' || state.player.region === 'sound' || state.player.region === 'northIce' ? Math.max(weather.rain, 0.018) : weather.rain;
+    // Presentation rain: district minima plus the opening drizzle at the Last
+    // Platform until the first 18:12 signal is answered (see lighting.js).
+    const rainAmt = this.lighting
+      ? this.lighting.rainAmount(state, weather)
+      : (state.player.region === 'ward' || state.player.region === 'sound' || state.player.region === 'northIce' ? Math.max(weather.rain, 0.018) : weather.rain);
     if (this.rain) {
       this.rain.visible = rainAmt > 0.01;
       this.rain.material.opacity = 0.16 + Math.min(0.42, rainAmt * 2.8);
@@ -100401,11 +101116,11 @@ class GameRenderer {
       }
       pos.needsUpdate = true;
     }
-    if (this.motes) {
-      this.motes.material.opacity = weather.id === 'clear' || weather.id === 'drizzle' ? 0.72 : 0.34;
-      if (!this.reducedMotion) this.motes.rotation.y = time * 0.012;
-    }
+    if (this.motes && !this.reducedMotion) this.motes.rotation.y = time * 0.012;
     this.sky.material.uniforms.uTime.value = time;
+    // Time-of-day + weather light rig, lantern halos/pools, mist shafts and
+    // the grade overlay (also sets the motes tint/opacity and rain colour).
+    this.lighting?.update(time, dt, state, weather, rainAmt, state.player.x, groundY, state.player.z);
     if (this.stationProps?.userData.cloth) this.stationProps.userData.cloth.material.color.set(state.station.flagRepaired ? '#d94935' : '#c53f30');
     if (this.targetMarker?.visible) this.targetMarker.rotation.z = time * 0.8;
     // Keep current hero and dynamic groups visible.
@@ -100462,6 +101177,7 @@ class GameRenderer {
   }
 
   dispose() {
+    this.lighting?.dispose?.();
     this.world?.dispose?.();
     this.renderer.dispose();
   }
@@ -101497,6 +102213,10 @@ const CI = {
   'person:spindle': `<path d="M6 18.8c.4-4.6 2.6-8 6.6-10l3 1.4c.4 4.6-1.8 8.2-6.2 10.4z" fill="#5f9a6a"/><path d="M7.4 17.8L14.6 9.8" stroke="#2f5a44"/><circle cx="15.6" cy="7.4" r="2" fill="#e8b04c"/><path d="M15.6 5.4c-.2-1.4.4-2.4 1.6-3" stroke="#b98a3a" stroke-width="1.6"/>`,
   'person:rill': `<ellipse cx="7.6" cy="14.8" rx="3.6" ry="3" fill="#d9a05a"/><ellipse cx="12" cy="14.4" rx="3.6" ry="3" fill="#e8b06a"/><ellipse cx="16.4" cy="14.8" rx="3.6" ry="3" fill="#d9a05a"/><path d="M12 9V4.6l4.6 1.2-4.6 1.6" fill="#e2574a"/><path d="M12 8.2l2.8 1" stroke="#fff4dc"/>`,
   'person:oru': `<path d="M5 18.8c.6-4 2.2-7 4.6-9M9.6 18.8c.2-2.6 1-4.6 2.4-6.4M12.4 18.8c.2-3.4 1.4-6 3.6-8.2M15.6 18.8c.2-2 1-3.6 2.6-4.8" stroke="#f0d070" stroke-width="1.8"/><circle cx="9.6" cy="9.6" r="1.1" fill="#fff0a8"/><circle cx="12" cy="12.2" r="1.1" fill="#fff0a8"/><circle cx="16" cy="10.4" r="1.1" fill="#fff0a8"/><path d="M5 19.8h14" stroke="#b98a3a" stroke-width="1.6"/>`,
+  'person:brazier': `<path d="M6.2 12h10c.8 3.8-1.4 6.8-5 6.8s-5.8-3-5-6.8z" fill="#c9805a"/><path d="M9.2 12c0-1.8 1.1-3 2.8-3s2.8 1.2 2.8 3" fill="#e8b04c"/><path d="M16.2 12.4c1.6-2.2 3.2-3.4 4.6-3.2" stroke="#b98a3a" stroke-width="1.8"/><path d="M20 11.4h2.6l-.6 2.2h-1.4z" fill="#ffd27a"/><path d="M8 21h5" stroke-width="1.8"/>`,
+  'person:sallow': `<path d="M12 4v16.6M9.6 20.8h4.8" stroke="#c9a04a" stroke-width="2"/><path d="M12 7.6C8.6 8.6 6.2 11 5.4 15c2.6.6 4.8-.2 6.6-2.2z" fill="#a8c87a"/><path d="M12 7.6c3.4 1 5.8 3.4 6.6 7.4-2.6.6-4.8-.2-6.6-2.2z" fill="#8fb86a"/><path d="M7 5.8h10v1.8H7z" fill="#e8b04c"/><path d="M9.6 4.4h4.8l-.8 1.4h-3.2z" fill="#c96a4a"/><path d="M12 11.4V17" stroke="#5a8a4a" stroke-width="1.1"/>`,
+  'person:winds': `<circle cx="12" cy="12" r="2.2" fill="#f0d0a0"/><path d="M5.4 6.6l4 1.4-1 4z" fill="#a8b8e8"/><path d="M18.6 6.6l-4 1.4 1 4z" fill="#e8b8c8"/><path d="M12 19l-3.4-2.6h6.8z" fill="#f0c04a"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="#e8b04c" stroke-width="1.4" stroke-dasharray="2 2.2"/>`,
+  'person:trundle': `<circle cx="6.6" cy="15.4" r="3.2" fill="#c9985a"/><circle cx="12" cy="15.8" r="3.4" fill="#d9a86a"/><circle cx="17.4" cy="15.4" r="3.2" fill="#c9985a"/><path d="M6.6 12.2v-1.6M12 12.4v-1.6M17.4 12.2v-1.6" stroke="#6a9a4a" stroke-width="1.6"/><path d="M12 9.4V4.2l4.6 1-4.6 1.6" fill="#e2574a"/>`,
   'person:_': `<circle cx="12" cy="8.6" r="3.6" fill="#f0c8a0"/><path d="M5 20.4c.6-4 3.2-6 7-6s6.4 2 7 6z" fill="#7fb0c8"/>`,
 
   // --- species (field guide) -----------------------------------------------
@@ -101543,6 +102263,9 @@ const CI = {
   'misc:cloud': `<path d="M6.4 16.8h10.4a3.2 3.2 0 0 0 .4-6.4 5 5 0 0 0-9.6-1 3.8 3.8 0 0 0-1.2 7.4z" fill="#d8e4ec"/><path d="M8.6 19.4l-.8 1.8M12.4 19.4l-.8 1.8M16 19.4l-.8 1.8" stroke="#6cc3d0" stroke-width="1.6"/>`,
   'misc:flag': `<path d="M6 21.4V4" stroke-width="2.2"/><path d="M6.4 4.8l11.6 2.6-3.4 2.8 3.6 2.8-11.8-.8z" fill="#e2574a"/>`,
   'misc:spark': `<path d="M12 2.8l1.8 5.4 5.4 1.8-5.4 1.8L12 17.2l-1.8-5.4L4.8 10l5.4-1.8z" fill="#e8b04c"/><path d="M18.2 15.3l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z" fill="#f0c04a"/>`,
+  'misc:note': `<path d="M9.4 17.6V5.8l8.2-1.8v11.4" stroke-width="1.8"/><circle cx="7" cy="17.8" r="2.4" fill="#e8b04c"/><circle cx="15.2" cy="15.6" r="2.4" fill="#e8b04c"/>`,
+  'misc:voice': `<path d="M4.6 5.6h14.8v9.2H11l-3.8 3.2v-3.2H4.6z" fill="#bfe0f8"/><path d="M8.6 9.4h6.8M8.6 11.8h4.4"/>`,
+  'misc:volume': `<path d="M4.6 9.6h3.2L12 6v12l-4.2-3.6H4.6z" fill="#c9985a"/><path d="M15 9.4c1.4 1.4 1.4 3.8 0 5.2M17.4 7.4c2.6 2.6 2.6 6.6 0 9.2"/>`,
   'misc:_': `<path d="M12 2.8l1.8 5.4 5.4 1.8-5.4 1.8L12 17.2l-1.8-5.4L4.8 10l5.4-1.8z" fill="#e8b04c"/>`,
 };
 
@@ -101559,9 +102282,10 @@ function contentIcon(kind, id, className = 'ui-icon ci', opts = {}) {
   const key = `${kind}:${id}`;
   const raw = CI[key] || CI[`${kind}:_`] || CI['misc:_'];
   const body = opts.mono ? monoize(raw) : raw;
+  const ink = opts.mono ? 'currentColor' : '#2b2438';
   const hasFilter = ensureBrushDefs();
   const filter = hasFilter ? ` filter="url(#${BRUSH_ID})"` : '';
-  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b2438" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${filter}>${body}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${ink}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${filter}>${body}</svg>`;
 }
 
 __exports["icon"] = icon;
@@ -102269,7 +102993,7 @@ function eveningCeremony(state, kind, value = null) {
 
   if (kind === 'gaze') {
     const lines = EVENING_GUESTS.map((g) => (ev.guests[g.id]
-      ? `${g.name} — here. ${ev.lanterns[g.lantern] ? 'Their lantern is lit.' : 'Waiting for a lantern.'}`
+      ? `${g.name} — here. ${ev.lanterns[g.lantern] ? 'Lantern lit.' : 'Waiting for a lantern.'}`
       : `${g.name} — not yet. ${g.where[0].toUpperCase()}${g.where.slice(1)}.`));
     const tail = status.lanternCount > 0 ? ` ${status.lanternCount} of 4 lanterns are burning.` : ' No lanterns are lit yet.';
     return finish(state, true, [], say(`${lines.join(' ')}${tail}`, 'The company'));
@@ -106015,30 +106739,32 @@ function renderFilmTab(state) {
 }
 
 function settingsSections(s) {
+  const rowIcon = (kind, id) => `<span class="row-ic">${ci(kind, id)}</span>`;
+  const toggleRow = (key, label, note, iconKind, iconId) => `<div class="setting-row">${rowIcon(iconKind, iconId)}<div><span class="setting-label">${label}</span><small>${note}</small></div><label class="toggle"><input data-setting="${key}" type="checkbox" ${s[key] ? 'checked' : ''}><span></span></label></div>`;
   return `
     <section>
-      <h3 class="panel-section-heading">Reading & senses</h3>
-      <div class="setting-row"><div><label for="set-text">Text size</label><small>80–200%; panels reflow.</small></div><input id="set-text" data-setting="textScale" type="range" min="0.8" max="2" step="0.1" value="${s.textScale}"></div>
-      <div class="setting-row"><div><span class="setting-label">Button labels</span><small>Names under the round buttons.</small></div><label class="toggle"><input data-setting="showButtonLabels" type="checkbox" ${s.showButtonLabels !== false ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">High contrast</span><small>Stronger outlines and solid panels.</small></div><label class="toggle"><input data-setting="highContrast" type="checkbox" ${s.highContrast ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Reduced motion</span><small>Softer camera moves, shorter effects.</small></div><label class="toggle"><input data-setting="reducedMotion" type="checkbox" ${s.reducedMotion ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Reduced flashes</span><small>Dims bright pulses.</small></div><label class="toggle"><input data-setting="reducedFlashes" type="checkbox" ${s.reducedFlashes ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Captions</span><small>Who or what makes a key sound.</small></div><label class="toggle"><input data-setting="captions" type="checkbox" ${s.captions ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Sound descriptions</span><small>Sound notes in brackets.</small></div><label class="toggle"><input data-setting="soundDescriptions" type="checkbox" ${s.soundDescriptions ? 'checked' : ''}><span></span></label></div>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'guide')}</span>Reading &amp; senses</h3>
+      <div class="setting-row">${rowIcon('misc', 'spark')}<div><label for="set-text">Text size</label><small>80–200%; panels reflow.</small></div><input id="set-text" data-setting="textScale" type="range" min="0.8" max="2" step="0.1" value="${s.textScale}"></div>
+      ${toggleRow('showButtonLabels', 'Button labels', 'Names under the round buttons.', 'misc', 'hand')}
+      ${toggleRow('highContrast', 'High contrast', 'Stronger outlines and solid panels.', 'misc', 'eye')}
+      ${toggleRow('reducedMotion', 'Reduced motion', 'Softer camera moves, shorter effects.', 'tab', 'film')}
+      ${toggleRow('reducedFlashes', 'Reduced flashes', 'Dims bright pulses.', 'misc', 'sun')}
+      ${toggleRow('captions', 'Captions', 'Who or what makes a key sound.', 'misc', 'voice')}
+      ${toggleRow('soundDescriptions', 'Sound descriptions', 'Sound notes in brackets.', 'misc', 'note')}
     </section>
     <section>
-      <h3 class="panel-section-heading">Controls & assistance</h3>
-      <div class="setting-row"><div><label for="set-hand">Touch handedness</label><small>Swaps stick and buttons.</small></div><select id="set-hand" data-setting="handedness"><option value="right" ${s.handedness === 'right' ? 'selected' : ''}>Left stick / right actions</option><option value="left" ${s.handedness === 'left' ? 'selected' : ''}>Right stick / left actions</option></select></div>
-      <div class="setting-row"><div><span class="setting-label">Touch controls</span><small>Show on touch screens.</small></div><label class="toggle"><input data-setting="touchControls" type="checkbox" ${s.touchControls ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Hold to charge</span><small>Off: tap or toggle heavy actions.</small></div><label class="toggle"><input data-setting="holdToCharge" type="checkbox" ${s.holdToCharge ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Timing assist</span><small>Wider safe windows; equal alternatives.</small></div><label class="toggle"><input data-setting="timingAssist" type="checkbox" ${s.timingAssist ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Aim assist</span><small>Snaps to valid targets.</small></div><label class="toggle"><input data-setting="aimAssist" type="checkbox" ${s.aimAssist ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Warning assist</span><small>Offers a wait-until-safe option.</small></div><label class="toggle"><input data-setting="warningAssist" type="checkbox" ${s.warningAssist ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><label for="set-quality">Art quality</label><small>Resolution, rain and shadows.</small></div><select id="set-quality" data-setting="quality"><option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low</option><option value="medium" ${s.quality === 'medium' ? 'selected' : ''}>Medium</option><option value="high" ${s.quality === 'high' ? 'selected' : ''}>High</option><option value="ultra" ${s.quality === 'ultra' ? 'selected' : ''}>Ultra</option></select></div>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'hand')}</span>Controls &amp; assistance</h3>
+      <div class="setting-row">${rowIcon('misc', 'hand')}<div><label for="set-hand">Touch handedness</label><small>Swaps stick and buttons.</small></div><select id="set-hand" data-setting="handedness"><option value="right" ${s.handedness === 'right' ? 'selected' : ''}>Left stick / right actions</option><option value="left" ${s.handedness === 'left' ? 'selected' : ''}>Right stick / left actions</option></select></div>
+      ${toggleRow('touchControls', 'Touch controls', 'Show on touch screens.', 'misc', 'hand')}
+      ${toggleRow('holdToCharge', 'Hold to charge', 'Off: tap or toggle heavy actions.', 'misc', 'flame')}
+      ${toggleRow('timingAssist', 'Timing assist', 'Wider safe windows; equal alternatives.', 'misc', 'spark')}
+      ${toggleRow('aimAssist', 'Aim assist', 'Snaps to valid targets.', 'thread', 'I')}
+      ${toggleRow('warningAssist', 'Warning assist', 'Offers a wait-until-safe option.', 'misc', 'eye')}
+      <div class="setting-row">${rowIcon('tab', 'settings')}<div><label for="set-quality">Art quality</label><small>Resolution, rain and shadows.</small></div><select id="set-quality" data-setting="quality"><option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low</option><option value="medium" ${s.quality === 'medium' ? 'selected' : ''}>Medium</option><option value="high" ${s.quality === 'high' ? 'selected' : ''}>High</option><option value="ultra" ${s.quality === 'ultra' ? 'selected' : ''}>Ultra</option></select></div>
     </section>
     <section>
-      <h3 class="panel-section-heading">Mix</h3>
-      ${['master', 'music', 'effects', 'ambience', 'voice'].map((k) => `<div class="setting-row"><div><label for="vol-${k}">${k[0].toUpperCase() + k.slice(1)} volume</label><small>${k === 'voice' ? 'Your local takes only; none included.' : 'Generated sound.'}</small></div><input id="vol-${k}" data-setting="volume.${k}" type="range" min="0" max="1" step="0.05" value="${s.volume[k]}"></div>`).join('')}
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'volume')}</span>Mix</h3>
+      ${[['master', 'misc', 'volume'], ['music', 'misc', 'note'], ['effects', 'misc', 'spark'], ['ambience', 'misc', 'cloud'], ['voice', 'misc', 'voice']].map(([k, kind, ic]) => `<div class="setting-row">${rowIcon(kind, ic)}<div><label for="vol-${k}">${k[0].toUpperCase() + k.slice(1)} volume</label><small>${k === 'voice' ? 'Your local takes only; none included.' : 'Generated sound.'}</small></div><input id="vol-${k}" data-setting="volume.${k}" type="range" min="0" max="1" step="0.05" value="${s.volume[k]}"></div>`).join('')}
     </section>`;
 }
 
@@ -106057,14 +106783,14 @@ function renderSettings(state) {
   const s = state.settings;
   return `<div class="settings-grid">${settingsSections(s)}
     <section>
-      <h3 class="panel-section-heading">Save & session</h3>
-      <p class="field-note">${esc(state.home.name)} • seed ${state.seed} • ${esc(MODES[state.mode].name)} • revision ${state.revision}</p>
-      <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>run</span><span><kbd>E</kbd>use / pour</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span></div>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'tickets')}</span>Save &amp; session</h3>
+      <p class="field-note">${esc(state.home.name)} • seed ${state.seed} • ${esc(MODES[state.mode].name)} • rev ${state.revision}</p>
+      <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>E</kbd>use</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn btn-small" data-panel-action="save-now">Save now</button>
+        <button class="btn btn-small" data-panel-action="save-now">${pen('confirm')} Save now</button>
         <button class="btn btn-small" data-panel-action="export-save">Export journey JSON</button>
         <button class="btn btn-small" data-panel-action="import-save">Import journey</button>
-        <button class="btn btn-small" data-panel-action="to-title">Return to ticket desk</button>
+        <button class="btn btn-small" data-panel-action="to-title">${contentIcon('tab', 'tickets', 'ui-icon ci btn-ic')}<span>Ticket desk</span></button>
       </div>
       <div class="notice">Saves live in this browser on this device. Clearing site data removes them. No account, no upload.</div>
     </section>
@@ -106313,13 +107039,13 @@ function renderCreditPanel(state, draftMode = state.film.credit.mode, draftText 
     kicker: 'FILM ROOM • CREDIT',
     title: 'Film credit',
     tabs: '',
-    content: `<div class="notice">Changing the credit rebuilds the edit and its metadata. Files you already exported stay as they are.</div>
+    content: `<div class="notice">${ci('tab', 'film', 'ui-icon ci notice-ic')}<span>Changing the credit rebuilds the edit and its metadata. Files you already exported stay as they are.</span></div>
       <div class="mode-grid">
-        <button class="mode-card ${mode === 'anonymous' ? 'selected' : ''}" data-credit-mode="anonymous"><h4>Anonymously</h4><p>Uses “An anonymous expedition.” No name leaves this device.</p></button>
-        <button class="mode-card ${mode === 'named' ? 'selected' : ''}" data-credit-mode="named"><h4>My name or handle</h4><p>Uses “An expedition by …”. Stored locally only.</p></button>
+        <button class="mode-card ${mode === 'anonymous' ? 'selected' : ''}" data-credit-mode="anonymous"><div class="mode-head"><span class="mode-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span><h4>Anonymously</h4></div><p>Uses “An anonymous expedition.” No name leaves this device.</p></button>
+        <button class="mode-card ${mode === 'named' ? 'selected' : ''}" data-credit-mode="named"><div class="mode-head"><span class="mode-art">${ci('person', '_')}</span><h4>My name or handle</h4></div><p>Uses “An expedition by …”. Stored locally only.</p></button>
       </div>
       <div class="form-field" style="margin-top:15px"><label for="credit-text">Local display credit <small style="text-transform:none;font-weight:400">optional • up to 32 characters in the film</small></label><input id="credit-text" type="text" maxlength="64" value="${esc(text)}" ${mode !== 'named' ? 'disabled' : ''}></div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-panel-action="save-credit">Save credit</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-panel-action="save-credit">${pen('confirm')} Save credit</button>`,
   };
 }
 
@@ -106328,13 +107054,13 @@ function renderBenchPanel() {
     kicker: 'I3 • TEACHING BENCH',
     title: 'Time the reply',
     tabs: '',
-    content: `<div class="notice">The pole meets the near contact; the far socket waits for the second. Pick what delays the reply. Practice only — a rig cannot certify a real crossing.</div>
+    content: `<div class="notice">${ci('tab', 'tickets', 'ui-icon ci notice-ic')}<span>The pole meets the near contact; the far socket waits for the second. Pick what delays the reply. Practice only — a rig cannot certify a real crossing.</span></div>
       <div class="tuner-grid">
-        <div class="tuner-field"><label for="bench-delay">Return delay <b id="bench-delay-val">1.00 s</b></label><input id="bench-delay" type="range" min="0.1" max="2" step="0.05" value="1.00"><small>Aim for a reply between 0.6 and 1.8 seconds.</small></div>
-        <div class="tuner-field"><label for="bench-mode">Second contact</label><select id="bench-mode"><option value="cord">A snagged trip cord</option><option value="pendulum">A longer pendulum weight arm</option><option value="ilex">Ilex, asked to wait</option></select><small>All three time the same way.</small></div>
+        <div class="tuner-field"><label for="bench-delay"><span class="lbl-ic">${ci('misc', 'spark')}</span>Return delay <b id="bench-delay-val">1.00 s</b></label><input id="bench-delay" type="range" min="0.1" max="2" step="0.05" value="1.00"><small>Aim for a reply between 0.6 and 1.8 seconds.</small></div>
+        <div class="tuner-field"><label for="bench-mode"><span class="lbl-ic">${ci('material', 'rope')}</span>Second contact</label><select id="bench-mode"><option value="cord">A snagged trip cord</option><option value="pendulum">A longer pendulum weight arm</option><option value="ilex">Ilex, asked to wait</option></select><small>All three time the same way.</small></div>
       </div>
       <label class="inline-check"><input id="bench-snag" type="checkbox"> Let the cord snag once (a late reply shows the timing)</label>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="bench-submit">Release the contact</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="bench-submit">${pen('confirm')} Release the contact</button>`,
   };
 }
 
@@ -106343,45 +107069,46 @@ function renderGaugePanel() {
     kicker: 'V2 • RETURN POSTAGE',
     title: 'Align the two gauges',
     tabs: '',
-    content: `<div class="notice">Line the brass aperture up with both the straight human cut and the curling approach, or no route opens.</div>
+    content: `<div class="notice">${ci('ticket', 'wanderer', 'ui-icon ci notice-ic')}<span>Line the brass aperture up with both the straight human cut and the curling approach, or no route opens.</span></div>
       <div class="tuner-grid">
         <div class="tuner-field"><label>Straight line</label><label class="inline-check"><input id="gauge-straight" type="checkbox"> Line up the human cut and its two rail gauges</label><small>It ends cleanly at the closed gate drawing.</small></div>
         <div class="tuner-field"><label>Curling approach</label><label class="inline-check"><input id="gauge-curling" type="checkbox"> Align the painted interval that rises toward the chamber</label><small>The slot for the calibration vane points outward.</small></div>
       </div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Not yet</button><button class="btn btn-primary" data-special="gauge-submit">Seat the aperture</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Not yet</button><button class="btn btn-primary" data-special="gauge-submit">${pen('confirm')} Seat the aperture</button>`,
   };
 }
 
 function renderCastPanel() {
+  const choices = [
+    ['mend', 'person', 'ilex', 'Mend the old uniform', 'Purl wears the repaired coat; a brass key appears on its cuff at supper.'],
+    ['bag', 'material', 'cloth', 'Adapt it into an everyday bag', 'Keep the seam and big pocket flaps; carry it openly.'],
+    ['hang', 'tab', 'home', 'Hang it beside the station door', 'Empty sleeves on show by the station door.'],
+  ];
   return {
     kicker: 'I4 • THE CLOSED GATE',
     title: 'A latch outside, none inside',
     tabs: '',
-    content: `<div class="notice">The outside has a thumb latch at Purl’s height; the inside has none. What happens to the old uniform?</div>
-      <div class="seed-grid">
-        <button class="seed-btn" data-special-choice="mend"><strong>Mend the old uniform</strong>Purl wears the repaired coat; a brass key appears on its cuff at supper.</button>
-        <button class="seed-btn" data-special-choice="bag"><strong>Adapt it into an everyday bag</strong>Keep the seam and big pocket flaps; carry it openly.</button>
-        <button class="seed-btn" data-special-choice="hang"><strong>Hang it beside the station door</strong>Empty sleeves on show by the station door.</button>
-      </div>
+    content: `<div class="notice">${ci('building', 'signal_house', 'ui-icon ci notice-ic')}<span>The outside has a thumb latch at Purl’s height; the inside has none. What happens to the old uniform?</span></div>
+      <div class="seed-grid">${choices.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile" data-special-choice="${id}"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="hang">`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="cast-submit">Choose this</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="cast-submit">${pen('confirm')} Choose this</button>`,
   };
 }
 
 function renderSupperPanel() {
   const choices = [
-    ['meal', 'Save the meal', 'Let the cloth go. Three bowls stay hot; chairs pull close.'],
-    ['invitations', 'Save the paper invitations', 'Names stay dry. The supper cools; the room gets louder.'],
-    ['cloth', 'Save the patched cloth', 'Rill saves the bowls if present. The cloth stays as a roof scar.'],
+    ['meal', 'recipe', 'shared_roast', 'Save the meal', 'Let the cloth go. Three bowls stay hot; chairs pull close.'],
+    ['invitations', 'tab', 'tickets', 'Save the paper invitations', 'Names stay dry. The supper cools; the room gets louder.'],
+    ['cloth', 'material', 'cloth', 'Save the patched cloth', 'Rill saves the bowls if present. The cloth stays as a roof scar.'],
   ];
   return {
     kicker: 'II4 • THREE BOWLS TOO MANY',
     title: 'The storm takes the cloth',
     tabs: '',
-    content: `<div class="notice">A gust lifts one end of the supper cloth. Choose what is saved. Rill may catch one more thing; no choice hurts a friendship.</div>
-      <div class="seed-grid">${choices.map(([id, name, desc]) => `<button class="seed-btn" data-special-choice="${id}"><strong>${name}</strong>${desc}</button>`).join('')}</div>
+    content: `<div class="notice">${ci('recipe', 'shared_roast', 'ui-icon ci notice-ic')}<span>A gust lifts one end of the supper cloth. Choose what is saved. Rill may catch one more thing; no choice hurts a friendship.</span></div>
+      <div class="seed-grid">${choices.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile" data-special-choice="${id}"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="meal">`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="supper-submit">Reach into the gust</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="supper-submit">${pen('confirm')} Reach into the gust</button>`,
   };
 }
 
@@ -106390,35 +107117,35 @@ function renderTunerPanel() {
     kicker: 'IV2 • A BETTER SPRING',
     title: 'Tune the dark interval',
     tabs: '',
-    content: `<div class="notice">The archive lends a pan, shutter, pump and filtered fill. Set warmth, water, darkness and pitch. Running skips 24 game hours exactly as sleep does; nothing is lost offline.</div>
+    content: `<div class="notice">${ci('crop', 'last_bell', 'ui-icon ci notice-ic')}<span>The archive lends a pan, shutter, pump and filtered fill. Set warmth, water, darkness and pitch. Running skips 24 game hours exactly as sleep does; nothing is lost offline.</span></div>
       <div class="tuner-grid">
-        <div class="tuner-field"><label for="tuner-damper">Ceramic damper</label><select id="tuner-damper"><option value="cold">Cold edge</option><option value="ceramic-mid" selected>Middle warmth mark</option><option value="hot">Overheated lip</option></select><small>The blade leans away from both extremes.</small></div>
-        <div class="tuner-field"><label>Water circuit</label><label class="inline-check"><input id="tuner-filtered" type="checkbox" checked> Add the single filtered fill and keep the loan pump circling</label><small>Brackish overflow would raise salt at the roots.</small></div>
-        <div class="tuner-field"><label>Shutter</label><label class="inline-check"><input id="tuner-shutter" type="checkbox" checked> Close the shutter for the dark interval</label><small>Night insects leave the casing quiet.</small></div>
-        <div class="tuner-field"><label for="tuner-pitch">Pump pitch <b id="tuner-pitch-val">0.53</b></label><input id="tuner-pitch" type="range" min="0.1" max="1" step="0.01" value="0.53"><small>Listen or watch the leaf tilt; the useful band is near the middle.</small></div>
+        <div class="tuner-field"><label for="tuner-damper"><span class="lbl-ic">${ci('misc', 'flame')}</span>Ceramic damper</label><select id="tuner-damper"><option value="cold">Cold edge</option><option value="ceramic-mid" selected>Middle warmth mark</option><option value="hot">Overheated lip</option></select><small>The blade leans away from both extremes.</small></div>
+        <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'drop')}</span>Water circuit</label><label class="inline-check"><input id="tuner-filtered" type="checkbox" checked> Add the single filtered fill and keep the loan pump circling</label><small>Brackish overflow would raise salt at the roots.</small></div>
+        <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'shade')}</span>Shutter</label><label class="inline-check"><input id="tuner-shutter" type="checkbox" checked> Close the shutter for the dark interval</label><small>Night insects leave the casing quiet.</small></div>
+        <div class="tuner-field"><label for="tuner-pitch"><span class="lbl-ic">${ci('building', 'cistern')}</span>Pump pitch <b id="tuner-pitch-val">0.53</b></label><input id="tuner-pitch" type="range" min="0.1" max="1" step="0.01" value="0.53"><small>Listen or watch the leaf tilt; the useful band is near the middle.</small></div>
       </div>
-      <div class="progress-item"><span class="num">24</span><span>hours under the shutter</span><small>the next 18:12 passes during it</small></div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="tuner-submit">Run the 24-hour dark interval</button>`,
+      <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>24 hours under the shutter</span><small class="state-pill">the next 18:12 passes during it</small></div>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="tuner-submit">${pen('confirm')} Run the 24-hour dark interval</button>`,
   };
 }
 
 function renderModelPanel(state) {
   const policy = state.engine.waterPolicy;
   const cards = [
-    ['sky', 'Lift the sky', 'High basin holds peak storms; orchard and archive keep water, low pools clear.'],
-    ['stairs', 'Give back the stairs', 'The lower Ward keeps its water; stop and homes move to terraces; the herd passes through the dry hall.'],
-    ['rain', 'Follow the rain', 'The reservoir follows each front; walkways rotate and couriers take the long way.'],
+    ['sky', 'misc', 'cloud', 'Lift the sky', 'High basin holds peak storms; orchard and archive keep water, low pools clear.'],
+    ['stairs', 'building', 'raised_bridge', 'Give back the stairs', 'The lower Ward keeps its water; stop and homes move to terraces; the herd passes through the dry hall.'],
+    ['rain', 'misc', 'drop', 'Follow the rain', 'The reservoir follows each front; walkways rotate and couriers take the long way.'],
   ];
   return {
     kicker: 'WEATHER ENGINE • WATER MODEL',
     title: 'Water model',
     tabs: '',
-    content: `<div class="notice">Fed by the real garden tank. People and wildlife needs are met first. Every policy keeps everyone alive; the railway choice is separate.</div>
-      <div class="seed-grid">${cards.map(([id, name, desc]) => `<button class="seed-btn ${policy === id ? 'selected' : ''}" data-special-choice="${id}" data-special-kind="model"><strong>${name}</strong>${desc}</button>`).join('')}</div>
+    content: `<div class="notice">${ci('misc', 'drop', 'ui-icon ci notice-ic')}<span>Fed by the real garden tank. People and wildlife needs are met first. Every policy keeps everyone alive; the railway choice is separate.</span></div>
+      <div class="seed-grid">${cards.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile ${policy === id ? 'selected' : ''}" data-special-choice="${id}" data-special-kind="model"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="${esc(policy || 'sky')}">
       <div class="palette-strip" style="height:14px;margin-top:16px"><i style="background:#5cb6d3"></i><i style="background:#7dbb7e"></i><i style="background:#df8452"></i><i style="background:#6b6e9d"></i></div>
       <p class="field-note">${policy === 'stairs' ? 'Preview: lower water rises; every key place stays reachable.' : policy === 'rain' ? 'Preview: routes shift next season.' : policy === 'sky' ? 'Preview: low pools clear; the orchard channel keeps its minimum.' : 'Pick a policy to preview it.'}</p>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="model-submit">Confirm this preview</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="model-submit">${pen('confirm')} Confirm this preview</button>`,
   };
 }
 
@@ -106429,11 +107156,11 @@ function renderOruPulsePanel(app, phase = 1) {
     kicker: phase === 1 ? 'V3 • A PLACE IN THE SHADE' : 'V3 • REPEAT YOUR OWN PATTERN',
     title: phase === 1 ? 'Three pads, any rhythm' : 'Oru makes room for a pause',
     tabs: '',
-    content: `<div class="notice">Tap the three pads in any rhythm. No right answer. You will repeat your pattern once.</div>
+    content: `<div class="notice">${ci('person', 'oru', 'ui-icon ci notice-ic')}<span>Tap the three pads in any rhythm. No right answer. You will repeat your pattern once.</span></div>
       <div class="pulse-pad">
-        <button class="pulse-key" data-pulse-key="0">First</button>
-        <button class="pulse-key" data-pulse-key="1">Second</button>
-        <button class="pulse-key" data-pulse-key="2">Third</button>
+        <button class="pulse-key" data-pulse-key="0"><span class="pulse-ic">${ci('misc', 'spark')}</span>First</button>
+        <button class="pulse-key" data-pulse-key="1"><span class="pulse-ic">${ci('misc', 'note')}</span>Second</button>
+        <button class="pulse-key" data-pulse-key="2"><span class="pulse-ic">${ci('misc', 'drop')}</span>Third</button>
       </div>
       <div class="pulse-readout" id="pulse-readout">${dots || '<span style="font-size:.76rem;color:#655d54">The pads are listening.</span>'}</div>
       <p class="field-note">${phase === 1 ? 'Stamp three pads, then ask Oru to repeat.' : 'Tap three pads to copy your gaps. Small changes are fine.'}</p>`,
@@ -106811,8 +107538,9 @@ class RainApp {
     state.story.I.cursor = 1;
     state.tools.owned = [...new Set([...state.tools.owned, 'pick'])];
     state.tools.discovered = [...new Set([...state.tools.discovered, 'pick'])];
+    // Open paving just north of the starter bed (the bed's solid rect pads to z 1.96).
     state.player.x = 6.91;
-    state.player.z = 2.0;
+    state.player.z = 1.86;
     state.player.water = 2;
     state.inventory.tank.charge = 2;
     this.state = state;
@@ -108116,9 +108844,14 @@ class RainApp {
     } else if (result.reason) {
       this.audio.sfx?.('cancel');
     }
+    // A dialogue sits under an open panel, so step out of the panel to speak
+    // and come back to it afterwards.
+    const keepPanel = this.panelKind === 'special' && this.specialPanel === 'summit_open';
+    if (keepPanel) { this.ui.closePanel(); this.panelKind = null; this.specialPanel = null; }
     await this.handleResult(result);
     this.updateHudNow(true);
     if (this.qaMode) this.qaReady = true;
+    if (keepPanel && this.view === 'play' && !this.panelKind && !this.ui.isDialogueOpen()) this.openSpecialPanel('summit_open');
     return result;
   }
 
@@ -108133,11 +108866,12 @@ class RainApp {
       this.audio.sfx?.('chime');
       this.syncRendererState(false);
       this.scheduleSave(120);
+      // Step out of the panel so the beat's dialogue is visible, then return.
+      const keepPanel = this.panelKind === 'special' && this.specialPanel === 'summit_open';
+      if (keepPanel) { this.ui.closePanel(); this.panelKind = null; this.specialPanel = null; }
       await this.handleResult({ ...result, panel: null });
-      if (this.panelKind === 'special' && this.specialPanel === 'summit_open') {
-        this.ui.renderPanel(renderLastEveningPanel(this));
-      }
       this.updateHudNow(true);
+      if (keepPanel && this.view === 'play' && !this.panelKind && !this.ui.isDialogueOpen()) this.openSpecialPanel('summit_open');
       return;
     }
     let payload = { action: kind };

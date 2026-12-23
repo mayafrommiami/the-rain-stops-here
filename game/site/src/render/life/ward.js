@@ -226,8 +226,8 @@ export default function dress(life) {
   };
   for (let x = -16.4; x <= -4.8; x += 1.55) { const bx = x + (rand() - 0.5) * 0.5, bz = 2.42 + rand() * 0.24; if (tallOK(bx, bz)) addStalk(bedBatches.west, bx, bz); }
   for (let x = 4.8; x <= 13.4; x += 1.5) { const bx = x + (rand() - 0.5) * 0.5, bz = 2.42 + rand() * 0.24; if (tallOK(bx, bz)) addStalk(bedBatches.east, bx, bz); }
-  for (let x = -12.8; x <= -4.4; x += 1.7) { const bx = x + (rand() - 0.5) * 0.5, bz = 7.6 + rand() * 0.2; if (tallOK(bx, bz)) addStalk(bedBatches.southW, bx, bz); }
-  for (let x = 4.4; x <= 12.0; x += 1.9) { const bx = x + (rand() - 0.5) * 0.4, bz = 7.6 + rand() * 0.2; if (tallOK(bx, bz)) addStalk(bedBatches.southM, bx, bz); }
+  for (let x = -12.8; x <= -4.4; x += 1.7) { const bx = x + (rand() - 0.5) * 0.5, bz = 7.73 + rand() * 0.16; if (tallOK(bx, bz)) addStalk(bedBatches.southW, bx, bz); }
+  for (let x = 4.4; x <= 12.0; x += 1.9) { const bx = x + (rand() - 0.5) * 0.4, bz = 7.73 + rand() * 0.16; if (tallOK(bx, bz)) addStalk(bedBatches.southM, bx, bz); }
   for (const [bx, bz, batch] of [[-16.2, 1.1, bedBatches.west], [13.6, 1.0, bedBatches.east], [-15.6, 2.7, bedBatches.west], [-13.2, 1.2, bedBatches.west], [5.2, 1.2, bedBatches.east]]) {
     if (tallOK(bx, bz)) addStalk(batch, bx, bz);
   }
@@ -361,7 +361,7 @@ export default function dress(life) {
   spanGarland(10.0, 13.9, 2.5, 2.72, 0.3, false, 0xffb670);
   const southPosts = [-12.8, -8.4, -4.2];
   for (const x of southPosts) postAt(x, 7.62);
-  spanGarland(-12.8, -8.4, 7.62, 2.72, 0.3, true, 0xffbe78);
+  spanGarland(-12.8, -8.4, 7.62, 2.72, 0.3, false, 0xffbe78);
   spanGarland(-8.4, -4.2, 7.62, 2.72, 0.3, false, 0xffc884);
 
   // ---- 8. Creepers hanging from the arcade edges ---------------------------

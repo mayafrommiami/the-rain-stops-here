@@ -440,30 +440,32 @@ function renderFilmTab(state) {
 }
 
 export function settingsSections(s) {
+  const rowIcon = (kind, id) => `<span class="row-ic">${ci(kind, id)}</span>`;
+  const toggleRow = (key, label, note, iconKind, iconId) => `<div class="setting-row">${rowIcon(iconKind, iconId)}<div><span class="setting-label">${label}</span><small>${note}</small></div><label class="toggle"><input data-setting="${key}" type="checkbox" ${s[key] ? 'checked' : ''}><span></span></label></div>`;
   return `
     <section>
-      <h3 class="panel-section-heading">Reading & senses</h3>
-      <div class="setting-row"><div><label for="set-text">Text size</label><small>80–200%; panels reflow.</small></div><input id="set-text" data-setting="textScale" type="range" min="0.8" max="2" step="0.1" value="${s.textScale}"></div>
-      <div class="setting-row"><div><span class="setting-label">Button labels</span><small>Names under the round buttons.</small></div><label class="toggle"><input data-setting="showButtonLabels" type="checkbox" ${s.showButtonLabels !== false ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">High contrast</span><small>Stronger outlines and solid panels.</small></div><label class="toggle"><input data-setting="highContrast" type="checkbox" ${s.highContrast ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Reduced motion</span><small>Softer camera moves, shorter effects.</small></div><label class="toggle"><input data-setting="reducedMotion" type="checkbox" ${s.reducedMotion ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Reduced flashes</span><small>Dims bright pulses.</small></div><label class="toggle"><input data-setting="reducedFlashes" type="checkbox" ${s.reducedFlashes ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Captions</span><small>Who or what makes a key sound.</small></div><label class="toggle"><input data-setting="captions" type="checkbox" ${s.captions ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Sound descriptions</span><small>Sound notes in brackets.</small></div><label class="toggle"><input data-setting="soundDescriptions" type="checkbox" ${s.soundDescriptions ? 'checked' : ''}><span></span></label></div>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'guide')}</span>Reading &amp; senses</h3>
+      <div class="setting-row">${rowIcon('misc', 'spark')}<div><label for="set-text">Text size</label><small>80–200%; panels reflow.</small></div><input id="set-text" data-setting="textScale" type="range" min="0.8" max="2" step="0.1" value="${s.textScale}"></div>
+      ${toggleRow('showButtonLabels', 'Button labels', 'Names under the round buttons.', 'misc', 'hand')}
+      ${toggleRow('highContrast', 'High contrast', 'Stronger outlines and solid panels.', 'misc', 'eye')}
+      ${toggleRow('reducedMotion', 'Reduced motion', 'Softer camera moves, shorter effects.', 'tab', 'film')}
+      ${toggleRow('reducedFlashes', 'Reduced flashes', 'Dims bright pulses.', 'misc', 'sun')}
+      ${toggleRow('captions', 'Captions', 'Who or what makes a key sound.', 'misc', 'voice')}
+      ${toggleRow('soundDescriptions', 'Sound descriptions', 'Sound notes in brackets.', 'misc', 'note')}
     </section>
     <section>
-      <h3 class="panel-section-heading">Controls & assistance</h3>
-      <div class="setting-row"><div><label for="set-hand">Touch handedness</label><small>Swaps stick and buttons.</small></div><select id="set-hand" data-setting="handedness"><option value="right" ${s.handedness === 'right' ? 'selected' : ''}>Left stick / right actions</option><option value="left" ${s.handedness === 'left' ? 'selected' : ''}>Right stick / left actions</option></select></div>
-      <div class="setting-row"><div><span class="setting-label">Touch controls</span><small>Show on touch screens.</small></div><label class="toggle"><input data-setting="touchControls" type="checkbox" ${s.touchControls ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Hold to charge</span><small>Off: tap or toggle heavy actions.</small></div><label class="toggle"><input data-setting="holdToCharge" type="checkbox" ${s.holdToCharge ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Timing assist</span><small>Wider safe windows; equal alternatives.</small></div><label class="toggle"><input data-setting="timingAssist" type="checkbox" ${s.timingAssist ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Aim assist</span><small>Snaps to valid targets.</small></div><label class="toggle"><input data-setting="aimAssist" type="checkbox" ${s.aimAssist ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><span class="setting-label">Warning assist</span><small>Offers a wait-until-safe option.</small></div><label class="toggle"><input data-setting="warningAssist" type="checkbox" ${s.warningAssist ? 'checked' : ''}><span></span></label></div>
-      <div class="setting-row"><div><label for="set-quality">Art quality</label><small>Resolution, rain and shadows.</small></div><select id="set-quality" data-setting="quality"><option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low</option><option value="medium" ${s.quality === 'medium' ? 'selected' : ''}>Medium</option><option value="high" ${s.quality === 'high' ? 'selected' : ''}>High</option><option value="ultra" ${s.quality === 'ultra' ? 'selected' : ''}>Ultra</option></select></div>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'hand')}</span>Controls &amp; assistance</h3>
+      <div class="setting-row">${rowIcon('misc', 'hand')}<div><label for="set-hand">Touch handedness</label><small>Swaps stick and buttons.</small></div><select id="set-hand" data-setting="handedness"><option value="right" ${s.handedness === 'right' ? 'selected' : ''}>Left stick / right actions</option><option value="left" ${s.handedness === 'left' ? 'selected' : ''}>Right stick / left actions</option></select></div>
+      ${toggleRow('touchControls', 'Touch controls', 'Show on touch screens.', 'misc', 'hand')}
+      ${toggleRow('holdToCharge', 'Hold to charge', 'Off: tap or toggle heavy actions.', 'misc', 'flame')}
+      ${toggleRow('timingAssist', 'Timing assist', 'Wider safe windows; equal alternatives.', 'misc', 'spark')}
+      ${toggleRow('aimAssist', 'Aim assist', 'Snaps to valid targets.', 'thread', 'I')}
+      ${toggleRow('warningAssist', 'Warning assist', 'Offers a wait-until-safe option.', 'misc', 'eye')}
+      <div class="setting-row">${rowIcon('tab', 'settings')}<div><label for="set-quality">Art quality</label><small>Resolution, rain and shadows.</small></div><select id="set-quality" data-setting="quality"><option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low</option><option value="medium" ${s.quality === 'medium' ? 'selected' : ''}>Medium</option><option value="high" ${s.quality === 'high' ? 'selected' : ''}>High</option><option value="ultra" ${s.quality === 'ultra' ? 'selected' : ''}>Ultra</option></select></div>
     </section>
     <section>
-      <h3 class="panel-section-heading">Mix</h3>
-      ${['master', 'music', 'effects', 'ambience', 'voice'].map((k) => `<div class="setting-row"><div><label for="vol-${k}">${k[0].toUpperCase() + k.slice(1)} volume</label><small>${k === 'voice' ? 'Your local takes only; none included.' : 'Generated sound.'}</small></div><input id="vol-${k}" data-setting="volume.${k}" type="range" min="0" max="1" step="0.05" value="${s.volume[k]}"></div>`).join('')}
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'volume')}</span>Mix</h3>
+      ${[['master', 'misc', 'volume'], ['music', 'misc', 'note'], ['effects', 'misc', 'spark'], ['ambience', 'misc', 'cloud'], ['voice', 'misc', 'voice']].map(([k, kind, ic]) => `<div class="setting-row">${rowIcon(kind, ic)}<div><label for="vol-${k}">${k[0].toUpperCase() + k.slice(1)} volume</label><small>${k === 'voice' ? 'Your local takes only; none included.' : 'Generated sound.'}</small></div><input id="vol-${k}" data-setting="volume.${k}" type="range" min="0" max="1" step="0.05" value="${s.volume[k]}"></div>`).join('')}
     </section>`;
 }
 
@@ -482,14 +484,14 @@ export function renderSettings(state) {
   const s = state.settings;
   return `<div class="settings-grid">${settingsSections(s)}
     <section>
-      <h3 class="panel-section-heading">Save & session</h3>
-      <p class="field-note">${esc(state.home.name)} • seed ${state.seed} • ${esc(MODES[state.mode].name)} • revision ${state.revision}</p>
-      <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>run</span><span><kbd>E</kbd>use / pour</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span></div>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'tickets')}</span>Save &amp; session</h3>
+      <p class="field-note">${esc(state.home.name)} • seed ${state.seed} • ${esc(MODES[state.mode].name)} • rev ${state.revision}</p>
+      <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>E</kbd>use</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn btn-small" data-panel-action="save-now">Save now</button>
+        <button class="btn btn-small" data-panel-action="save-now">${pen('confirm')} Save now</button>
         <button class="btn btn-small" data-panel-action="export-save">Export journey JSON</button>
         <button class="btn btn-small" data-panel-action="import-save">Import journey</button>
-        <button class="btn btn-small" data-panel-action="to-title">Return to ticket desk</button>
+        <button class="btn btn-small" data-panel-action="to-title">${contentIcon('tab', 'tickets', 'ui-icon ci btn-ic')}<span>Ticket desk</span></button>
       </div>
       <div class="notice">Saves live in this browser on this device. Clearing site data removes them. No account, no upload.</div>
     </section>
@@ -738,13 +740,13 @@ export function renderCreditPanel(state, draftMode = state.film.credit.mode, dra
     kicker: 'FILM ROOM • CREDIT',
     title: 'Film credit',
     tabs: '',
-    content: `<div class="notice">Changing the credit rebuilds the edit and its metadata. Files you already exported stay as they are.</div>
+    content: `<div class="notice">${ci('tab', 'film', 'ui-icon ci notice-ic')}<span>Changing the credit rebuilds the edit and its metadata. Files you already exported stay as they are.</span></div>
       <div class="mode-grid">
-        <button class="mode-card ${mode === 'anonymous' ? 'selected' : ''}" data-credit-mode="anonymous"><h4>Anonymously</h4><p>Uses “An anonymous expedition.” No name leaves this device.</p></button>
-        <button class="mode-card ${mode === 'named' ? 'selected' : ''}" data-credit-mode="named"><h4>My name or handle</h4><p>Uses “An expedition by …”. Stored locally only.</p></button>
+        <button class="mode-card ${mode === 'anonymous' ? 'selected' : ''}" data-credit-mode="anonymous"><div class="mode-head"><span class="mode-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span><h4>Anonymously</h4></div><p>Uses “An anonymous expedition.” No name leaves this device.</p></button>
+        <button class="mode-card ${mode === 'named' ? 'selected' : ''}" data-credit-mode="named"><div class="mode-head"><span class="mode-art">${ci('person', '_')}</span><h4>My name or handle</h4></div><p>Uses “An expedition by …”. Stored locally only.</p></button>
       </div>
       <div class="form-field" style="margin-top:15px"><label for="credit-text">Local display credit <small style="text-transform:none;font-weight:400">optional • up to 32 characters in the film</small></label><input id="credit-text" type="text" maxlength="64" value="${esc(text)}" ${mode !== 'named' ? 'disabled' : ''}></div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-panel-action="save-credit">Save credit</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-panel-action="save-credit">${pen('confirm')} Save credit</button>`,
   };
 }
 
@@ -753,13 +755,13 @@ export function renderBenchPanel() {
     kicker: 'I3 • TEACHING BENCH',
     title: 'Time the reply',
     tabs: '',
-    content: `<div class="notice">The pole meets the near contact; the far socket waits for the second. Pick what delays the reply. Practice only — a rig cannot certify a real crossing.</div>
+    content: `<div class="notice">${ci('tab', 'tickets', 'ui-icon ci notice-ic')}<span>The pole meets the near contact; the far socket waits for the second. Pick what delays the reply. Practice only — a rig cannot certify a real crossing.</span></div>
       <div class="tuner-grid">
-        <div class="tuner-field"><label for="bench-delay">Return delay <b id="bench-delay-val">1.00 s</b></label><input id="bench-delay" type="range" min="0.1" max="2" step="0.05" value="1.00"><small>Aim for a reply between 0.6 and 1.8 seconds.</small></div>
-        <div class="tuner-field"><label for="bench-mode">Second contact</label><select id="bench-mode"><option value="cord">A snagged trip cord</option><option value="pendulum">A longer pendulum weight arm</option><option value="ilex">Ilex, asked to wait</option></select><small>All three time the same way.</small></div>
+        <div class="tuner-field"><label for="bench-delay"><span class="lbl-ic">${ci('misc', 'spark')}</span>Return delay <b id="bench-delay-val">1.00 s</b></label><input id="bench-delay" type="range" min="0.1" max="2" step="0.05" value="1.00"><small>Aim for a reply between 0.6 and 1.8 seconds.</small></div>
+        <div class="tuner-field"><label for="bench-mode"><span class="lbl-ic">${ci('material', 'rope')}</span>Second contact</label><select id="bench-mode"><option value="cord">A snagged trip cord</option><option value="pendulum">A longer pendulum weight arm</option><option value="ilex">Ilex, asked to wait</option></select><small>All three time the same way.</small></div>
       </div>
       <label class="inline-check"><input id="bench-snag" type="checkbox"> Let the cord snag once (a late reply shows the timing)</label>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="bench-submit">Release the contact</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="bench-submit">${pen('confirm')} Release the contact</button>`,
   };
 }
 
@@ -768,45 +770,46 @@ export function renderGaugePanel() {
     kicker: 'V2 • RETURN POSTAGE',
     title: 'Align the two gauges',
     tabs: '',
-    content: `<div class="notice">Line the brass aperture up with both the straight human cut and the curling approach, or no route opens.</div>
+    content: `<div class="notice">${ci('ticket', 'wanderer', 'ui-icon ci notice-ic')}<span>Line the brass aperture up with both the straight human cut and the curling approach, or no route opens.</span></div>
       <div class="tuner-grid">
         <div class="tuner-field"><label>Straight line</label><label class="inline-check"><input id="gauge-straight" type="checkbox"> Line up the human cut and its two rail gauges</label><small>It ends cleanly at the closed gate drawing.</small></div>
         <div class="tuner-field"><label>Curling approach</label><label class="inline-check"><input id="gauge-curling" type="checkbox"> Align the painted interval that rises toward the chamber</label><small>The slot for the calibration vane points outward.</small></div>
       </div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Not yet</button><button class="btn btn-primary" data-special="gauge-submit">Seat the aperture</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Not yet</button><button class="btn btn-primary" data-special="gauge-submit">${pen('confirm')} Seat the aperture</button>`,
   };
 }
 
 export function renderCastPanel() {
+  const choices = [
+    ['mend', 'person', 'ilex', 'Mend the old uniform', 'Purl wears the repaired coat; a brass key appears on its cuff at supper.'],
+    ['bag', 'material', 'cloth', 'Adapt it into an everyday bag', 'Keep the seam and big pocket flaps; carry it openly.'],
+    ['hang', 'tab', 'home', 'Hang it beside the station door', 'Empty sleeves on show by the station door.'],
+  ];
   return {
     kicker: 'I4 • THE CLOSED GATE',
     title: 'A latch outside, none inside',
     tabs: '',
-    content: `<div class="notice">The outside has a thumb latch at Purl’s height; the inside has none. What happens to the old uniform?</div>
-      <div class="seed-grid">
-        <button class="seed-btn" data-special-choice="mend"><strong>Mend the old uniform</strong>Purl wears the repaired coat; a brass key appears on its cuff at supper.</button>
-        <button class="seed-btn" data-special-choice="bag"><strong>Adapt it into an everyday bag</strong>Keep the seam and big pocket flaps; carry it openly.</button>
-        <button class="seed-btn" data-special-choice="hang"><strong>Hang it beside the station door</strong>Empty sleeves on show by the station door.</button>
-      </div>
+    content: `<div class="notice">${ci('building', 'signal_house', 'ui-icon ci notice-ic')}<span>The outside has a thumb latch at Purl’s height; the inside has none. What happens to the old uniform?</span></div>
+      <div class="seed-grid">${choices.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile" data-special-choice="${id}"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="hang">`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="cast-submit">Choose this</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="cast-submit">${pen('confirm')} Choose this</button>`,
   };
 }
 
 export function renderSupperPanel() {
   const choices = [
-    ['meal', 'Save the meal', 'Let the cloth go. Three bowls stay hot; chairs pull close.'],
-    ['invitations', 'Save the paper invitations', 'Names stay dry. The supper cools; the room gets louder.'],
-    ['cloth', 'Save the patched cloth', 'Rill saves the bowls if present. The cloth stays as a roof scar.'],
+    ['meal', 'recipe', 'shared_roast', 'Save the meal', 'Let the cloth go. Three bowls stay hot; chairs pull close.'],
+    ['invitations', 'tab', 'tickets', 'Save the paper invitations', 'Names stay dry. The supper cools; the room gets louder.'],
+    ['cloth', 'material', 'cloth', 'Save the patched cloth', 'Rill saves the bowls if present. The cloth stays as a roof scar.'],
   ];
   return {
     kicker: 'II4 • THREE BOWLS TOO MANY',
     title: 'The storm takes the cloth',
     tabs: '',
-    content: `<div class="notice">A gust lifts one end of the supper cloth. Choose what is saved. Rill may catch one more thing; no choice hurts a friendship.</div>
-      <div class="seed-grid">${choices.map(([id, name, desc]) => `<button class="seed-btn" data-special-choice="${id}"><strong>${name}</strong>${desc}</button>`).join('')}</div>
+    content: `<div class="notice">${ci('recipe', 'shared_roast', 'ui-icon ci notice-ic')}<span>A gust lifts one end of the supper cloth. Choose what is saved. Rill may catch one more thing; no choice hurts a friendship.</span></div>
+      <div class="seed-grid">${choices.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile" data-special-choice="${id}"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="meal">`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="supper-submit">Reach into the gust</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="supper-submit">${pen('confirm')} Reach into the gust</button>`,
   };
 }
 
@@ -815,35 +818,35 @@ export function renderTunerPanel() {
     kicker: 'IV2 • A BETTER SPRING',
     title: 'Tune the dark interval',
     tabs: '',
-    content: `<div class="notice">The archive lends a pan, shutter, pump and filtered fill. Set warmth, water, darkness and pitch. Running skips 24 game hours exactly as sleep does; nothing is lost offline.</div>
+    content: `<div class="notice">${ci('crop', 'last_bell', 'ui-icon ci notice-ic')}<span>The archive lends a pan, shutter, pump and filtered fill. Set warmth, water, darkness and pitch. Running skips 24 game hours exactly as sleep does; nothing is lost offline.</span></div>
       <div class="tuner-grid">
-        <div class="tuner-field"><label for="tuner-damper">Ceramic damper</label><select id="tuner-damper"><option value="cold">Cold edge</option><option value="ceramic-mid" selected>Middle warmth mark</option><option value="hot">Overheated lip</option></select><small>The blade leans away from both extremes.</small></div>
-        <div class="tuner-field"><label>Water circuit</label><label class="inline-check"><input id="tuner-filtered" type="checkbox" checked> Add the single filtered fill and keep the loan pump circling</label><small>Brackish overflow would raise salt at the roots.</small></div>
-        <div class="tuner-field"><label>Shutter</label><label class="inline-check"><input id="tuner-shutter" type="checkbox" checked> Close the shutter for the dark interval</label><small>Night insects leave the casing quiet.</small></div>
-        <div class="tuner-field"><label for="tuner-pitch">Pump pitch <b id="tuner-pitch-val">0.53</b></label><input id="tuner-pitch" type="range" min="0.1" max="1" step="0.01" value="0.53"><small>Listen or watch the leaf tilt; the useful band is near the middle.</small></div>
+        <div class="tuner-field"><label for="tuner-damper"><span class="lbl-ic">${ci('misc', 'flame')}</span>Ceramic damper</label><select id="tuner-damper"><option value="cold">Cold edge</option><option value="ceramic-mid" selected>Middle warmth mark</option><option value="hot">Overheated lip</option></select><small>The blade leans away from both extremes.</small></div>
+        <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'drop')}</span>Water circuit</label><label class="inline-check"><input id="tuner-filtered" type="checkbox" checked> Add the single filtered fill and keep the loan pump circling</label><small>Brackish overflow would raise salt at the roots.</small></div>
+        <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'shade')}</span>Shutter</label><label class="inline-check"><input id="tuner-shutter" type="checkbox" checked> Close the shutter for the dark interval</label><small>Night insects leave the casing quiet.</small></div>
+        <div class="tuner-field"><label for="tuner-pitch"><span class="lbl-ic">${ci('building', 'cistern')}</span>Pump pitch <b id="tuner-pitch-val">0.53</b></label><input id="tuner-pitch" type="range" min="0.1" max="1" step="0.01" value="0.53"><small>Listen or watch the leaf tilt; the useful band is near the middle.</small></div>
       </div>
-      <div class="progress-item"><span class="num">24</span><span>hours under the shutter</span><small>the next 18:12 passes during it</small></div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="tuner-submit">Run the 24-hour dark interval</button>`,
+      <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>24 hours under the shutter</span><small class="state-pill">the next 18:12 passes during it</small></div>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="tuner-submit">${pen('confirm')} Run the 24-hour dark interval</button>`,
   };
 }
 
 export function renderModelPanel(state) {
   const policy = state.engine.waterPolicy;
   const cards = [
-    ['sky', 'Lift the sky', 'High basin holds peak storms; orchard and archive keep water, low pools clear.'],
-    ['stairs', 'Give back the stairs', 'The lower Ward keeps its water; stop and homes move to terraces; the herd passes through the dry hall.'],
-    ['rain', 'Follow the rain', 'The reservoir follows each front; walkways rotate and couriers take the long way.'],
+    ['sky', 'misc', 'cloud', 'Lift the sky', 'High basin holds peak storms; orchard and archive keep water, low pools clear.'],
+    ['stairs', 'building', 'raised_bridge', 'Give back the stairs', 'The lower Ward keeps its water; stop and homes move to terraces; the herd passes through the dry hall.'],
+    ['rain', 'misc', 'drop', 'Follow the rain', 'The reservoir follows each front; walkways rotate and couriers take the long way.'],
   ];
   return {
     kicker: 'WEATHER ENGINE • WATER MODEL',
     title: 'Water model',
     tabs: '',
-    content: `<div class="notice">Fed by the real garden tank. People and wildlife needs are met first. Every policy keeps everyone alive; the railway choice is separate.</div>
-      <div class="seed-grid">${cards.map(([id, name, desc]) => `<button class="seed-btn ${policy === id ? 'selected' : ''}" data-special-choice="${id}" data-special-kind="model"><strong>${name}</strong>${desc}</button>`).join('')}</div>
+    content: `<div class="notice">${ci('misc', 'drop', 'ui-icon ci notice-ic')}<span>Fed by the real garden tank. People and wildlife needs are met first. Every policy keeps everyone alive; the railway choice is separate.</span></div>
+      <div class="seed-grid">${cards.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile ${policy === id ? 'selected' : ''}" data-special-choice="${id}" data-special-kind="model"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="${esc(policy || 'sky')}">
       <div class="palette-strip" style="height:14px;margin-top:16px"><i style="background:#5cb6d3"></i><i style="background:#7dbb7e"></i><i style="background:#df8452"></i><i style="background:#6b6e9d"></i></div>
       <p class="field-note">${policy === 'stairs' ? 'Preview: lower water rises; every key place stays reachable.' : policy === 'rain' ? 'Preview: routes shift next season.' : policy === 'sky' ? 'Preview: low pools clear; the orchard channel keeps its minimum.' : 'Pick a policy to preview it.'}</p>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="model-submit">Confirm this preview</button>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="model-submit">${pen('confirm')} Confirm this preview</button>`,
   };
 }
 
@@ -854,11 +857,11 @@ export function renderOruPulsePanel(app, phase = 1) {
     kicker: phase === 1 ? 'V3 • A PLACE IN THE SHADE' : 'V3 • REPEAT YOUR OWN PATTERN',
     title: phase === 1 ? 'Three pads, any rhythm' : 'Oru makes room for a pause',
     tabs: '',
-    content: `<div class="notice">Tap the three pads in any rhythm. No right answer. You will repeat your pattern once.</div>
+    content: `<div class="notice">${ci('person', 'oru', 'ui-icon ci notice-ic')}<span>Tap the three pads in any rhythm. No right answer. You will repeat your pattern once.</span></div>
       <div class="pulse-pad">
-        <button class="pulse-key" data-pulse-key="0">First</button>
-        <button class="pulse-key" data-pulse-key="1">Second</button>
-        <button class="pulse-key" data-pulse-key="2">Third</button>
+        <button class="pulse-key" data-pulse-key="0"><span class="pulse-ic">${ci('misc', 'spark')}</span>First</button>
+        <button class="pulse-key" data-pulse-key="1"><span class="pulse-ic">${ci('misc', 'note')}</span>Second</button>
+        <button class="pulse-key" data-pulse-key="2"><span class="pulse-ic">${ci('misc', 'drop')}</span>Third</button>
       </div>
       <div class="pulse-readout" id="pulse-readout">${dots || '<span style="font-size:.76rem;color:#655d54">The pads are listening.</span>'}</div>
       <p class="field-note">${phase === 1 ? 'Stamp three pads, then ask Oru to repeat.' : 'Tap three pads to copy your gaps. Small changes are fine.'}</p>`,

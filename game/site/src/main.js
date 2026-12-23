@@ -182,8 +182,9 @@ class RainApp {
     state.story.I.cursor = 1;
     state.tools.owned = [...new Set([...state.tools.owned, 'pick'])];
     state.tools.discovered = [...new Set([...state.tools.discovered, 'pick'])];
+    // Open paving just north of the starter bed (the bed's solid rect pads to z 1.96).
     state.player.x = 6.91;
-    state.player.z = 2.0;
+    state.player.z = 1.86;
     state.player.water = 2;
     state.inventory.tank.charge = 2;
     this.state = state;
@@ -956,7 +957,7 @@ class RainApp {
     const canPass = Boolean(this.state.engine.graduationNear);
     const ev = eveningStatus(this.state);
     const company = ev.guestCount
-      ? `${ev.guestCount} of ${ev.guestTotal} guests are here, ${ev.lanternCount} of 4 lanterns lit${ev.wordsLabel ? `, and the flag will carry ${ev.wordsLabel.replace(/^The flag says: /, '').replace(/\.$/, '')}` : ''}.`
+      ? `${ev.guestCount} of ${ev.guestTotal} guests are here, ${ev.lanternCount} of 4 lanterns lit${ev.wordsChoice ? `, and the flag will carry ${ev.wordsChoice}` : ''}.`
       : 'The corner lanterns are still dark. Guests around the valley answer to Inspect (C) — or the flag can go up without them.';
     const pick = await this.ui.showDialogue({
       speaker: 'The last evening • 18:12',
@@ -1487,9 +1488,14 @@ class RainApp {
     } else if (result.reason) {
       this.audio.sfx?.('cancel');
     }
+    // A dialogue sits under an open panel, so step out of the panel to speak
+    // and come back to it afterwards.
+    const keepPanel = this.panelKind === 'special' && this.specialPanel === 'summit_open';
+    if (keepPanel) { this.ui.closePanel(); this.panelKind = null; this.specialPanel = null; }
     await this.handleResult(result);
     this.updateHudNow(true);
     if (this.qaMode) this.qaReady = true;
+    if (keepPanel && this.view === 'play' && !this.panelKind && !this.ui.isDialogueOpen()) this.openSpecialPanel('summit_open');
     return result;
   }
 
@@ -1504,11 +1510,12 @@ class RainApp {
       this.audio.sfx?.('chime');
       this.syncRendererState(false);
       this.scheduleSave(120);
+      // Step out of the panel so the beat's dialogue is visible, then return.
+      const keepPanel = this.panelKind === 'special' && this.specialPanel === 'summit_open';
+      if (keepPanel) { this.ui.closePanel(); this.panelKind = null; this.specialPanel = null; }
       await this.handleResult({ ...result, panel: null });
-      if (this.panelKind === 'special' && this.specialPanel === 'summit_open') {
-        this.ui.renderPanel(renderLastEveningPanel(this));
-      }
       this.updateHudNow(true);
+      if (keepPanel && this.view === 'play' && !this.panelKind && !this.ui.isDialogueOpen()) this.openSpecialPanel('summit_open');
       return;
     }
     let payload = { action: kind };
