@@ -819,6 +819,20 @@ export function renderSupperPanel() {
   };
 }
 
+export function renderShelterNamePanel(state) {
+  const raw = state?.home?.name;
+  const current = raw && raw !== 'The Unnamed Stop' ? raw : 'The Last Platform';
+  return {
+    kicker: 'THE SHELTER',
+    title: 'Name the shelter',
+    tabs: '',
+    content: `<div class="notice">${ci('building', 'guest_loft', 'ui-icon ci notice-ic')}<span>A dry bench has become a place to return to. What will you call it?</span></div>
+      <div class="tuner-grid"><div class="tuner-field"><label for="shelter-name-input"><span class="lbl-ic">${ci('misc', 'flag')}</span>Name for the shelter</label>
+      <input id="shelter-name-input" type="text" maxlength="40" value="${esc(current)}" placeholder="The Last Platform" autocomplete="off"><small>Up to 40 characters. Kept with this journey only.</small></div></div>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="shelter-submit">${pen('confirm')} Stamp the name</button>`,
+  };
+}
+
 export function renderTunerPanel() {
   return {
     kicker: 'IV2 • A BETTER SPRING',

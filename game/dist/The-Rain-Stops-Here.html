@@ -108808,6 +108808,20 @@ function renderSupperPanel() {
   };
 }
 
+function renderShelterNamePanel(state) {
+  const raw = state?.home?.name;
+  const current = raw && raw !== 'The Unnamed Stop' ? raw : 'The Last Platform';
+  return {
+    kicker: 'THE SHELTER',
+    title: 'Name the shelter',
+    tabs: '',
+    content: `<div class="notice">${ci('building', 'guest_loft', 'ui-icon ci notice-ic')}<span>A dry bench has become a place to return to. What will you call it?</span></div>
+      <div class="tuner-grid"><div class="tuner-field"><label for="shelter-name-input"><span class="lbl-ic">${ci('misc', 'flag')}</span>Name for the shelter</label>
+      <input id="shelter-name-input" type="text" maxlength="40" value="${esc(current)}" placeholder="The Last Platform" autocomplete="off"><small>Up to 40 characters. Kept with this journey only.</small></div></div>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="shelter-submit">${pen('confirm')} Stamp the name</button>`,
+  };
+}
+
 function renderTunerPanel() {
   return {
     kicker: 'IV2 • A BETTER SPRING',
@@ -109062,6 +109076,7 @@ __exports["renderBenchPanel"] = renderBenchPanel;
 __exports["renderGaugePanel"] = renderGaugePanel;
 __exports["renderCastPanel"] = renderCastPanel;
 __exports["renderSupperPanel"] = renderSupperPanel;
+__exports["renderShelterNamePanel"] = renderShelterNamePanel;
 __exports["renderTunerPanel"] = renderTunerPanel;
 __exports["renderModelPanel"] = renderModelPanel;
 __exports["renderOruPulsePanel"] = renderOruPulsePanel;
@@ -109093,7 +109108,7 @@ const { eveningChoices, eveningPrimary, eveningInteract, eveningCeremony, evenin
 const { icon } = __req("site/src/ui/icons.js");
 const THREE = __req("site/vendor/three/build/three.module.js");
 const { OPENING_INDEX, OPENING_UNLOCKS, openingGoal, openingFeature, openingJournalTab, openingDone, openingStage, ensureOpening, advanceOpening, doneOpeningState } = __req("site/src/sim/opening.js");
-const { renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials, renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel, renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel, renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc } = __req("site/src/ui/panels.js");
+const { renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials, renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel, renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel, renderShelterNamePanel, renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc } = __req("site/src/ui/panels.js");
 const { generateValidatedCell } = __req("site/src/sim/frontier.js");
 const { planWalkPath, planStationLoop, resolveStep } = __req("site/src/sim/walk-path.js");
 
@@ -110483,6 +110498,7 @@ class RainApp {
     else if (name === 'cast_examine') view = renderCastPanel();
     else if (name === 'supper_begin' || name === 'supper_choice') view = renderSupperPanel();
     else if (name === 'tuner_open') view = renderTunerPanel();
+    else if (name === 'shelter_name') view = renderShelterNamePanel(this.state);
     else if (name === 'model_open') view = renderModelPanel(this.state);
     else if (name === 'summit_open') view = renderLastEveningPanel(this);
     else if (name === 'oru_pulse' || name === 'oru_complete') {
@@ -110560,6 +110576,10 @@ class RainApp {
     }
     if (action === 'model-submit') {
       return this.submitSpecial('model_open', { policy: document.getElementById('special-choice-value')?.value || 'sky' });
+    }
+    if (action === 'shelter-submit') {
+      const name = document.getElementById('shelter-name-input')?.value || '';
+      return this.submitSpecial('shelter_name', { name });
     }
     if (action === 'tuner-submit') {
       return this.submitSpecial('tuner_open', {

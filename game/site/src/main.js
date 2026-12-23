@@ -41,7 +41,7 @@ import {
 import {
   renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials,
   renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel,
-  renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel,
+  renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel, renderShelterNamePanel,
   renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc,
 } from './ui/panels.js';
 import { generateValidatedCell } from './sim/frontier.js';
@@ -1433,6 +1433,7 @@ class RainApp {
     else if (name === 'cast_examine') view = renderCastPanel();
     else if (name === 'supper_begin' || name === 'supper_choice') view = renderSupperPanel();
     else if (name === 'tuner_open') view = renderTunerPanel();
+    else if (name === 'shelter_name') view = renderShelterNamePanel(this.state);
     else if (name === 'model_open') view = renderModelPanel(this.state);
     else if (name === 'summit_open') view = renderLastEveningPanel(this);
     else if (name === 'oru_pulse' || name === 'oru_complete') {
@@ -1510,6 +1511,10 @@ class RainApp {
     }
     if (action === 'model-submit') {
       return this.submitSpecial('model_open', { policy: document.getElementById('special-choice-value')?.value || 'sky' });
+    }
+    if (action === 'shelter-submit') {
+      const name = document.getElementById('shelter-name-input')?.value || '';
+      return this.submitSpecial('shelter_name', { name });
     }
     if (action === 'tuner-submit') {
       return this.submitSpecial('tuner_open', {
