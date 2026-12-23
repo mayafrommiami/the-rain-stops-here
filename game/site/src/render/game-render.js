@@ -17,6 +17,13 @@ const QUALITY = {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const damp = (current, target, lambda, dt) => current + (target - current) * (1 - Math.exp(-lambda * dt));
 
+// Scratch objects for the foreground-occluder fade (see updateOccluders).
+const _occDir = new THREE.Vector3();
+const _occOrigin = new THREE.Vector3();
+const _occChest = new THREE.Vector3();
+const _occHit = new THREE.Vector3();
+const _occRay = new THREE.Ray();
+
 export class GameRenderer {
   constructor(canvas, state, options = {}) {
     this.canvas = canvas;
@@ -947,6 +954,81 @@ export class GameRenderer {
     if (this.targetMarker?.visible) this.targetMarker.position.x += dx;
   }
 
+  // Foreground buildings south of a lane sit between the camera and Purl.
+  // When the view ray through Purl passes through the Kettle room or the
+  // Greenhouse, that building gently fades to a ghost so the keeper is never
+  // hidden behind a roof (it stays solid and shadow-casting everywhere else).
+  initOccluders() {
+    if (this.occluders) return;
+    this.occluders = [];
+    const station = this.world?.regions?.get?.('station');
+    if (!station?.group) return;
+    for (const name of ['Kettle room', 'Greenhouse']) {
+      const group = station.group.getObjectByName(name);
+      if (!group) continue;
+      group.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(group).expandByScalar(0.25);
+      const mats = new Map();
+      group.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const one = (m) => {
+          if (!mats.has(m)) {
+            const c = m.clone();
+            c.userData.occBase = { opacity: m.opacity ?? 1, transparent: Boolean(m.transparent), depthWrite: m.depthWrite !== false };
+            mats.set(m, c);
+          }
+          return mats.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      });
+      this.occluders.push({ group, box, mats: [...mats.values()], fade: 1, ghost: false });
+    }
+  }
+
+  updateOccluders(dt, state) {
+    if (!this.occluders) this.initOccluders();
+    if (!this.occluders || !this.occluders.length) return;
+    const station = state?.player?.region === 'station';
+    const camera = this.camera;
+    camera.getWorldDirection(_occDir);
+    if (station) {
+      const gy = this.world?.groundHeightAt(state.player.x, state.player.z) ?? 0.56;
+      _occChest.set(state.player.x, gy + 0.62, state.player.z);
+      _occOrigin.copy(_occChest).addScaledVector(_occDir, -40);
+      _occRay.origin.copy(_occOrigin);
+      _occRay.direction.copy(_occDir);
+    }
+    const playerDist = station ? _occOrigin.distanceTo(_occChest) : 0;
+    const step = dt > 0 ? Math.min(1, dt * 9) : 1;
+    for (const o of this.occluders) {
+      let blocked = false;
+      if (station) {
+        const hit = _occRay.intersectBox(o.box, _occHit);
+        if (hit && _occOrigin.distanceTo(hit) < playerDist - 0.35) blocked = true;
+      }
+      const target = blocked ? 0.2 : 1;
+      o.fade += (target - o.fade) * step;
+      const ghost = o.fade < 0.97;
+      if (ghost) {
+        for (const m of o.mats) {
+          if (!m.transparent) { m.transparent = true; m.needsUpdate = true; }
+          m.opacity = (m.userData.occBase?.opacity ?? 1) * o.fade;
+          m.depthWrite = false;
+        }
+        o.ghost = true;
+      } else if (o.ghost) {
+        // Back to solid: restore the authored transparency / depth settings.
+        for (const m of o.mats) {
+          const b = m.userData.occBase;
+          m.opacity = b?.opacity ?? 1;
+          if (b && m.transparent !== b.transparent) { m.transparent = b.transparent; m.needsUpdate = true; }
+          m.depthWrite = b ? b.depthWrite : true;
+        }
+        o.ghost = false;
+      }
+    }
+  }
+
   update(time, dt, state, input = {}) {
     this.time = time;
     this.state = state;
@@ -971,6 +1053,7 @@ export class GameRenderer {
     }
     // Camera.
     this.applyCamera(dt);
+    this.updateOccluders(dt, state);
     this.world?.update(time, dt, state, state.player.region);
     for (const resident of this.residents.values()) resident.userData.animate?.(time + resident.position.x);
     // Sky, rain and motes follow the player across the same world. The light
@@ -1066,7 +1149,18 @@ export class GameRenderer {
     raycaster.setFromCamera(ndc, this.camera);
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const hit = new THREE.Vector3();
-    return raycaster.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null;
+    if (!raycaster.ray.intersectPlane(plane, hit)) return null;
+    // Districts are raised decks, not the y = 0 plane: a ray that stops at
+    // y = 0 lands ~0.8 m (and on tall phone viewports several metres) beside
+    // the tile the pointer is actually on. Re-intersect at the local ground
+    // height so taps and clicks land under the cursor.
+    for (let i = 0; i < 2; i += 1) {
+      const gy = this.world?.groundHeightAt?.(hit.x, hit.z);
+      if (!Number.isFinite(gy)) break;
+      plane.constant = -gy;
+      if (!raycaster.ray.intersectPlane(plane, hit)) break;
+    }
+    return { x: hit.x, z: hit.z };
   }
 
   setQuality(name) {
