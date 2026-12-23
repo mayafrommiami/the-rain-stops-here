@@ -50,6 +50,12 @@ function angDiff(a, b) {
   return d;
 }
 
+// A few perching birds sit on a drifting ice floe, so their ground moves under
+// them: keep their shuffle small rather than let them wander off the dome.
+const ACTOR_TWEAKS = {
+  northIce: { diverA: { radius: 0.22 }, diverB: { radius: 0.2 } },
+};
+
 const between = (rng, a, b) => a + rng() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -58,7 +64,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // priority for the district's one follower/annoyer (lower wins).
 const SPECIES = {
   diver: {
-    type: 'ground', fwd: 'x', ground: true, radius: 1.5, zScale: 1.0, speed: 0.95, pause: [0.7, 2.6], travel: [0.5, 1.3],
+    type: 'ground', fwd: 'x', ground: true, radius: 1.25, zScale: 0.75, speed: 0.95, pause: [0.7, 2.6], travel: [0.5, 1.3],
     hopH: 0.1, hopRate: 4.6, startle: 2.0, fleeSpeed: 2.6, fleeTime: [0.7, 1.3], peck: 0.42, turn: 9,
     pest: 3, pestSpeed: 2.2, pestR: 1.05, pestRate: 1.3,
   },
@@ -91,7 +97,7 @@ const SPECIES = {
     wobble: 0.12, wobbleRate: 2.4, pest: 4, pestSpeed: 1.25, pestR: 0.9, pestRate: 1.4,
   },
   snail: {
-    type: 'ground', fwd: 'x', ground: true, radius: 2.0, zScale: 0.45, speed: 0.16, pause: [1.2, 3.4], travel: [0.7, 1.5],
+    type: 'ground', fwd: 'x', ground: true, radius: 1.6, zScale: 0.25, speed: 0.16, pause: [1.2, 3.4], travel: [0.7, 1.5],
     hopH: 0, hopRate: 4, startle: 0, fleeSpeed: 0.4, fleeTime: [0.5, 1.0], peck: 0, turn: 3,
     pest: 6, pestSpeed: 0.78, pestR: 1.15, pestRate: 0.45,
   },
@@ -110,7 +116,7 @@ const SPECIES = {
     startle: 3.4, fleeSpeed: 0.85, fleeTime: [1.0, 1.8], bobAmp: 0.03, bobRate: 0.55, turn: 1.6, peck: 0,
   },
   sailback: {
-    type: 'glide', fwd: 'x', radius: 5.0, zScale: 0.28, speed: 0.55, pause: [0.3, 0.8], travel: [3.0, 4.8],
+    type: 'glide', fwd: 'x', ground: true, radius: 5.0, zScale: 0.28, speed: 0.55, pause: [0.3, 0.8], travel: [3.0, 4.8],
     startle: 0, fleeSpeed: 0.6, fleeTime: [1, 2], bobAmp: 0.05, bobRate: 0.45, turn: 1.1, peck: 0,
   },
   bridle: {
@@ -132,7 +138,7 @@ function isDecal(material) {
  * runts and bosses in huddles, and a rare pale or sooty coat) and clone every
  * material it uses so the hue/lightness shift never touches a shared one.
  */
-function varyLook(subject, rng, cfg) {
+function varyLook(subject, rng) {
   const o = subject.obj;
   const huddle = subject.groupBird;
   let factor;
@@ -169,14 +175,12 @@ function varyLook(subject, rng, cfg) {
 }
 
 /**
- * Rest a ground animal on the surface really beneath it. Returns the corrected
- * base y (parent-local) — unchanged when the authored height was already right.
+ * First usable ground hit under (x, z) in region-root space: skips decals,
+ * instanced grass, other animals and anything overhead. `s.feet` is the
+ * creature's rest height (root-local) so the window is anchored on its feet.
  */
-function groundBaseY(ctx, subject, animalRoots) {
-  const o = subject.obj;
-  const feetY = _box.setFromObject(o).min.y;
-  const ox = subject.ox, oz = subject.oz;
-  _origin.set(ox + o.position.x, subject.oy + subject.baseY + 1.3, oz + o.position.z);
+function surfaceHit(ctx, s, x, z, animalRoots) {
+  _origin.set(x, s.oy + s.baseY + 1.3, z);
   _ray.set(_origin, _dir);
   _ray.far = 4.5;
   const hits = _ray.intersectObject(ctx.root, true);
@@ -184,16 +188,62 @@ function groundBaseY(ctx, subject, animalRoots) {
     const obj = hit.object;
     if (!obj.isMesh || obj.isInstancedMesh || !obj.visible) continue;
     if (isDecal(obj.material)) continue;
-    if (hit.point.y > feetY + 0.7) continue;       // something overhead (pool bell, lamp, bridge)
+    if (hit.point.y > s.feet + 0.36 || hit.point.y < s.feet - 0.9) continue;
     let p = obj;
     let skip = false;
     while (p && p !== ctx.root) { if (animalRoots.has(p)) { skip = true; break; } p = p.parent; }
     if (skip) continue;
-    const off = hit.point.y - feetY;
-    if (Math.abs(off) > 0.03) return subject.baseY + clamp(off, -0.45, 0.45);
-    return subject.baseY;
+    return hit.point.y;
   }
-  return subject.baseY;
+  return null;
+}
+
+/**
+ * Rest a ground animal on the surface really beneath it (the authored heights
+ * hovered or sank by 0.1–0.4 m), then shrink its roam radius so every point
+ * on its wander ring stays on that same surface instead of stepping off a
+ * floe, a pool rim or a path into the air.
+ */
+function groundSubject(ctx, s, animalRoots) {
+  s.feet = _box.setFromObject(s.obj).min.y;
+  const g = surfaceHit(ctx, s, s.hx, s.hz, animalRoots);
+  let off = 0;
+  if (g !== null) {
+    off = clamp(g - s.feet, -0.45, 0.36);
+    if (Math.abs(off) > 0.03) s.baseY += off;
+  }
+  // Standing on a pebble or a grass tussock reads as hovering once the animal
+  // walks off it: if the home hit is a small bump above its immediate ring,
+  // settle on the ring's median surface instead.
+  if (g !== null) {
+    const ring = [];
+    for (let k = 0; k < 8; k += 1) {
+      const a = (k + 0.5) * Math.PI / 4;
+      const gg = surfaceHit(ctx, s, s.hx + Math.cos(a) * 0.4, s.hz + Math.sin(a) * 0.4, animalRoots);
+      if (gg !== null) ring.push(gg);
+    }
+    if (ring.length >= 5) {
+      ring.sort((x, y) => x - y);
+      const median = ring[Math.floor(ring.length / 2)];
+      if (g - median > 0.1) {
+        const off2 = clamp(median - s.feet, -0.45, 0.36);
+        s.baseY += off2 - off;
+        off = off2;
+      }
+    }
+  }
+  s.groundY = s.feet + (g !== null ? off : 0);
+  const stays = (r) => {
+    for (let k = 0; k < 8; k += 1) {
+      const a = k * Math.PI / 4;
+      const gg = surfaceHit(ctx, s, s.hx + Math.cos(a) * r, s.hz + Math.sin(a) * r * s.cfg.zScale, animalRoots);
+      if (gg === null || Math.abs(gg - s.groundY) > 0.11) return false;
+    }
+    return true;
+  };
+  let r = s.radius;
+  for (let i = 0; i < 4 && !stays(r); i += 1) r *= 0.62;
+  s.radius = Math.max(0.18, Math.min(s.radius, r));
 }
 
 export function enlivenCreatures(ctx, id, spec) {
@@ -226,7 +276,6 @@ function build(ctx, id, spec) {
       lx: ox + obj.position.x, lz: oz + obj.position.z,
       yaw: obj.rotation.y,
       targetYaw: obj.rotation.y,
-      faceOff: between(rng, -0.5, 0.5),
       idle: typeof obj.userData?.animate === 'function' ? obj.userData.animate : null,
       phase: rng() * 20,
       radius: cfg.radius * between(rng, 0.8, 1.15),
@@ -236,19 +285,21 @@ function build(ctx, id, spec) {
       mode: 'wander', pestMode: 'idle', isPest: false,
       hopT: rng(), hopK: 1, peckT: 0, spinT: 0, spinFrom: 0, spinDir: 1,
       fleeCool: 0, pestCool: between(rng, 2, 7), orbitT: 0, orbitAng: 0, orbitDir: 1, orbitR: 1, diveCool: 0, diveT: 0, diveSide: 1,
-      mdx: 1, mdz: 0, moving: false, yawRate: rng() < 0.5 ? 1 : -1, xExtra: 0, yExtra: 0,
+      mdx: 1, mdz: 0, moving: false, yawRate: rng() < 0.5 ? 1 : -1,
       groupBird: false,
     };
     return s;
   };
 
   // 1. District actors (createCreature + ctx.addActor).
+  const tweaks = ACTOR_TWEAKS[id] || {};
   for (const [name, obj] of Object.entries(ctx.actors)) {
     if (!obj || !obj.isObject3D) continue;
     const species = obj.userData?.species;
     if (!species) continue;
     const s = makeSubject(obj, species, name, true);
     if (!s) continue;
+    if (tweaks[name]?.radius) s.radius = Math.min(s.radius, tweaks[name].radius);
     subjects.push(s);
     animalRoots.add(obj);
   }
@@ -273,10 +324,10 @@ function build(ctx, id, spec) {
   root.updateMatrixWorld(true);
 
   // 3. Looks, then grounding.
-  for (const s of subjects) varyLook(s, rng, s.cfg);
+  for (const s of subjects) varyLook(s, rng);
   root.updateMatrixWorld(true);
   for (const s of subjects) {
-    if (s.cfg.ground) s.baseY = groundBaseY(ctx, s, animalRoots);
+    if (s.cfg.ground) groundSubject(ctx, s, animalRoots);
     s.obj.position.y = s.baseY;
   }
 
@@ -327,10 +378,11 @@ function build(ctx, id, spec) {
       // The district's own idle pose (wings, fins, feelers, bloat).
       if (s.idle) s.idle(t + s.phase);
 
-      let lx = s.ox + o.position.x;
-      let lz = s.oz + o.position.z;
-      if (step > 0) { s.lx = lx; s.lz = lz; }   // keep in sync even if something else nudged the actor
-      lx = s.lx; lz = s.lz;
+      // Positions are tracked in root-local space and written back at the end
+      // (this update runs after the district's own animations, so a scripted
+      // glide such as the keelback's or the snail's no longer resets us).
+      let lx = s.lx;
+      let lz = s.lz;
 
       const dxp = plx - lx, dzp = plz - lz;
       const pd = Math.hypot(dxp, dzp);
@@ -393,7 +445,6 @@ function build(ctx, id, spec) {
           // keep the pest from being pulled out of the district forever
           const [cx, cz] = clampToHome(s, lx, lz, 3.2);
           if (cx !== lx || cz !== lz) { lx = cx; lz = cz; }
-          s.tx = s.hx + (lx - s.hx); s.tz = s.hz + (lz - s.hz);
         } else {
           // ---- startle: shy species hop / flutter away from Purl -----------
           if (cfg.startle > 0 && pd < cfg.startle && s.fleeCool <= 0 && pd > 1e-3 && s.spinT <= 0) {
@@ -449,12 +500,9 @@ function build(ctx, id, spec) {
       if (s.moving && s.spinT <= 0) {
         const flip = cfg.side ? s.yawRate : 1;
         const fx = s.mdx * flip, fz = s.mdz * flip;
-        if (cfg.fwd === 'z') {
-          // model looks down +z; sideways scuttle keeps the claws to one side
-          s.targetYaw = cfg.side ? Math.atan2(fx, fz) : Math.atan2(fx, fz);
-        } else {
-          s.targetYaw = Math.atan2(-fz, fx);
-        }
+        // Models face +x, except the coast birds and the crab which face +z;
+        // the crab scuttles sideways (its leading flank flips now and then).
+        s.targetYaw = cfg.fwd === 'z' ? Math.atan2(fx, fz) : Math.atan2(-fz, fx);
         if (cfg.side && !s.hasTarget && rng() < 0.02) s.yawRate = -s.yawRate;
       }
       if (s.spinT <= 0) {
@@ -492,10 +540,10 @@ function build(ctx, id, spec) {
       o.position.x = lx - s.ox;
       o.position.z = lz - s.oz;
       o.position.y = s.baseY + hopY;
-      o.rotation.y = s.yaw + wob + (cfg.fwd === 'z' ? 0 : s.faceOff * 0.0);
+      o.rotation.y = s.yaw + wob;
       if (cfg.fwd === 'z') {
         o.rotation.x = peckTilt + flutter;
-        o.rotation.z = flutter * 0.6 * Math.sin(t * 24 + s.phase);
+        o.rotation.z = Math.sin(t * 0.9 + s.phase) * 0.022 + flutter * 0.6 * Math.sin(t * 24 + s.phase);
       } else {
         o.rotation.x = 0;
         o.rotation.z = -peckTilt + flutter * (cfg.type === 'fly' ? 1 : 0.5);

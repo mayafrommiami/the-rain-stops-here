@@ -49,10 +49,10 @@ export default function dress(life) {
 
   // Warm skylight pools and long blue shadow wedges (painted, no shadow cost).
   for (const [x, z, rx, rz, rot] of [[-12.6, 6.5, 3.0, 1.25, -0.5], [2.4, 6.7, 3.4, 1.3, -0.5], [13.4, 7.5, 2.4, 1.1, -0.5], [-5.6, 10.1, 2.8, 0.95, -0.5], [8.8, 10.0, 2.6, 0.9, -0.5], [-13.6, 1.1, 2.6, 0.9, -0.5], [11.4, 1.0, 2.8, 0.9, -0.5]]) {
-    life.patch(x, z, rx, rz, { y: G, color: 0xffe4b4, opacity: 0.2, blobs: 0, rot, lift: 0.016 });
+    life.patch(x, z, rx, rz, { y: G, color: 0xffe4b4, opacity: 0.15, blobs: 0, rot, lift: 0.016 });
   }
   for (const [x, z, rx, rz] of [[-13.2, 7.7, 3.8, 0.34], [-2.2, 8.3, 4.4, 0.4], [8.4, 8.2, 3.4, 0.34], [15.2, 6.4, 2.8, 0.3], [-8.0, 10.6, 3.2, 0.4], [6.2, 10.8, 2.8, 0.36]]) {
-    life.patch(x, z, rx, rz, { y: G, color: 0x4a4090, opacity: 0.16, blobs: 0, rot: -0.5, lift: 0.014 });
+    life.patch(x, z, rx, rz, { y: G, color: 0x4a4090, opacity: 0.11, blobs: 0, rot: -0.5, lift: 0.014 });
   }
   // A chalk walk between the arches and the south rim.
   life.patch(0.2, 9.6, 2.6, 0.95, { y: G, color: 0xfff3de, opacity: 0.3, blobs: 2, rot: 0 });
@@ -61,6 +61,7 @@ export default function dress(life) {
   // ---- mirror-brine pans ---------------------------------------------------
   const pans = [
     [-15.2, 6.9, 0.8, 0.36], [0.4, 8.15, 0.62, 0.3], [7.2, 8.2, 0.86, 0.38], [16.1, 7.3, 0.6, 0.3], [-7.4, 8.05, 0.55, 0.26],
+    [-9.4, 6.2, 0.5, 0.24], [4.4, 6.0, 0.46, 0.22], [13.6, 6.0, 0.5, 0.24], [-0.6, 4.1, 0.42, 0.2],
     [-3.0, 10.35, 1.25, 0.5], [11.6, 10.3, 1.05, 0.42], [-15.8, 9.7, 0.8, 0.36],
   ];
   for (const [x, z, rx, rz] of pans) life.puddle(x, z, rx, rz, { y: G, color: 0xcfeff6, opacity: 0.55 });
@@ -78,18 +79,36 @@ export default function dress(life) {
     // crust shelf the crystals grow out of
     ctx.ico(0.55 * s, life.mat(0xf3e6d4, { roughness: 0.85 }), x, G + 0.05 * s, z, { parent: g, scale: [1.5, 0.14, 1.0], rot: [0, rand() * TAU, 0], seg: 9, cast: false });
     ctx.ico(0.36 * s, life.mat(0xe8d8c8, { roughness: 0.85 }), x + 0.4 * s, G + 0.04 * s, z - 0.25 * s, { parent: g, scale: [1.3, 0.16, 0.9], rot: [0, rand() * TAU, 0], seg: 8, cast: false });
-    const n = 5 + Math.floor(rand() * 3);
+    const n = 7 + Math.floor(rand() * 3);
     for (let i = 0; i < n; i += 1) {
       const a = rand() * TAU, r = rand() * 0.42 * s;
-      const h = (0.3 + rand() * 0.62) * s;
+      const h = (0.36 + rand() * 0.86) * s;
       const mat = i % 3 === 0 ? glassy : i % 3 === 1 ? ivory : blush;
       ctx.cone(0.085 * s + rand() * 0.07 * s, h, mat, x + Math.cos(a) * r, G + h * 0.42, z + Math.sin(a) * r * 0.8, {
         parent: g, seg: 5, rot: [(rand() - 0.5) * 0.7, rand() * TAU, (rand() - 0.5) * 0.7], cast: false,
       });
     }
   };
-  for (const [x, z, s] of [[-15.4, 10.9, 1.15], [-7.6, 11.15, 0.95], [0.6, 11.25, 1.2], [7.6, 11.05, 0.9], [13.4, 11.15, 1.05], [-19.2, 8.7, 1.0], [18.9, 7.6, 1.05], [-18.9, 3.2, 0.9], [18.7, 1.5, 1.0], [-12.2, 0.8, 0.85], [15.6, 0.5, 0.95], [-18.3, 10.9, 1.1]]) {
+  for (const [x, z, s] of [[-16.4, 10.9, 1.2], [-7.4, 11.2, 1.0], [0.8, 11.25, 1.25], [7.4, 11.1, 0.95], [13.6, 11.2, 1.1], [-19.2, 8.7, 1.0], [18.9, 7.6, 1.05], [-18.9, 3.2, 0.9], [18.7, 1.5, 1.0], [-12.2, 0.8, 0.85], [15.6, 0.5, 0.95], [-18.3, 10.9, 1.1]]) {
     crystalGarden(x, z, s);
+  }
+
+  // Salt-crust plates: thin pale hexagonal shelves breaking up the open flats.
+  const crustMat = life.mat(0xf6ead6, { roughness: 0.9, flat: false, opacity: 0.75 });
+  const crustMat2 = life.mat(0xe9d9c4, { roughness: 0.9, flat: false, opacity: 0.7 });
+  for (const [x, z, s] of [[-15.8, 10.3, 0.9], [-10.6, 10.9, 0.75], [-3.2, 9.35, 0.7], [2.6, 10.1, 0.8], [10.0, 10.9, 0.9], [15.4, 10.2, 0.75], [-15.2, 2.4, 0.7], [11.0, 2.3, 0.8], [-19.6, 6.4, 0.85], [19.4, 4.6, 0.8], [17.6, 10.8, 0.7], [-17.4, 9.9, 0.65]]) {
+    if (!solidOk(x, z)) continue;
+    ctx.ico(0.5 * s, rand() < 0.5 ? crustMat : crustMat2, x, G + 0.03, z, { scale: [1.5, 0.08, 1.0], rot: [0, rand() * TAU, 0], seg: 6, cast: false });
+    if (rand() < 0.7) ctx.ico(0.3 * s, crustMat2, x + 0.5 * s, G + 0.025, z + 0.3 * s, { scale: [1.3, 0.09, 0.9], rot: [0, rand() * TAU, 0], seg: 6, cast: false });
+  }
+
+  // Little clay pots of lavender set beside the braziers.
+  const potMat = life.mat(0xd08a5a, { roughness: 0.8, flat: false });
+  for (const [x, z] of [[-12.5, 9.4], [-8.3, 9.4], [5.9, 9.4], [9.9, 9.4], [14.3, 9.4], [-2.0, 11.05], [10.2, 11.05]]) {
+    if (!solidOk(x, z)) continue;
+    ctx.cyl(0.16, 0.11, 0.26, potMat, x, G + 0.13, z, { seg: 9 });
+    ctx.cyl(0.18, 0.18, 0.05, potMat, x, G + 0.27, z, { seg: 9, cast: false });
+    life.flowerBed(x, z, 0.12, { y: G + 0.26, count: 7, palette: [0x8f6ee0, 0xa98ae8, 0xc4a8f5], height: 0.34, size: 0.7 });
   }
 
   // ---- processional salt braziers ------------------------------------------
@@ -108,7 +127,7 @@ export default function dress(life) {
       g.add(pl);
     }
   };
-  for (const [x, z, lit] of [[-13.6, 9.42, true], [-9.4, 9.42, false], [5.0, 9.42, false], [9.0, 9.42, false], [13.4, 9.42, true], [-2.6, 11.0, false], [10.8, 11.0, false]]) brazier(x, z, lit);
+  for (const [x, z, lit] of [[-13.6, 9.42, true], [-9.4, 9.42, false], [9.0, 9.42, false], [13.4, 9.42, true], [-2.6, 11.0, false]]) brazier(x, z, lit);
 
   // ---- gold bead swags between the echo arches -----------------------------
   const swagMat = life.mat(0xf2c36a, { roughness: 0.35, metalness: 0.55, emissive: 0x8a5a14, emissiveIntensity: 0.35, flat: false });
@@ -146,7 +165,7 @@ export default function dress(life) {
   const paleBush = life.mat(0xd9d4b8, { roughness: 0.9, flat: false });
   const paleBush2 = life.mat(0xb9c0a0, { roughness: 0.9, flat: false });
   for (const [x, z, s] of [[-17.2, 11.3, 0.8], [-5.4, 11.4, 0.7], [4.0, 11.45, 0.75], [15.6, 11.4, 0.8], [17.9, 9.6, 0.7], [-17.6, 9.3, 0.65], [19.3, 5.0, 0.7], [-19.0, 5.6, 0.65]]) {
-    if (solidOk(x, z)) life.bush(x, z, s, { y: G, materials: [paleBush, paleBush2, m.salt], berries: 0xd9c4ff });
+    if (solidOk(x, z)) life.bush(x, z, s, { y: G, materials: [paleBush, paleBush2, m.salt], blobs: 3, leaves: 2 });
   }
 
   commonLife(life, {
@@ -172,29 +191,32 @@ export default function dress(life) {
     ],
     flowers: [
       // lavender beds on the south rim (outside the lane)
-      { x: -14.4, z: 9.75, r: 1.15, n: 16, y: G, height: 0.36, size: 0.85, palette: [0x8f6ee0, 0xa98ae8, 0xc4a8f5] },
-      { x: -10.0, z: 10.7, r: 1.0, n: 13, y: G, height: 0.34, size: 0.8, palette: [0x9a7ae0, 0xc4a8f5, 0xfff1c8] },
-      { x: -5.6, z: 9.7, r: 1.1, n: 15, y: G, height: 0.36, size: 0.85, palette: [0x8f6ee0, 0xa98ae8, 0xffd0e0] },
-      { x: 1.6, z: 10.7, r: 1.1, n: 15, y: G, height: 0.36, size: 0.85, palette: [0x9a7ae0, 0xc4a8f5, 0xffffff] },
-      { x: 6.4, z: 9.7, r: 1.0, n: 13, y: G, height: 0.34, size: 0.8, palette: [0x8f6ee0, 0xa98ae8, 0xfff1c8] },
-      { x: 9.2, z: 10.7, r: 1.1, n: 15, y: G, height: 0.36, size: 0.85, palette: [0x9a7ae0, 0xc4a8f5, 0xffd0e0] },
-      { x: 14.6, z: 9.7, r: 1.0, n: 14, y: G, height: 0.36, size: 0.85, palette: [0x8f6ee0, 0xa98ae8, 0xffffff] },
-      { x: 16.4, z: 10.8, r: 0.9, n: 11, y: G, height: 0.32, size: 0.8, palette: [0x9a7ae0, 0xc4a8f5, 0xfff1c8] },
+      { x: -14.6, z: 10.0, r: 1.25, n: 34, y: G, height: 0.44, size: 1.0, palette: [0x8f6ee0, 0xa98ae8, 0xc4a8f5, 0x7a5cd0] },
+      { x: -10.2, z: 10.8, r: 1.05, n: 28, y: G, height: 0.42, size: 0.95, palette: [0x9a7ae0, 0xc4a8f5, 0xfff1c8, 0xd9c4ff] },
+      { x: -5.4, z: 9.75, r: 1.2, n: 32, y: G, height: 0.44, size: 1.0, palette: [0x8f6ee0, 0xa98ae8, 0xffd0e0, 0x7a5cd0] },
+      { x: 1.8, z: 10.75, r: 1.2, n: 32, y: G, height: 0.44, size: 1.0, palette: [0x9a7ae0, 0xc4a8f5, 0xffffff, 0xb79ae6] },
+      { x: 6.2, z: 9.75, r: 1.05, n: 28, y: G, height: 0.42, size: 0.95, palette: [0x8f6ee0, 0xa98ae8, 0xfff1c8, 0xd9c4ff] },
+      { x: 9.6, z: 10.75, r: 1.2, n: 32, y: G, height: 0.44, size: 1.0, palette: [0x9a7ae0, 0xc4a8f5, 0xffd0e0, 0x7a5cd0] },
+      { x: 14.9, z: 9.8, r: 1.1, n: 30, y: G, height: 0.44, size: 1.0, palette: [0x8f6ee0, 0xa98ae8, 0xffffff, 0x7a5cd0] },
+      { x: 17.4, z: 8.9, r: 0.9, n: 22, y: G, height: 0.4, size: 0.95, palette: [0x9a7ae0, 0xc4a8f5, 0xfff1c8] },
       // north-side beds
-      { x: -12.6, z: 1.2, r: 1.1, n: 13, y: G, height: 0.32, size: 0.8, palette: [0x8f6ee0, 0xa98ae8, 0xfff1c8] },
-      { x: 8.2, z: 1.1, r: 1.1, n: 13, y: G, height: 0.32, size: 0.8, palette: [0x9a7ae0, 0xc4a8f5, 0xffffff] },
-      { x: 13.6, z: 0.6, r: 1.2, n: 14, y: G, height: 0.34, size: 0.85, palette: [0x8f6ee0, 0xa98ae8, 0xffd0e0] },
-      { x: -18.6, z: 5.6, r: 0.8, n: 10, y: G, height: 0.34, size: 0.8, palette: [0x9a7ae0, 0xc4a8f5, 0xfff1c8] },
-      { x: 18.6, z: 5.0, r: 0.8, n: 10, y: G, height: 0.34, size: 0.8, palette: [0x8f6ee0, 0xa98ae8, 0xffd0e0] },
+      { x: -13.0, z: 1.2, r: 1.2, n: 28, y: G, height: 0.4, size: 0.95, palette: [0x8f6ee0, 0xa98ae8, 0xfff1c8, 0xd9c4ff] },
+      { x: 8.4, z: 1.1, r: 1.2, n: 28, y: G, height: 0.4, size: 0.95, palette: [0x9a7ae0, 0xc4a8f5, 0xffffff, 0x7a5cd0] },
+      { x: 13.6, z: 0.6, r: 1.25, n: 30, y: G, height: 0.42, size: 1.0, palette: [0x8f6ee0, 0xa98ae8, 0xffd0e0, 0xd9c4ff] },
+      { x: -18.8, z: 5.6, r: 0.85, n: 22, y: G, height: 0.42, size: 0.95, palette: [0x9a7ae0, 0xc4a8f5, 0xfff1c8] },
+      { x: 18.8, z: 5.0, r: 0.85, n: 22, y: G, height: 0.42, size: 0.95, palette: [0x8f6ee0, 0xa98ae8, 0xffd0e0] },
       // low cushions of bloom inside the lane, clear of every anchor
-      { x: -15.6, z: 7.75, r: 0.75, n: 9, y: G, height: 0.15, size: 0.7 },
-      { x: -15.4, z: 4.2, r: 0.7, n: 8, y: G, height: 0.15, size: 0.7 },
-      { x: -14.6, z: 3.1, r: 0.6, n: 7, y: G, height: 0.14, size: 0.65 },
-      { x: -8.6, z: 8.2, r: 0.7, n: 8, y: G, height: 0.15, size: 0.7 },
-      { x: -1.2, z: 7.95, r: 0.7, n: 8, y: G, height: 0.15, size: 0.7 },
-      { x: 1.7, z: 8.3, r: 0.7, n: 8, y: G, height: 0.15, size: 0.7 },
-      { x: 7.4, z: 7.9, r: 0.7, n: 8, y: G, height: 0.15, size: 0.7 },
-      { x: 16.0, z: 8.3, r: 0.75, n: 9, y: G, height: 0.15, size: 0.7 },
+      { x: -15.6, z: 7.75, r: 0.8, n: 20, y: G, height: 0.16, size: 0.78 },
+      { x: -15.4, z: 4.2, r: 0.75, n: 18, y: G, height: 0.16, size: 0.78 },
+      { x: -14.6, z: 3.05, r: 0.65, n: 15, y: G, height: 0.15, size: 0.72 },
+      { x: -8.6, z: 8.2, r: 0.75, n: 18, y: G, height: 0.16, size: 0.78 },
+      { x: -1.2, z: 7.95, r: 0.75, n: 18, y: G, height: 0.16, size: 0.78 },
+      { x: 1.7, z: 8.3, r: 0.75, n: 18, y: G, height: 0.16, size: 0.78 },
+      { x: 7.4, z: 7.9, r: 0.75, n: 18, y: G, height: 0.16, size: 0.78 },
+      { x: 16.0, z: 8.3, r: 0.8, n: 20, y: G, height: 0.16, size: 0.78 },
+      { x: -12.2, z: 6.6, r: 0.7, n: 16, y: G, height: 0.16, size: 0.76 },
+      { x: -3.6, z: 8.25, r: 0.7, n: 16, y: G, height: 0.16, size: 0.76 },
+      { x: 11.2, z: 7.5, r: 0.7, n: 16, y: G, height: 0.16, size: 0.76 },
     ],
     petals: [
       { x: -10.5, z: 6.2, r: 3.0, n: 18, y: G, size: 0.075 },
@@ -210,11 +232,11 @@ export default function dress(life) {
       { x: 15.4, z: 1.4, r: 0.9, n: 4, y: G, color: 0xe6dcc4 },
     ],
     hedges: [
-      { x0: -18.4, z0: 11.45, x1: -8.0, z1: 11.5, y: G, s: 0.62, every: 2.3, berries: 0xb79ae6, materials: [paleBush, paleBush2] },
-      { x0: 8.6, z0: 11.5, x1: 18.6, z1: 11.45, y: G, s: 0.62, every: 2.3, berries: 0xffd0e0, materials: [paleBush, paleBush2] },
+      { x0: -18.4, z0: 11.45, x1: -8.0, z1: 11.5, y: G, s: 0.72, every: 3.4, materials: [paleBush, paleBush2] },
+      { x0: 8.6, z0: 11.5, x1: 18.6, z1: 11.45, y: G, s: 0.72, every: 3.4, materials: [paleBush, paleBush2] },
     ],
     air: {
-      clouds: { n: 3, opacity: 0.1, size: 9, speed: 0.22, color: 0x4a3f6a },
+
       butterflies: { box: { minX: -15, maxX: 15, minZ: 3.0, maxZ: 9.6 }, n: 7, colors: [0xfff1c8, 0xd9c4ff, 0xffe0f0, 0xffb8d0], y: G + 1.0, scale: 0.95 },
       drifters: { box: { minX: -19, maxX: 19, minZ: 0.5, maxZ: 11.2 }, n: 24, colors: [0xfff6e0, 0xe6d8ff, 0xffe9c8], y: G + 0.5, h: 4.0, size: 0.05, speed: 0.55, fall: 0.08, kind: 'seed', emissive: 0xfff1d0, emissiveIntensity: 0.35 },
       birds: { n: 2, z: -13, y: 7.8, color: 0x4a4460, speed: 0.85, scale: 1.05 },

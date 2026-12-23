@@ -380,11 +380,12 @@ function addTextPlaque(ctx, text, x, y, z, w = 2.4, o = {}) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     let size = o.fontSize ?? 64;
-    c.font = `600 ${size}px Georgia, serif`;
+    const face = o.font ?? '"Chalkboard SE", "Marker Felt", Georgia, serif';
+    c.font = `700 ${size}px ${face}`;
     // Shrink long labels instead of letting them run off the plaque.
     while (size > 18 && c.measureText(text).width > 462) {
       size -= 2;
-      c.font = `600 ${size}px Georgia, serif`;
+      c.font = `700 ${size}px ${face}`;
     }
     c.fillText(text, 256, 84);
     map = new THREE.CanvasTexture(canvas);
@@ -627,7 +628,15 @@ function addBrokenCanopy(ctx, o = {}) {
   }
   // Hanging lanterns with actual pools of warm light near the kettle and greenhouse.
   for (const [x, z, color] of [[-12.4, 4.5, 0xffc66e], [-4.2, 4.8, 0xffc66e], [8.4, 6.0, 0xffd182], [15.0, 3.2, 0xffbf6d]]) {
-    ctx.cyl(0.024, 0.024, 1.15, ctx.materials.brass, x, 5.55, z, { parent: g, seg: 5 });
+    // Each lantern hangs from a slender brass arc-lamp: a post planted on the
+    // deck curves over the lane and ends in a hook and chain above the lamp,
+    // so nothing hangs in mid-air on its own.
+    const bx = x + 0.62, bz = z + 0.18;
+    ctx.cyl(0.045, 0.075, 4.7, ctx.materials.iron, bx, 0.56 + 2.35, bz, { parent: g, seg: 7 });
+    ctx.cyl(0.16, 0.22, 0.16, ctx.materials.brass, bx, 0.56 + 0.08, bz, { parent: g, seg: 9 });
+    ctx.tube([[bx, 5.24, bz], [bx - 0.1, 5.82, bz - 0.04], [x + 0.22, 5.95, z], [x, 5.86, z]], 0.038, ctx.materials.brass, { parent: g, segments: 14, radial: 6 });
+    ctx.sphere(0.06, ctx.materials.brass, x, 5.84, z, { parent: g, seg: 7 });
+    ctx.cyl(0.018, 0.018, 0.5, ctx.materials.brass, x, 5.6, z, { parent: g, seg: 5 });
     ctx.lamp(x, 4.75, z, {
       parent: g, style: 'hanging', color, light: Math.abs(x) < 13, intensity: 1.25, distance: 7.5, seed: x,
     });
@@ -667,38 +676,107 @@ function makeStationTileTexture() {
       g.fillStyle = rand() > 0.5 ? 'rgba(255,246,224,0.4)' : 'rgba(150,118,92,0.2)';
       g.fillRect(rand() * W, rand() * H, 1 + rand() * 2, 1 + rand() * 2);
     }
-    // Terracotta tiles: 7 rows of warm square tiles with per-tile tone shifts,
-    // painted light/dark edges and a few speckles.
+    // Terracotta tiles: 7 hand-laid rows. Joint lines wander a little, every
+    // column has its own width, and each tile has its own tone, sheen, wear,
+    // chips and sometimes a crack — an old platform, not a printed grid.
     const innerTop = topBand;
     const innerH = H - topBand - botBand;
     const rows = 7;
     const vpitch = innerH / rows;
-    const pitch = 0.86 * px;
     const joint = 0.10 * px;
-    const tileH = vpitch - joint;
+    const rowEdge = (r, x) => innerTop + r * vpitch + Math.sin(x * 0.011 + r * 1.7) * 2.2 + Math.sin(x * 0.031 + r * 0.6) * 1.1;
+    const colEdges = [0];
+    { let x = 0; let guard = 0; while (x < W && guard++ < 80) { x += 0.86 * px * (0.84 + rand() * 0.32); colEdges.push(Math.min(W + 30, x)); } }
     for (let r = 0; r < rows; r += 1) {
-      const y = innerTop + r * vpitch + joint / 2;
-      for (let col = 0; col * pitch < W; col += 1) {
-        const x = col * pitch + joint / 2;
-        const tw = Math.min(pitch - joint, W - x);
-        const hue = 11 + rand() * 8;
-        const sat = 46 + rand() * 14;
-        const lit = 47 + rand() * 12;
+      for (let ci = 0; ci < colEdges.length - 1; ci += 1) {
+        const x0 = colEdges[ci], x1 = colEdges[ci + 1];
+        if (x0 >= W) break;
+        const mid = (x0 + x1) / 2;
+        const yTop = rowEdge(r, mid) + joint / 2;
+        const yBot = rowEdge(r + 1, mid) - joint / 2;
+        const xl = x0 + joint / 2, xr = x1 - joint / 2, tw = Math.min(xr, W) - xl, th = yBot - yTop;
+        if (tw < 6 || th < 6) continue;
+        const roll = rand();
+        let hue = 12 + rand() * 9, sat = 44 + rand() * 16, lit = 45 + rand() * 13;
+        if (roll < 0.06) { hue = 28 + rand() * 8; sat = 38 + rand() * 10; lit = 50 + rand() * 8; }        // ochre replacement tile
+        else if (roll < 0.12) { hue = 4 + rand() * 5; sat = 42 + rand() * 10; lit = 39 + rand() * 8; }     // old rose tile
+        else if (roll < 0.22) { lit -= 7 + rand() * 7; sat += 4; }                                         // damp, darker tile
+        g.save();
+        g.translate(mid, (yTop + yBot) / 2);
+        g.rotate((rand() - 0.5) * 0.024);
+        g.translate(-mid, -(yTop + yBot) / 2);
         g.fillStyle = `hsl(${hue.toFixed(1)} ${sat.toFixed(1)}% ${lit.toFixed(1)}%)`;
-        roundRectPath(g, x, y, tw, tileH, 5);
+        roundRectPath(g, xl, yTop, tw, th, 5 + rand() * 3);
         g.fill();
+        const sh = g.createLinearGradient(xl, yTop, xl + tw, yTop + th);
+        sh.addColorStop(0, 'rgba(255,232,204,0.16)');
+        sh.addColorStop(0.55, 'rgba(255,232,204,0)');
+        sh.addColorStop(1, 'rgba(60,24,20,0.16)');
+        g.fillStyle = sh; g.fill();
         g.lineWidth = 1.6;
-        g.strokeStyle = 'rgba(255,226,196,0.32)';
-        g.beginPath(); g.moveTo(x + 5, y + 1.2); g.lineTo(x + tw - 5, y + 1.2); g.stroke();
+        g.strokeStyle = 'rgba(255,226,196,0.3)';
+        g.beginPath(); g.moveTo(xl + 5, yTop + 1.2); g.lineTo(xl + tw - 5, yTop + 1.2); g.stroke();
         g.strokeStyle = 'rgba(84,40,34,0.26)';
-        g.beginPath(); g.moveTo(x + 5, y + tileH - 1.2); g.lineTo(x + tw - 5, y + tileH - 1.2); g.stroke();
-        for (let k = 0; k < 5; k += 1) {
+        g.beginPath(); g.moveTo(xl + 5, yTop + th - 1.2); g.lineTo(xl + tw - 5, yTop + th - 1.2); g.stroke();
+        for (let k = 0; k < 6; k += 1) {
           g.fillStyle = rand() > 0.5 ? 'rgba(255,226,194,0.12)' : 'rgba(92,42,36,0.13)';
           g.beginPath();
-          g.arc(x + 4 + rand() * (tw - 8), y + 4 + rand() * (tileH - 8), 0.8 + rand() * 1.5, 0, TAU);
+          g.arc(xl + 4 + rand() * (tw - 8), yTop + 4 + rand() * (th - 8), 0.8 + rand() * 1.8, 0, TAU);
           g.fill();
         }
+        if (rand() < 0.35) {
+          const wx = xl + tw * (0.25 + rand() * 0.5), wy = yTop + th * (0.25 + rand() * 0.5);
+          const wr = (0.12 + rand() * 0.18) * Math.min(tw, th);
+          const wg = g.createRadialGradient(wx, wy, 1, wx, wy, wr);
+          wg.addColorStop(0, 'rgba(244,214,180,0.24)'); wg.addColorStop(1, 'rgba(244,214,180,0)');
+          g.fillStyle = wg; g.beginPath(); g.arc(wx, wy, wr, 0, TAU); g.fill();
+        }
+        if (rand() < 0.22) {
+          const corner = Math.floor(rand() * 4);
+          const cx2 = corner % 2 ? xl + tw : xl, cy2 = corner < 2 ? yTop : yTop + th;
+          g.fillStyle = 'rgba(222,204,172,0.85)';
+          g.beginPath();
+          g.moveTo(cx2, cy2);
+          g.lineTo(cx2 + (corner % 2 ? -1 : 1) * (5 + rand() * 7), cy2);
+          g.lineTo(cx2, cy2 + (corner < 2 ? 1 : -1) * (4 + rand() * 6));
+          g.closePath(); g.fill();
+        }
+        if (rand() < 0.10) {
+          g.strokeStyle = 'rgba(70,32,28,0.5)'; g.lineWidth = 1.1;
+          let px0 = xl + rand() * tw, py0 = yTop;
+          g.beginPath(); g.moveTo(px0, py0);
+          for (let sIdx = 1; sIdx <= 4; sIdx += 1) { px0 += (rand() - 0.5) * tw * 0.28; py0 = yTop + (th * sIdx) / 4; g.lineTo(px0, py0); }
+          g.stroke();
+        }
+        g.restore();
       }
+    }
+    // Missing tiles: a few gaps where the old mortar shows through, with a
+    // little weed or rubble inside.
+    for (const [mx, mrow] of [[0.24, 2], [0.48, 5], [0.71, 1], [0.87, 4], [0.08, 6], [0.60, 3]]) {
+      const cx = mx * W + (rand() - 0.5) * 60;
+      const r0 = rowEdge(mrow, cx) + joint / 2, r1 = rowEdge(mrow + 1, cx) - joint / 2;
+      const cw = 0.86 * px * 0.92;
+      g.fillStyle = '#c9b58f';
+      roundRectPath(g, cx - cw / 2, r0, cw, r1 - r0, 6); g.fill();
+      g.fillStyle = 'rgba(84,58,40,0.35)';
+      g.beginPath(); g.ellipse(cx, (r0 + r1) / 2, cw * 0.32, (r1 - r0) * 0.26, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(92,128,72,0.75)';
+      for (let k = 0; k < 4; k += 1) { g.beginPath(); g.ellipse(cx - cw * 0.2 + rand() * cw * 0.4, (r0 + r1) / 2 - 4 + rand() * 8, 3 + rand() * 3, 1.6 + rand() * 1.5, rand() * 3, 0, TAU); g.fill(); }
+    }
+    // Moss threads creeping out of the joints.
+    for (let i = 0; i < 220; i += 1) {
+      const gx = rand() * W, gy = innerTop + rand() * innerH;
+      g.fillStyle = rand() < 0.5 ? 'rgba(96,128,74,0.5)' : 'rgba(132,150,86,0.45)';
+      g.beginPath(); g.ellipse(gx, gy, 1.2 + rand() * 2.6, 0.8 + rand() * 1.4, rand() * 3, 0, TAU); g.fill();
+    }
+    // Fallen leaves and petals on the paving.
+    for (let i = 0; i < 46; i += 1) {
+      const lx = rand() * W, ly = innerTop + rand() * (innerH - 30);
+      g.save(); g.translate(lx, ly); g.rotate(rand() * TAU);
+      g.fillStyle = ['rgba(214,120,84,0.55)', 'rgba(240,190,120,0.5)', 'rgba(150,160,80,0.5)', 'rgba(236,160,150,0.5)'][Math.floor(rand() * 4)];
+      g.beginPath(); g.ellipse(0, 0, 4 + rand() * 4, 1.8 + rand() * 1.6, 0, 0, TAU); g.fill();
+      g.restore();
     }
     // Shallow rain puddles catching the cool sky.
     for (const [cx, cy, rx, ry] of [[0.14, 0.56, 0.05, 0.2], [0.37, 0.34, 0.032, 0.16], [0.61, 0.62, 0.055, 0.2], [0.82, 0.4, 0.038, 0.15], [0.29, 0.72, 0.042, 0.15], [0.92, 0.66, 0.036, 0.16]]) {
@@ -715,30 +793,42 @@ function makeStationTileTexture() {
     }
     // Slim cream edge along the track side (top of the canvas).
     g.fillStyle = '#f0e4c8';
-    g.fillRect(0, 0, W, topBand - 2);
-    g.fillStyle = 'rgba(122,94,76,0.32)';
-    g.fillRect(0, topBand - 2, W, 2);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0);
+    for (let x = W; x >= 0; x -= 16) g.lineTo(x, topBand - 2 + Math.sin(x * 0.02) * 2.4 + Math.sin(x * 0.053 + 1.1) * 1.4);
+    g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(122,94,76,0.32)'; g.lineWidth = 2;
+    g.beginPath(); for (let x = 0; x <= W; x += 16) { const y = topBand - 1 + Math.sin(x * 0.02) * 2.4 + Math.sin(x * 0.053 + 1.1) * 1.4; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
     // Patterned border on the near (south) side: a cream band with little
     // twin-lobed sprout prints, teal dots and fine rules.
     const by = H - botBand;
+    const bandWave = (x) => by + Math.sin(x * 0.017 + 0.6) * 2.6 + Math.sin(x * 0.047) * 1.5;
     g.fillStyle = '#f1e5c9';
-    g.fillRect(0, by, W, botBand);
-    g.fillStyle = 'rgba(255,252,240,0.9)';
-    g.fillRect(0, by, W, 2.4);
+    g.beginPath(); g.moveTo(0, H); g.lineTo(W, H);
+    for (let x = W; x >= 0; x -= 16) g.lineTo(x, bandWave(x));
+    g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,252,240,0.9)'; g.lineWidth = 2.4;
+    g.beginPath(); for (let x = 0; x <= W; x += 16) { const y = bandWave(x) + 1.2; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
+    g.strokeStyle = 'rgba(122,94,76,0.36)'; g.lineWidth = 1.4;
+    g.beginPath(); for (let x = 0; x <= W; x += 16) { const y = bandWave(x) + 6; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke();
     g.fillStyle = 'rgba(122,94,76,0.36)';
-    g.fillRect(0, by + 5.4, W, 1.4);
     g.fillRect(0, H - 2.4, W, 2.4);
     const step = 0.74 * px;
     for (let x = 0; x < W; x += step) {
-      const cx = x + step / 2;
-      const cy = by + 6 + (botBand - 8) * 0.5;
-      g.fillStyle = '#cd5a40';
-      g.beginPath(); g.ellipse(cx - 5, cy, 4.8, 5.8, -0.5, 0, TAU); g.fill();
-      g.beginPath(); g.ellipse(cx + 5, cy, 4.8, 5.8, 0.5, 0, TAU); g.fill();
+      const jit = (rand() - 0.5) * 3.2;
+      const cx = x + step / 2 + jit;
+      const cy = bandWave(cx) + 6 + (botBand - 8) * 0.5 + (rand() - 0.5) * 3;
+      const k = 0.82 + rand() * 0.36, tilt = (rand() - 0.5) * 0.24;
+      g.save(); g.translate(cx, cy); g.rotate(tilt);
+      g.fillStyle = rand() < 0.12 ? '#b84a36' : '#cd5a40';
+      g.beginPath(); g.ellipse(-5 * k, 0, 4.8 * k, 5.8 * k, -0.5, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(5 * k, 0, 4.8 * k, 5.8 * k, 0.5, 0, TAU); g.fill();
       g.fillStyle = '#f6e2bf';
-      g.beginPath(); g.arc(cx, cy + 0.5, 1.9, 0, TAU); g.fill();
-      g.fillStyle = '#3f8f8c';
-      g.beginPath(); g.arc(cx + step / 2, cy, 2, 0, TAU); g.fill();
+      g.beginPath(); g.arc(0, 0.5, 1.9 * k, 0, TAU); g.fill();
+      g.restore();
+      if (rand() < 0.85) {
+        g.fillStyle = rand() < 0.2 ? '#2f7a78' : '#3f8f8c';
+        g.beginPath(); g.arc(cx + step / 2 + (rand() - 0.5) * 4, cy + (rand() - 0.5) * 4, 1.5 + rand() * 1.1, 0, TAU); g.fill();
+      }
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -969,14 +1059,16 @@ function stationBlock(ctx) {
     ctx.cyl(0.14, 0.18, 0.6, m.brass, x, 0.86, -2.92, { parent: plaza, seg: 8 });
     ctx.sphere(0.18, m.brass, x, 1.2, -2.92, { parent: plaza, seg: 9 });
   }
-  // Gutter: a visible bright current running along the back of the walking
-  // lane. It is set at z 1.5 so the wake-up spot (0.2, 2.25) and the safe
-  // spawn (0.25, 2.45) stand on open paving beside it, not in the channel.
-  const gutter = ctx.group('Bright gutter', 2.4, 0.58, 1.5);
-  ctx.box(7.6, 0.10, 0.42, m.stoneDark, 0, 0, 0, { parent: gutter });
-  ctx.box(7.4, 0.055, 0.25, m.water, 0, 0.08, 0, { parent: gutter, cast: false });
-  ctx.box(7.6, 0.13, 0.10, m.terracotta, 0, 0.04, -0.25, { parent: gutter });
-  ctx.box(7.6, 0.13, 0.10, m.terracotta, 0, 0.04, 0.25, { parent: gutter });
+  // Gutter: a visible bright current running east from the cup and plant to
+  // the starter beds. It now starts at x 0.9 (was -1.4) and sits at z 1.5
+  // (was 2.2), so the wake-up spot (0.2, 2.25) and the safe spawn
+  // (0.25, 2.45) — or the suggested alt spawn (0.25, 1.95) — stand on open
+  // paving beside it rather than inside the channel.
+  const gutter = ctx.group('Bright gutter', 3.9, 0.58, 1.5);
+  ctx.box(6.0, 0.10, 0.42, m.stoneDark, 0, 0, 0, { parent: gutter });
+  ctx.box(5.8, 0.055, 0.25, m.water, 0, 0.08, 0, { parent: gutter, cast: false });
+  ctx.box(6.0, 0.13, 0.10, m.terracotta, 0, 0.04, -0.25, { parent: gutter });
+  ctx.box(6.0, 0.13, 0.10, m.terracotta, 0, 0.04, 0.25, { parent: gutter });
   // Clog of painted leaves to be cleared by the player.
   for (let i = 0; i < 7; i++) {
     const leaf = ctx.leaf(0.2 + (ctx.rand() - 0.5) * 0.9, 0.13, (ctx.rand() - 0.5) * 0.13, i % 2 ? m.leafGold : m.moss, 0.45 + ctx.rand() * 0.25,
@@ -1135,7 +1227,20 @@ function stationBlock(ctx) {
   ctx.tube([[0.35, 1.6, 0], [0.5, 2.2, 0.1], [1.15, 2.3, 0.2], [1.5, 1.2, 0.25]], 0.11, m.copper, { parent: tank, segments: 18 });
   // Clear of the canopy pillars (-7.5 and 3.5), the clock post (-8.5) and
   // the hanging lanterns (-12.4 and -4.2).
-  addTextPlaque(ctx, 'THE LAST PLATFORM', -1.6, 3.65, 2.78, 3.5, { parent: ctx.group('Station name', 0, 0, 0), bg: '#263047', edge: '#e2ac52', fg: '#ffe4a7', fontSize: 58 });
+  // The name board stands on two planted timber posts with a framed backing:
+  // the plaque never floats in mid-air.
+  const nameSign = ctx.group('Station name', 0, 0, 0);
+  for (const sx of [-1.42, 1.42]) {
+    ctx.box(0.16, 3.86, 0.16, m.woodDark, -1.6 + sx, 0.56 + 1.93, 2.72, { parent: nameSign });
+    ctx.cyl(0.14, 0.18, 0.14, m.brass, -1.6 + sx, 0.56 + 0.07, 2.72, { parent: nameSign, seg: 8 });
+    ctx.sphere(0.125, m.brass, -1.6 + sx, 0.56 + 3.94, 2.72, { parent: nameSign, seg: 8 });
+    ctx.beam([-1.6 + sx, 3.06, 2.72], [-1.6 + sx, 3.28, 2.80], 0.045, 0.045, m.iron, { parent: nameSign, seg: 5 });
+  }
+  // The camera looks toward -z, so the plaque sits on the +z face of the frame.
+  ctx.box(3.86, 1.42, 0.12, m.woodDark, -1.6, 3.68, 2.80, { parent: nameSign });
+  ctx.box(3.66, 1.24, 0.05, m.wood, -1.6, 3.68, 2.875, { parent: nameSign, cast: false });
+  for (const sx of [-1.87, 1.87]) for (const sy of [3.04, 4.32]) ctx.box(0.1, 0.1, 0.17, m.brass, -1.6 + sx, sy, 2.85, { parent: nameSign, cast: false });
+  addTextPlaque(ctx, 'THE LAST PLATFORM', -1.6, 3.68, 2.905, 3.4, { parent: nameSign, bg: '#263047', edge: '#e2ac52', fg: '#ffe4a7', fontSize: 58 });
   // Route board on the west half of the platform, clear of the Lantern Ice
   // Road lane (x = -15 +- 1.76 when that route opens).
   const board = ctx.group('Route board', -11.6, 0.56, 3.25);
@@ -1295,7 +1400,7 @@ function stationBlock(ctx) {
     ['bench', -5.0, 0.78, 2.55, 'Broken waiting-room bench', 1.8],
     ['cup', 0.25, 0.72, 3.42, 'Cracked signal cup', 1.55],
     ['plant', 1.84, 0.72, 3.42, 'Six-handed plant', 1.55],
-    ['gutter', 2.4, 0.74, 1.5, 'Bright gutter', 2.1],
+    ['gutter', 3.9, 0.74, 1.5, 'Bright gutter', 2.1],
     ['drawer', -7.2, 0.78, 4.95, 'Pressure hatch drawer', 1.65],
     ['beds', 7.85, 0.78, 4.05, 'Four starter beds', 2.4],
     ['kettle', -9.85, 1.28, 9.78, 'Kettle stove', 1.75],

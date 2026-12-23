@@ -208,8 +208,27 @@ export function makeLife(ctx, spec, id) {
     const col = new THREE.Color();
     let n = 0;
     const tuftR = opts.tuftRadius ?? 0.42;
+    // Grass does not grow in rectangles: every tuft is sampled from a rect
+    // that is grown by the feather width and kept with a probability that
+    // fades from thin at the rim to full inside, with a slow patchiness so
+    // meadows breathe instead of ending on a straight line.
+    const feather = opts.feather ?? 0.7;
+    const grown = { minX: rect.minX - feather, maxX: rect.maxX + feather, minZ: rect.minZ - feather, maxZ: rect.maxZ + feather };
+    const phaseA = rand() * TAU, phaseB = rand() * TAU;
+    const edgeKeep = (x, z) => {
+      const dx = Math.min(x - rect.minX, rect.maxX - x);
+      const dz = Math.min(z - rect.minZ, rect.maxZ - z);
+      const d = Math.min(dx, dz);
+      const fade = Math.max(0, Math.min(1, 0.5 + d / feather));
+      const drift = 0.72 + 0.28 * Math.sin(x * 0.45 + phaseA) * Math.cos(z * 0.38 + phaseB);
+      return rand() < fade * drift;
+    };
     for (let i = 0; i < tufts; i += 1) {
-      const c = life.pick(rect, opts.exclude);
+      let c = null;
+      for (let tries = 0; tries < 14 && !c; tries += 1) {
+        const p = life.pick(grown, opts.exclude);
+        if (p && edgeKeep(p.x, p.z)) c = p;
+      }
       if (!c) continue;
       const th = (opts.height ?? 0.34) * (0.7 + rand() * 0.7) * (opts.tall ? 1.6 : 1);
       for (let j = 0; j < per; j += 1) {

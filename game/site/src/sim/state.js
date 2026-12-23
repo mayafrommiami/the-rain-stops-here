@@ -2,6 +2,7 @@ import {
   GAME_VERSION, GENERATION_VERSION, MODES, CROPS, STORY_THREADS, RESIDENTS,
 } from '../content/world.js';
 import { seasonOf } from './clock.js';
+import { EVENING_GUEST_IDS, EVENING_MORNING_IDS } from '../content/endgame.js';
 
 export const SCHEMA_VERSION = 1;
 export const START_MINUTE = 16 * 60 + 52;
@@ -112,8 +113,10 @@ export function createInitialState(options = {}) {
     },
     player: {
       region: 'station',
-      x: 0.2,
-      z: 2.25,
+      // New journeys begin at the west edge of the Last Platform tile, where the
+      // looping platform reads as a road rather than a room.
+      x: -16.75,
+      z: 2.95,
       yaw: 0,
       tool: 'can',
       carrying: null,
@@ -126,7 +129,7 @@ export function createInitialState(options = {}) {
       sheltered: true,
       staminaLocked: false,
       lastMovedMinute: 0,
-      safeBoundary: { region: 'station', x: 0.2, z: 2.25 },
+      safeBoundary: { region: 'station', x: -16.75, z: 2.95 },
     },
     inventory: {
       washers: 12,
@@ -371,6 +374,19 @@ export function createInitialState(options = {}) {
       irrigationSet: false,
       manualShutters: false,
     },
+    // The Last Evening (see content/endgame.js): the four new guests, the
+    // tea-caddy errand, the corner lanterns and words, and the morning after.
+    evening: {
+      guests: Object.fromEntries(EVENING_GUEST_IDS.map((id) => [id, false])),
+      teaAsked: false,
+      teaCaddy: false,
+      lanterns: [false, false, false, false],
+      lanternsLit: false,
+      words: null,
+      teaShared: false,
+      morning: Object.fromEntries(EVENING_MORNING_IDS.map((id) => [id, false])),
+      morningCard: false,
+    },
     frontier: {
       visits: [],
       cells: {},
@@ -506,14 +522,14 @@ export function onboardingHint(state, touch = false) {
   const step = state?.onboarding?.step ?? 4;
   if (step >= 4) return null;
   const desktop = [
-    ['Move', 'Walk with W A S D, the arrow keys, or click the ground. On touch, drag the ring.'],
-    ['The cup', 'Walk to the cracked cup beside the bench and take it.'],
+    ['Move', 'Walk with W A S D, the arrow keys, or click the ground. Hold Shift to sprint. The platform loops at both ends.'],
+    ['The cup', 'Follow the platform east. Take the cracked cup beside the bench.'],
     ['The six-handed plant', 'Carry the cup to the six-handed plant and pour it there.'],
-    ['The evening signal', 'Hold Shift to run. The 18:12 signal is coming: look around the platform.'],
+    ['The evening signal', 'The 18:12 signal is coming: look around the platform.'],
   ];
   const touchRows = [
-    ['Move', 'Drag the ring to walk, or tap the ground to walk there. Push the ring to the edge to run.'],
-    ['The cup', 'Tap the cracked cup beside the bench to take it.'],
+    ['Move', 'Drag the ring to walk, or tap the ground to walk there. Push the ring to the edge to sprint. The platform loops at both ends.'],
+    ['The cup', 'Follow the platform east and tap the cracked cup beside the bench.'],
     ['The six-handed plant', 'Walk to the six-handed plant and tap it to pour the cup there.'],
     ['The evening signal', 'The 18:12 signal is coming: look around the platform.'],
   ];

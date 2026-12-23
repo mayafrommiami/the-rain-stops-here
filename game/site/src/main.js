@@ -28,10 +28,14 @@ import { AudioEngine } from './audio/audio-engine.js';
 import { GameRenderer } from './render/game-render.js';
 import { FilmStage } from './film/film-stage.js';
 import { Shell } from './ui/shell.js';
+import { renderLastEveningPanel } from './ui/endgame-panels.js';
+import {
+  eveningChoices, eveningPrimary, eveningInteract, eveningCeremony, eveningEndingCard, eveningStatus,
+} from './sim/evening.js';
 import { icon } from './ui/icons.js';
 import {
   renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials,
-  renderSettings, renderTitleSettings, renderSummitPanel, renderCreditPanel, renderBenchPanel, renderGaugePanel,
+  renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel,
   renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel,
   renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc,
 } from './ui/panels.js';
@@ -178,8 +182,8 @@ class RainApp {
     state.story.I.cursor = 1;
     state.tools.owned = [...new Set([...state.tools.owned, 'pick'])];
     state.tools.discovered = [...new Set([...state.tools.discovered, 'pick'])];
-    state.player.x = 5.78;
-    state.player.z = 3.22;
+    state.player.x = 6.91;
+    state.player.z = 2.0;
     state.player.water = 2;
     state.inventory.tank.charge = 2;
     this.state = state;
@@ -950,15 +954,24 @@ class RainApp {
     if (this.ui.isDialogueOpen() || this.state.engine.finalCommitted) return;
     this.flushInput();
     const canPass = Boolean(this.state.engine.graduationNear);
+    const ev = eveningStatus(this.state);
+    const company = ev.guestCount
+      ? `${ev.guestCount} of ${ev.guestTotal} guests are here, ${ev.lanternCount} of 4 lanterns lit${ev.wordsLabel ? `, and the flag will carry ${ev.wordsLabel.replace(/^The flag says: /, '').replace(/\.$/, '')}` : ''}.`
+      : 'The corner lanterns are still dark. Guests around the valley answer to Inspect (C) — or the flag can go up without them.';
     const pick = await this.ui.showDialogue({
       speaker: 'The last evening • 18:12',
-      text: `The route is inspected. Water policy: ${this.state.engine.waterPolicy}. Service: ${this.state.engine.service}. The red latch is ${this.state.engine.inspectionClear ? 'clear to release only after a qualified reply' : 'still closed'}. What does the red flag do?`,
+      text: `The route is inspected. Water policy: ${this.state.engine.waterPolicy}. Service: ${this.state.engine.service}. The red latch is ${this.state.engine.inspectionClear ? 'clear to release only after a qualified reply' : 'still closed'}. ${company} What does the red flag do?`,
       choices: [
         { id: 'raise', label: 'Raise the flag', detail: 'A real reply will only count if the witness, lens and inspection all qualify.' },
         { id: 'pass', label: 'Pass the pole to a trained keeper', detail: canPass ? 'One physical flag moves into another pair of hands.' : 'Requires a trained near keeper from the School of repairs.', disabled: !canPass },
         { id: 'rest', label: 'Sit on the bench and let the evening arrive', detail: 'No signal leaves the platform. Purl retires from automatic duty.' },
+        { id: 'prepare', label: 'Prepare the evening first', detail: 'Light the corner lanterns, choose the flag’s words, pour Sallow’s tea. The flag will wait.' },
       ],
     });
+    if (pick === 'prepare') {
+      this.openSpecialPanel('summit_open');
+      return;
+    }
     if (pick) await this.runCommand({ type: 'interact', anchor: 'flag', choice: `final_${pick}` });
   }
 
@@ -1027,13 +1040,15 @@ class RainApp {
       }
     }
     if (anchorId) {
-      const primary = primaryInteraction(state, anchorRegion, anchorId);
+      // Last Evening guests and morning rounds take the prompt while they wait.
+      const evening = eveningPrimary(state, anchorRegion, anchorId);
+      const primary = evening || primaryInteraction(state, anchorRegion, anchorId);
       if (primary) {
         return {
           kind: 'anchor', anchorId, anchorRegion, action: primary.id,
           label: primary.label || `Inspect ${anchor.label}`,
-          shortLabel: shortActionLabel(primary.id),
-          glyph: actionGlyph(primary.id),
+          shortLabel: evening ? evening.shortLabel : shortActionLabel(primary.id),
+          glyph: evening ? evening.glyph : actionGlyph(primary.id),
           enabled: primary.enabled, reason: primary.reason,
           detail: primary.detail,
         };
@@ -1138,6 +1153,10 @@ class RainApp {
         this.state.player.region = ctx.anchorRegion;
         this.renderer.loadRegion(ctx.anchorRegion, this.state);
       }
+      if (typeof ctx.action === 'string' && ctx.action.startsWith('eg_')) {
+        this.runEvening(ctx.anchorRegion || this.state.player.region, ctx.anchorId, ctx.action);
+        return;
+      }
       this.runCommand({ type: 'interact', anchor: ctx.anchorId, choice: ctx.action });
       return;
     }
@@ -1174,10 +1193,16 @@ class RainApp {
         this.renderer.loadRegion(ctx.anchorRegion, this.state);
       }
       const options = availableInteractions(this.state, ctx.anchorRegion || this.state.player.region, ctx.anchorId);
+      // Guests of the last evening, the tea errand and the morning rounds.
+      const extra = eveningChoices(this.state, ctx.anchorRegion || this.state.player.region, ctx.anchorId);
+      if (extra.length) options.push(...extra);
       const choices = options.map((o) => ({ id: o.id, label: o.label, detail: o.enabled ? o.detail : o.reason, disabled: !o.enabled }));
       choices.push({ id: 'cancel', label: 'Step back', detail: '' });
       const pick = await this.ui.showDialogue({ speaker: this.renderer.anchor(ctx.anchorRegion, ctx.anchorId)?.label || 'Look closer', text: 'Choose what to do here. Nothing moves while you read.', choices });
-      if (pick && pick !== 'cancel') this.runCommand({ type: 'interact', anchor: ctx.anchorId, choice: pick });
+      if (pick && pick !== 'cancel') {
+        if (String(pick).startsWith('eg_')) this.runEvening(ctx.anchorRegion || this.state.player.region, ctx.anchorId, pick);
+        else this.runCommand({ type: 'interact', anchor: ctx.anchorId, choice: pick });
+      }
       return;
     }
     this.ui.toast('Nothing is within arm’s reach. Move closer to an object or person.', 'info', 2300);
@@ -1310,7 +1335,7 @@ class RainApp {
     else if (name === 'supper_begin' || name === 'supper_choice') view = renderSupperPanel();
     else if (name === 'tuner_open') view = renderTunerPanel();
     else if (name === 'model_open') view = renderModelPanel(this.state);
-    else if (name === 'summit_open') view = renderSummitPanel(this);
+    else if (name === 'summit_open') view = renderLastEveningPanel(this);
     else if (name === 'oru_pulse' || name === 'oru_complete') {
       this.pulsePhase = data.repeatPanel ? 2 : 1;
       view = renderOruPulsePanel(this, this.pulsePhase);
@@ -1452,7 +1477,40 @@ class RainApp {
     return out.slice(0, 3);
   }
 
+  /** Run one of the Last Evening beats from the panel or the world. */
+  async runEvening(region, anchor, choice) {
+    const result = eveningInteract(this.state, region, anchor, choice);
+    if (result.ok) {
+      this.audio.sfx?.('chime');
+      this.syncRendererState(false);
+      this.scheduleSave(220);
+    } else if (result.reason) {
+      this.audio.sfx?.('cancel');
+    }
+    await this.handleResult(result);
+    this.updateHudNow(true);
+    if (this.qaMode) this.qaReady = true;
+    return result;
+  }
+
   async summitAction(kind, value) {
+    // The evening's own beats (lanterns, words, tea, the company list).
+    if (['gaze', 'lanterns', 'tea', 'words'].includes(kind)) {
+      const result = eveningCeremony(this.state, kind, value);
+      if (!result.ok) {
+        this.ui.toast(result.reason || 'The evening cannot take that yet.', 'warn', 4200);
+        return;
+      }
+      this.audio.sfx?.('chime');
+      this.syncRendererState(false);
+      this.scheduleSave(120);
+      await this.handleResult({ ...result, panel: null });
+      if (this.panelKind === 'special' && this.specialPanel === 'summit_open') {
+        this.ui.renderPanel(renderLastEveningPanel(this));
+      }
+      this.updateHudNow(true);
+      return;
+    }
     let payload = { action: kind };
     if (kind === 'service') payload.service = value;
     if (kind === 'witness') payload.witness = value;
@@ -1474,16 +1532,20 @@ class RainApp {
     this.syncRendererState(false);
     await this.handleResult({ ...result, panel: null });
     if (this.panelKind === 'special' && this.specialPanel === 'summit_open') {
-      this.ui.renderPanel(renderSummitPanel(this));
+      this.ui.renderPanel(renderLastEveningPanel(this));
     }
   }
 
   async offerFilmAfterEnding() {
     if (this.ui.isDialogueOpen()) return;
-    const summary = endingSummary(this.state);
+    const summary = { ...endingSummary(this.state), ...eveningEndingCard(this.state) };
+    const ev = eveningStatus(this.state);
+    const morningHint = ev.morningCount >= ev.morningTotal
+      ? 'The morning rounds are all walked.'
+      : `The morning after is open: ${ev.morningCount}/${ev.morningTotal} rounds — visit the guests and walk the long road.`;
     const pick = await this.ui.showDialogue({
       speaker: 'The Last Platform • after',
-      text: `${summary.actionLine} ${summary.replyLine} ${summary.serviceLine} ${summary.policyLine}`,
+      text: `${summary.actionLine} ${summary.replyLine} ${summary.serviceLine} ${summary.policyLine} ${summary.card} ${morningHint}`,
       choices: [
         { id: 'watch', label: 'Watch the living film now', detail: `350 seconds • ${summary.filmSubtitle} • clean frame, optional captions.` },
         { id: 'credit', label: 'Choose the film credit first', detail: 'Anonymous is already selected. A local name or handle is optional.' },

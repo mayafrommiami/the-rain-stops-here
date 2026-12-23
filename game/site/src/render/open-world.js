@@ -11,7 +11,7 @@ export { STATION_LOOP };
 // between districts. Connectors are real walkable geometry with matching end
 // elevations and physical gates tied to the canonical unlock set.
 export const WORLD_LAYOUT = Object.freeze({
-  station: { x: 0, z: 0, spawn: { x: 0.2, z: 2.25 } },
+  station: { x: 0, z: 0, spawn: { x: -16.6, z: 2.8 } },
   ward: { x: -92, z: -4, spawn: { x: 0, z: 5.4 } },
   canopy: { x: 92, z: -4, spawn: { x: -3.5, z: 6.5 } },
   lungworks: { x: 92, z: 76, spawn: { x: 0, z: 5.5 } },
@@ -262,6 +262,7 @@ export class OpenWorld {
     this.localLinks = [];
     this.obstacles = [];
     this.decorBlockers = [];
+    this.solidRects = [];
     this.activeRegion = state?.player?.region || 'station';
     this.activeConnection = null;
     this.accessSignature = '';
@@ -279,27 +280,70 @@ export class OpenWorld {
     this.updateAccess(state, true);
   }
 
-  // Seamless station loop scenery: a copy of the 43 m platform deck sits just
-  // past each end (x = 24 and x = -19) so the paving continues across the wrap.
-  // Only the raised platform group is repeated — the tracks, ground, hills and
-  // props are not periodic and stay on the real tile.
+  // Seamless station loop scenery: the Last Platform tile is 43 m long and is
+  // repeated 43 m either side of the seam, so walking off either end keeps the
+  // same picture on screen (deck, tracks, canopy, kiosk, arbors, trees, hills).
+  // Each echo only keeps the slice of the station that can be seen from the
+  // opposite seam: the echo at -43 shows the east end (x >= 5) and the echo at
+  // +43 shows the west end (x <= -1). Lights, actors, particles and the moving
+  // air are left out; geometry and materials are shared with the real tile.
   buildStationLoopEcho() {
     const station = this.regions.get('station');
-    const plaza = station?.group?.getObjectByName('Raised station platform');
-    if (!plaza) return;
+    if (!station?.group) return;
     const layout = WORLD_LAYOUT.station;
     const group = new THREE.Group();
     group.name = 'Station loop echoes';
     this.stationEcho = [];
     this.stationEchoEast = null;
+    this.stationEchoWest = null;
+    const actors = new Set(Object.values(station.actors || {}));
+    const SKIP_NAME = /^(Butterfly|Birds?|Glow|Steam|Drifters|Cloud shadow|Station loop echoes)$/i;
+    const zoneFor = (shift) => (shift < 0
+      ? new THREE.Box3(new THREE.Vector3(5 - layout.x, -4, -26), new THREE.Vector3(48 - layout.x, 18, 20))
+      : new THREE.Box3(new THREE.Vector3(-48 - layout.x, -4, -26), new THREE.Vector3(-1 - layout.x, 18, 20)));
+    const copyNode = (node, zone, parentCopy) => {
+      if (!node || actors.has(node) || node.isLight) return null;
+      if (node.name && SKIP_NAME.test(node.name)) return null;
+      if (node.userData && (node.userData.kind === 'particles' || node.userData.kind === 'rain' || node.userData.isPurl)) return null;
+      const box = new THREE.Box3().setFromObject(node);
+      if (box.isEmpty() || !box.intersectsBox(zone)) return null;
+      let copy;
+      if (node.isInstancedMesh) {
+        copy = new THREE.InstancedMesh(node.geometry, node.material, node.count);
+        copy.count = node.count;
+        copy.instanceMatrix = node.instanceMatrix;
+        copy.instanceColor = node.instanceColor;
+        copy.frustumCulled = node.frustumCulled;
+      } else if (node.isMesh || node.isPoints || node.isLine || node.isSprite) {
+        copy = node.clone(false);
+      } else {
+        copy = new THREE.Group();
+      }
+      if (!copy) return null;
+      copy.name = node.name || '';
+      copy.position.copy(node.position);
+      copy.quaternion.copy(node.quaternion);
+      copy.scale.copy(node.scale);
+      if (copy.isMesh) {
+        copy.castShadow = false;      // the real tile already casts these shadows
+        copy.receiveShadow = node.receiveShadow;
+        copy.visible = node.visible;
+        copy.renderOrder = node.renderOrder;
+      }
+      for (const child of node.children) copyNode(child, zone, copy);
+      if (parentCopy) parentCopy.add(copy);
+      return copy;
+    };
     for (const shift of [-STATION_LOOP.period, STATION_LOOP.period]) {
-      const echo = plaza.clone(true);
-      echo.name = `Raised station platform echo ${shift > 0 ? '+' : '-'}${STATION_LOOP.period}`;
-      echo.position.set(layout.x + plaza.position.x + shift, plaza.position.y, layout.z + plaza.position.z);
-      echo.traverse((o) => { if (o.isLight) o.visible = false; });
+      const zone = zoneFor(shift);
+      const echo = new THREE.Group();
+      echo.name = `Station echo ${shift > 0 ? '+' : '-'}${STATION_LOOP.period}`;
+      echo.position.set(layout.x + shift, 0, layout.z);
+      for (const child of station.group.children) copyNode(child, zone, echo);
       group.add(echo);
       this.stationEcho.push(echo);
       if (shift > 0) this.stationEchoEast = echo;
+      else this.stationEchoWest = echo;
     }
     this.root.add(group);
   }
@@ -690,11 +734,15 @@ export class OpenWorld {
         if (!o.isMesh) return;
         const box = new THREE.Box3().setFromObject(o);
         const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
+        // Authored content on the region's own play surface is never carved:
+        // the connector swaths overlap the decks where roads start, and hiding
+        // deck furniture there (walls, arches, pillars, beds, the west arbor)
+        // made whole buildings disappear or look like floating roofs. Carve
+        // only the road corridor outside the decks.
+        if (playRects.some((rect) => rectContains(rect, center.x - layout.x, center.z - layout.z, 1.6))) return;
         for (const conn of related) {
           const m = polylineMetrics(conn.points, center.x, center.z);
-          const radius = Math.min(4.0, Math.max(size.x, size.z) * 0.43);
-          if (m.dist <= conn.width / 2 + radius) {
+          if (m.dist <= conn.width / 2) {
             o.visible = false;
             o.userData.openWorldCarved = true;
             break;
@@ -724,7 +772,22 @@ export class OpenWorld {
         region: 'station', anchorId: 'plot', x: station.x + lx, z: station.z + lz, radius: 0.62,
       });
     }
+    // Both raised starter beds are solid brick, not only their four square
+    // plots: without these rects the plot circles left the bed rim walkable and
+    // Purl could stand inside the brickwork.
+    this.solidRects.push(
+      { region: 'station', minX: 5.68, maxX: 10.02, minZ: 2.12, maxZ: 5.98 },
+      { region: 'station', minX: 5.68, maxX: 10.02, minZ: 5.68, maxZ: 9.52 },
+    );
     this.buildDecorBlockers();
+  }
+
+  solidRectAt(regionId, localX, localZ) {
+    for (const r of this.solidRects) {
+      if (r.region !== regionId) continue;
+      if (localX >= r.minX - 0.16 && localX <= r.maxX + 0.16 && localZ >= r.minZ - 0.16 && localZ <= r.maxZ + 0.16) return r;
+    }
+    return null;
   }
 
   buildDecorBlockers() {
@@ -833,6 +896,10 @@ export class OpenWorld {
       const canopy = this.connections.find((conn) => conn.id === 'station-canopy');
       this.stationEchoEast.visible = !(canopy && canopy.open);
     }
+    if (this.stationEchoWest) {
+      const ward = this.connections.find((conn) => conn.id === 'station-ward');
+      this.stationEchoWest.visible = !(ward && ward.open);
+    }
     for (const [id, region] of this.regions) {
       const open = unlocked.includes(id);
       region.group.visible = true;
@@ -935,6 +1002,7 @@ export class OpenWorld {
         if (!unlocked.includes(id)) return false;
         if (this.obstacleAt(id, lx, lz)) return false;
         if (this.decorObstacleAt(id, x, z)) return false;
+        if (this.solidRectAt(id, lx, lz)) return false;
         return true;
       }
     }

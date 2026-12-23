@@ -613,7 +613,7 @@ export function createPurl(opts = {}) {
   // legible against dark gutters, wet brick and night air.
   const deepBlue = new THREE.MeshStandardMaterial({ color: 0x33476f, roughness: 0.84, emissive: 0x121c33, emissiveIntensity: 0.55 });
   const deepBlueLight = new THREE.MeshStandardMaterial({ color: 0x4a6096, roughness: 0.84, emissive: 0x16223e, emissiveIntensity: 0.5 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xf6e7c6, roughness: 0.7, emissive: 0x3a2f1a, emissiveIntensity: 0.22 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf8e2b4, roughness: 0.7, emissive: 0x6a4620, emissiveIntensity: 0.3 });
   const innerFold = new THREE.MeshStandardMaterial({
     color: 0xb9a6cc, roughness: 0.56, metalness: 0.05, emissive: 0x2c183c, emissiveIntensity: 0.18,
   });
@@ -628,11 +628,21 @@ export function createPurl(opts = {}) {
   const browMat = new THREE.MeshStandardMaterial({ color: 0x8d6a52, roughness: 0.92, emissive: 0x2a1a10, emissiveIntensity: 0.2 });
   const mouthMat = new THREE.MeshStandardMaterial({ color: 0x8a4a48, roughness: 0.85, emissive: 0x351414, emissiveIntensity: 0.25 });
   const blushMat = new THREE.MeshStandardMaterial({ color: 0xf0a48c, roughness: 0.95, emissive: 0x6a2f22, emissiveIntensity: 0.3 });
+  // Leaf-bud bloom, worn leather and boot tones from the model plate: cream
+  // petals with a warmer peach and a toasted inner shade, a brown belt/strap
+  // leather, a lighter rolled boot cuff and a warm glass orb for the pack.
+  const petalCream = new THREE.MeshStandardMaterial({ color: 0xfbe5ba, vertexColors: true, roughness: 0.62, emissive: 0x623e16, emissiveIntensity: 0.3 });
+  const petalPeach = new THREE.MeshStandardMaterial({ color: 0xf5d2a0, vertexColors: true, roughness: 0.66, emissive: 0x54330f, emissiveIntensity: 0.28 });
+  const petalShade = new THREE.MeshStandardMaterial({ color: 0xd9a777, vertexColors: true, roughness: 0.72, emissive: 0x2e1808, emissiveIntensity: 0.2 });
+  const beltMat = new THREE.MeshStandardMaterial({ color: 0x7d4d28, roughness: 0.82, emissive: 0x24120a, emissiveIntensity: 0.22 });
+  const bootCuff = new THREE.MeshStandardMaterial({ color: 0xc98146, roughness: 0.74, emissive: 0x301808, emissiveIntensity: 0.25 });
+  const bootSole = new THREE.MeshStandardMaterial({ color: 0x6a3a1e, roughness: 0.9, emissive: 0x1c0c04, emissiveIntensity: 0.2 });
+  const orbMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, roughness: 0.2, emissive: 0xffa94a, emissiveIntensity: 1.5 });
   const flagMat = mat.flag.clone();
   flagMat.color.set(0xffffff);
   flagMat.emissive = new THREE.Color(0x451109);
   flagMat.emissiveIntensity = 0.5;
-  const localMats = [deepBlue, deepBlueLight, skin, innerFold, eyeMat, catchMat, footMat, creamTip, browMat, mouthMat, blushMat, flagMat];
+  const localMats = [deepBlue, deepBlueLight, skin, innerFold, eyeMat, catchMat, footMat, creamTip, browMat, mouthMat, blushMat, flagMat, petalCream, petalPeach, petalShade, beltMat, bootCuff, bootSole, orbMat];
 
   const bodyRoot = addGroup(root);
   const bob = addGroup(bodyRoot);
@@ -648,15 +658,33 @@ export function createPurl(opts = {}) {
   ];
   const bodyGeo = cache.cache('body', () => new THREE.LatheGeometry(bodyProfile, 16));
   addMesh(bob, bodyGeo, deepBlue);
-  // Soft front seam and two brass buttons.
-  const seam = addMesh(bob, cache.cache('seam', () => new THREE.BoxGeometry(0.018, 0.28, 0.012)), deepBlueLight, 0, 0.29, 0.213, false);
-  seam.rotation.x = -0.13;
-  for (const y of [0.23, 0.35]) {
-    addMesh(bob, cache.cache('button', () => new THREE.SphereGeometry(0.021, 8, 6)), mat.brass, 0.0, y, 0.226, false);
+  // Front seam, three brass buttons and the worn leather belt with its buckle.
+  const seam = addMesh(bob, cache.cache('seam', () => new THREE.BoxGeometry(0.018, 0.2, 0.012)), deepBlueLight, 0, 0.36, 0.2, false);
+  seam.rotation.x = -0.14;
+  for (const [by, bz, br] of [[0.3, 0.22, 0.022], [0.385, 0.204, 0.021], [0.448, 0.162, 0.016]]) {
+    addMesh(bob, cache.cache(`button:${br}`, () => new THREE.SphereGeometry(br, 8, 6)), mat.brass, 0.0, by, bz, false);
   }
-  // Neck scarf / porcelain collar.
-  const collar = addMesh(bob, cache.cache('collar', () => new THREE.TorusGeometry(0.135, 0.035, 7, 18)), mat.cloth, 0, 0.48, 0, false);
+  const belt = addMesh(bob, cache.cache('belt', () => new THREE.TorusGeometry(0.224, 0.021, 6, 20)), beltMat, 0, 0.24, 0, false);
+  belt.rotation.x = Math.PI / 2;
+  addMesh(bob, cache.cache('buckle', () => new THREE.BoxGeometry(0.078, 0.06, 0.026)), mat.brass, 0, 0.24, 0.236, false);
+  addMesh(bob, cache.cache('bucklePin', () => new THREE.BoxGeometry(0.04, 0.028, 0.014)), beltMat, 0, 0.24, 0.251, false);
+  // Fluffy coat trim: a fur collar around the neck and a hem of soft tufts.
+  const fluffGeo = cache.cache('fluff', () => new THREE.SphereGeometry(1, 7, 5));
+  const fluff = (x, y, z, r, material = deepBlueLight) => {
+    const tuft = addMesh(bob, fluffGeo, material, x, y, z, false);
+    tuft.scale.set(r, r * 0.86, r);
+    return tuft;
+  };
+  const collar = addMesh(bob, cache.cache('collar', () => new THREE.TorusGeometry(0.135, 0.04, 7, 18)), deepBlue, 0, 0.48, 0, false);
   collar.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 13; i += 1) {
+    const a = (i / 13) * TAU + 0.24;
+    fluff(Math.sin(a) * 0.148, 0.484 + Math.sin(a * 3) * 0.008, Math.cos(a) * 0.148, 0.05 + (i % 3) * 0.006);
+  }
+  for (let i = 0; i < 16; i += 1) {
+    const a = (i / 16) * TAU + 0.1;
+    fluff(Math.sin(a) * 0.176, 0.118 + Math.sin(a * 2) * 0.008, Math.cos(a) * 0.176, 0.04 + (i % 2) * 0.008);
+  }
 
   // Head: pear turned from a folded shell, widest just above the collar.
   const headPivot = addGroup(bob, 0, 0.46, 0.015);
@@ -664,29 +692,102 @@ export function createPurl(opts = {}) {
   const headProfile = [
     new THREE.Vector2(0.06, -0.04),
     new THREE.Vector2(0.24, 0.01),
-    new THREE.Vector2(0.28, 0.10),
-    new THREE.Vector2(0.255, 0.19),
-    new THREE.Vector2(0.19, 0.27),
-    new THREE.Vector2(0.08, 0.335),
-    new THREE.Vector2(0.012, 0.36),
+    new THREE.Vector2(0.28, 0.1),
+    new THREE.Vector2(0.262, 0.19),
+    new THREE.Vector2(0.215, 0.275),
+    new THREE.Vector2(0.135, 0.34),
+    new THREE.Vector2(0.04, 0.385),
   ];
   const headGeo = cache.cache('head', () => new THREE.LatheGeometry(headProfile, 16));
   addMesh(head, headGeo, skin);
-  // A folded-paper crest, asymmetric: longer chipped fold on Purl's left.
-  addMesh(head, cache.cache('crestA', () => new THREE.ConeGeometry(0.105, 0.19, 5)), innerFold, -0.10, 0.265, -0.005)
-    .rotation.set(0.22, 0.1, 0.34);
-  const crestR = addMesh(head, cache.cache('crestB', () => new THREE.ConeGeometry(0.085, 0.18, 5)), skin, 0.105, 0.268, 0.015);
-  crestR.rotation.set(-0.1, -0.15, -0.26);
-  // Folded triangular cheek planes.
-  const cheekGeo = cache.cache('cheek', () => new THREE.ConeGeometry(0.11, 0.28, 3));
-  const cheekL = addMesh(head, cheekGeo, innerFold, -0.155, 0.165, 0.11, false);
-  cheekL.rotation.set(0.4, 0.1, 0.62);
-  const cheekR = addMesh(head, cheekGeo, skin, 0.155, 0.17, 0.115, false);
-  cheekR.rotation.set(0.35, -0.1, -0.62);
+  // Soft leaf-bud head (plates 06/19): ONE warm cream bulb with six broad
+  // petals wrapping it from the base up to a soft, slightly off-centre crown.
+  // The petals share the bulb's warm cream/peach tones and carry baked shading
+  // (darker root and cupped edges) so the head reads as a single bud first and
+  // the petal layers appear second, at gameplay scale and in close-up.
+  const petalGeo = (len, w, curl, bend) => cache.cache(`petal2:${len.toFixed(2)}:${w.toFixed(2)}:${curl.toFixed(2)}:${bend.toFixed(2)}`, () => {
+    const segs = 8, cols = 6;
+    const pos = [], col = [], idx = [];
+    for (let i = 0; i <= segs; i += 1) {
+      const v = i / segs;
+      const hw = w * Math.pow(Math.sin(Math.PI * (0.2 + 0.8 * v)), 0.72);
+      for (let j = 0; j <= cols; j += 1) {
+        const u = (j / cols) * 2 - 1;
+        pos.push(u * hw, v * len, -curl * (u * u) * hw - bend * v * v * len);
+        // Baked soft shading: darker at the root and along the cupped edges
+        // (the seam between petal layers), warm cream toward the tip.
+        const edge = Math.pow(Math.abs(u), 2.4);
+        const root = Math.pow(1 - v, 2.2);
+        const k = Math.max(0.5, Math.min(1, 1 - 0.42 * edge - 0.4 * root + 0.06 * v));
+        col.push(k, k * 0.97, k * 0.9);
+      }
+    }
+    for (let i = 0; i < segs; i += 1) for (let j = 0; j < cols; j += 1) {
+      const a = i * (cols + 1) + j, b = a + 1, c = a + cols + 1, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  });
+  const petals = [];
+  const addPetal = (deg, r, y, len, w, tilt, curl, bend, material, name = 'petal') => {
+    const a = (deg * Math.PI) / 180;
+    const pivot = addGroup(head, Math.sin(a) * r, y, Math.cos(a) * r);
+    pivot.rotation.y = a; // local +z points outward from the head axis
+    const mesh = addMesh(pivot, petalGeo(len, w, curl, bend), material, 0, 0, 0);
+    mesh.rotation.x = tilt;
+    mesh.name = name;
+    petals.push(mesh);
+    return mesh;
+  };
+  // Two broad side petals wrap the bulb and end in soft side points.
+  for (const [deg, mat] of [[-48, petalPeach], [48, petalCream]]) {
+    addPetal(deg, 0.25, 0.0, 0.5, 0.28, 0.3, 1.0, 0.24, mat, 'petalSide');
+  }
+  // Two back petals rise a touch higher behind them.
+  for (const [deg, mat] of [[-132, petalCream], [132, petalPeach]]) {
+    addPetal(deg, 0.24, 0.0, 0.52, 0.29, 0.2, 1.0, 0.2, mat, 'petalBack');
+  }
+  // The front-centre petal is the main soft tip, a touch off-centre; the
+  // back-centre petal is its twin just behind it.
+  addPetal(5, 0.17, 0.1, 0.38, 0.24, 0.24, 0.7, 0.3, petalCream, 'petalCrown');
+  addPetal(175, 0.15, 0.08, 0.42, 0.25, 0.2, 0.7, 0.25, petalPeach, 'petalCrownBack');
+  // A small toasted inner fold tucked between the crown petals.
+  addPetal(-16, 0.07, 0.25, 0.16, 0.08, 0.1, 0.3, 0.18, petalShade, 'petalTip');
+  // Soft leaf veins / seams down the bulb: warm tan lines between the layers.
+  const bulbR = (y) => {
+    for (let i = 1; i < headProfile.length; i += 1) {
+      if (y <= headProfile[i].y) {
+        const a = headProfile[i - 1], b = headProfile[i];
+        const t = Math.max(0, Math.min(1, (y - a.y) / Math.max(1e-5, b.y - a.y)));
+        return a.x + (b.x - a.x) * t;
+      }
+    }
+    return 0.04;
+  };
+  const veinMat = new THREE.MeshStandardMaterial({ color: 0xb07c4a, roughness: 0.85, emissive: 0x301c0a, emissiveIntensity: 0.24 });
+  localMats.push(veinMat);
+  for (const [azDeg, y0, y1] of [[-72, 0.37, 0.05], [72, 0.37, 0.05], [-32, 0.25, 0.03], [32, 0.25, 0.03]]) {
+    const az = (azDeg * Math.PI) / 180;
+    const pts = [];
+    for (let i = 0; i <= 8; i += 1) {
+      const y = y0 + (y1 - y0) * (i / 8);
+      const r = bulbR(y) * 1.012 + 0.006;
+      pts.push([Math.sin(az) * r, y, Math.cos(az) * r]);
+    }
+    const vein = tubeFromPoints(pts, 0.01, veinMat, head, 18, 5);
+    vein.name = 'budVein';
+    vein.castShadow = false;
+  }
 
   // A soft, docile face: big round dark eyes with generous catchlights, low
   // relaxed arched brows, a tiny rose smile and a blush on each cheek. The old
   // inward-slanted dark brow bars read as angry and are gone.
+  const eyeParts = [];
   for (const x of [-0.088, 0.088]) {
     const eye = addMesh(head, cache.cache('eye', () => new THREE.SphereGeometry(0.043, 12, 9)), eyeMat, x, 0.158, 0.243, false);
     eye.scale.set(0.92, 1.06, 0.5);
@@ -695,6 +796,7 @@ export function createPurl(opts = {}) {
     glint.name = x < 0 ? 'eyeGlintL' : 'eyeGlintR';
     const glintSmall = addMesh(head, cache.cache('glintSmall', () => new THREE.SphereGeometry(0.006, 6, 5)), catchMat, x + 0.013, 0.142, 0.262, false);
     glintSmall.name = x < 0 ? 'eyeGlintSmL' : 'eyeGlintSmR';
+    eyeParts.push({ eye, glint, glintSmall, eyeY: 1.06, glintZ: 0.55 });
   }
   // Relaxed arched brows, level over each eye: a calm, open expression.
   const browGeo = cache.cache('browArc', () => new THREE.TorusGeometry(0.036, 0.006, 6, 10, 1.35));
@@ -716,21 +818,24 @@ export function createPurl(opts = {}) {
     blush.name = side < 0 ? 'blushL' : 'blushR';
   }
 
-  // Two five-segment feelers, curling like pale shoots.
-  const feelerBase = { L: [-0.085, 0.34, 0.005], R: [0.085, 0.34, 0.005] };
+  // Two long dark-wire antennae arching up and out of the crown like the
+  // model plate, each ending in a cream teardrop bud.
+  const antennaMat = new THREE.MeshStandardMaterial({ color: 0x5b4030, roughness: 0.7, emissive: 0x1e120a, emissiveIntensity: 0.25 });
+  localMats.push(antennaMat);
+  const feelerBase = { L: [-0.07, 0.38, -0.03], R: [0.07, 0.38, -0.03] };
   const feelers = {};
   for (const side of ['L', 'R']) {
     const dir = side === 'L' ? -1 : 1;
     const pivot = addGroup(head, ...feelerBase[side]);
     const seg1 = addGroup(pivot);
-    cylinderBetween([0, 0, 0], [dir * 0.022, 0.095, 0.012], 0.022, 0.017, creamTip, seg1, 6);
-    const seg2 = addGroup(seg1, dir * 0.022, 0.095, 0.012);
-    cylinderBetween([0, 0, 0], [dir * 0.032, 0.072, 0.012], 0.017, 0.011, creamTip, seg2, 6);
-    const seg3 = addGroup(seg2, dir * 0.032, 0.072, 0.012);
-    cylinderBetween([0, 0, 0], [dir * 0.025, 0.048, 0.010], 0.011, 0.005, creamTip, seg3, 5);
-    const leaf = addMesh(seg3, cache.cache('feelerTip', () => new THREE.SphereGeometry(0.027, 9, 6)), creamTip, dir * 0.025, 0.054, 0.014);
-    leaf.scale.set(0.62, 1.35, 0.42);
-    leaf.rotation.z = dir * -0.18;
+    cylinderBetween([0, 0, 0], [dir * 0.035, 0.15, 0.0], 0.022, 0.016, antennaMat, seg1, 6);
+    const seg2 = addGroup(seg1, dir * 0.035, 0.15, 0.0);
+    cylinderBetween([0, 0, 0], [dir * 0.06, 0.115, 0.01], 0.016, 0.011, antennaMat, seg2, 6);
+    const seg3 = addGroup(seg2, dir * 0.06, 0.115, 0.01);
+    cylinderBetween([0, 0, 0], [dir * 0.055, 0.075, 0.012], 0.011, 0.007, antennaMat, seg3, 5);
+    const leaf = addMesh(seg3, cache.cache('feelerTip', () => new THREE.SphereGeometry(0.034, 9, 6)), creamTip, dir * 0.06, 0.088, 0.014);
+    leaf.scale.set(0.72, 1.55, 0.5);
+    leaf.rotation.z = dir * -0.32;
     feelers[side] = { pivot, seg1, seg2, seg3 };
   }
 
@@ -748,6 +853,8 @@ export function createPurl(opts = {}) {
     mitten.scale.set(0.92, 1.05, 0.72);
     const thumb = addMesh(forearm, cache.cache('thumb', () => new THREE.SphereGeometry(0.032, 8, 6)), deepBlue, dir * -0.035, -0.125, 0.052);
     thumb.scale.set(0.8, 1.1, 0.75);
+    const cuff = addMesh(forearm, cache.cache('armCuff', () => new THREE.TorusGeometry(0.05, 0.022, 6, 12)), deepBlueLight, 0, -0.086, 0.006, false);
+    cuff.rotation.x = Math.PI / 2;
     arms[side] = { pivot, forearm, mitten };
   }
 
@@ -765,6 +872,15 @@ export function createPurl(opts = {}) {
     foot.scale.set(1.0, 0.42, 1.5);
     const toe = addMesh(pivot, cache.cache('toe', () => new THREE.SphereGeometry(0.035, 8, 6)), footMat, dir * 0.018, -0.098, -0.025);
     toe.scale.set(0.86, 0.7, 1.35);
+    // Chunkier boot: shaft, rolled leather cuff and a dark sole. The sole sits
+    // exactly on the old lowest point of the foot (FOOT.fy - FOOT.hy) so the
+    // planted contact maths below is unchanged.
+    const bootShaft = addMesh(pivot, cache.cache('bootShaft', () => new THREE.CylinderGeometry(0.056, 0.07, 0.085, 9)), footMat, 0, -0.058, 0.012);
+    bootShaft.castShadow = true;
+    const bootRoll = addMesh(pivot, cache.cache('bootRoll', () => new THREE.TorusGeometry(0.06, 0.026, 6, 12)), bootCuff, 0, -0.014, 0.012, false);
+    bootRoll.rotation.x = Math.PI / 2;
+    const soleMesh = addMesh(pivot, cache.cache('bootSoleGeo', () => new THREE.BoxGeometry(0.15, 0.018, 0.25)), bootSole, dir * 0.018, -0.128, 0.075, false);
+    soleMesh.name = 'sole';
     feet[side] = { pivot, foot };
   }
   // Lowest point of the sole for a given ankle roll around x; used to keep
@@ -795,6 +911,20 @@ export function createPurl(opts = {}) {
     addMesh(receiver, cache.cache('rivet', () => new THREE.SphereGeometry(0.011, 6, 5)), mat.brass, i % 2 ? 0.085 : -0.085, -0.095 + Math.floor(i / 2) * 0.17, -0.074, false);
   }
   tubeFromPoints([[0.065, 0.20, 0], [0.085, 0.31, -0.01], [0.035, 0.39, -0.025]], 0.012, mat.brass, receiver, 10, 5);
+  // A little glass lantern orb on top of the pack, cradled by a brass ring
+  // and handle, plus two worn shoulder straps across the front.
+  const packHandle = addMesh(receiver, cache.cache('packHandle', () => new THREE.TorusGeometry(0.055, 0.013, 5, 10, Math.PI)), mat.brass, 0, 0.232, -0.03, false);
+  packHandle.name = 'packHandle';
+  const orbHolder = addGroup(receiver, 0, 0.362, 0.0);
+  addMesh(orbHolder, cache.cache('orbCup', () => new THREE.CylinderGeometry(0.04, 0.06, 0.036, 8)), mat.brass, 0, -0.095, 0, false);
+  addMesh(orbHolder, cache.cache('orbRing', () => new THREE.TorusGeometry(0.07, 0.011, 5, 14)), mat.brass, 0, 0.002, 0, false).rotation.x = Math.PI / 2;
+  const orb = addMesh(orbHolder, cache.cache('orb', () => new THREE.SphereGeometry(0.066, 12, 9)), orbMat, 0, 0, 0, false);
+  orb.name = 'packOrb';
+  addMesh(orbHolder, cache.cache('orbFinial', () => new THREE.SphereGeometry(0.02, 8, 6)), mat.brass, 0, 0.074, 0, false);
+  for (const side of [-1, 1]) {
+    tubeFromPoints([[side * 0.1, 0.43, -0.17], [side * 0.125, 0.475, -0.06], [side * 0.125, 0.425, 0.085], [side * 0.105, 0.345, 0.175]], 0.016, beltMat, bob, 16, 5);
+    addMesh(bob, cache.cache('strapBuckle', () => new THREE.BoxGeometry(0.036, 0.03, 0.02)), mat.brass, side * 0.118, 0.4, 0.125, false);
+  }
 
   // Flag pole in a small socket at Purl's own right shoulder.
   const flagPivot = addGroup(bob, -0.205, 0.41, -0.015);
@@ -806,6 +936,18 @@ export function createPurl(opts = {}) {
   const flag = buildFlagMesh({ flag: flagMat });
   flag.position.set(0.02, 0.94, 0);
   flagPivot.add(flag);
+  // Cream flower stamps on the cloth, like the model plate's flag.
+  const stampGeo = cache.cache('flagStamp', () => new THREE.SphereGeometry(1, 6, 4));
+  for (const [fx, fy, fs] of [[0.21, 0.045, 0.022], [0.4, -0.035, 0.015]]) {
+    for (let i = 0; i < 5; i += 1) {
+      const a = (i / 5) * TAU + 0.3;
+      const p = addMesh(flag, stampGeo, catchMat, fx + Math.cos(a) * fs, fy + Math.sin(a) * fs * 0.8 - fx * 0.11, 0.04, false);
+      p.scale.set(fs * 0.95, fs * 0.72, 0.012);
+      p.name = 'flagBloom';
+    }
+    const c = addMesh(flag, stampGeo, catchMat, fx, fy - fx * 0.11, 0.042, false);
+    c.scale.set(fs * 0.5, fs * 0.46, 0.014);
+  }
 
   // Three iridescent stones in the brass receiver, modest glints on the silhouette.
   for (let i = 0; i < 3; i++) {
@@ -831,9 +973,12 @@ export function createPurl(opts = {}) {
     pack,
     wingL,
     wingR,
+    petals,
+    orb,
+    orbHolder,
   };
   root.userData.materials = { mat, localMats };
-  root.userData.height = 1.06;
+  root.userData.height = 1.25;
   root.userData.isPurl = true;
   root.userData.carrying = false;
   root.userData.flagVisible = true;
@@ -856,7 +1001,7 @@ export function createPurl(opts = {}) {
   const FALL = { stumble: 0.16, drop: 0.26, lie: 0.52, rise: 0.46, settle: 0.14 };
   const FALL_TOTAL = FALL.stumble + FALL.drop + FALL.lie + FALL.rise + FALL.settle;
   const FALL_PITCH = 1.2; // ~69 degrees forward: the big head rests on the ground
-  const FALL_LIFT = 0.165; // body rises this much so the head (not the torso) rests on the paving
+  const FALL_LIFT = 0.172; // body rises this much so the head (not the torso) rests on the paving
   const fall = { active: false, t: 0, side: 1, pitch: 0, weight: 0, hop: 0 };
   const rescheduleTrip = () => {
     root.userData.tripIn = 35 + Math.random() * 35; // moving seconds until the next stumble
@@ -865,6 +1010,10 @@ export function createPurl(opts = {}) {
   root.userData.fall = fall;
   root.userData.tripping = false;
   root.userData.movingFor = 0;
+  // One-shot gestures any caller may trigger: a little hop and a flag wave.
+  const gesture = { hopT: -1, waveT: -1 };
+  root.userData.hop = () => { if (gesture.hopT < 0) gesture.hopT = 0; return true; };
+  root.userData.wave = () => { gesture.waveT = 0; return true; };
   root.userData.trip = () => {
     if (fall.active) return false;
     fall.active = true;
@@ -905,6 +1054,9 @@ export function createPurl(opts = {}) {
     const dt = root.userData.lastTime === null ? 0 : Math.max(0, Math.min(0.1, time - root.userData.lastTime));
     root.userData.lastTime = time;
     const pace = Math.min(1, Math.max(0, speed / 4.55));
+    // Run factor (0 at a walk, 1 at a full sprint) drives the skippy bounce,
+    // bigger arm pump, swept feelers and flag streaming behind.
+    const run = Math.max(0, Math.min(1, (pace - 0.72) / 0.28));
 
     // Rare stumble timer: counts only time actually spent walking or running,
     // so standing still never trips Purl and the first spill comes after a
@@ -943,13 +1095,22 @@ export function createPurl(opts = {}) {
     const stride = swing * blend;
     const stride2 = Math.cos(phase) * blend;
 
-    // Body: a real bounce over each planted step, a forward lean, a side sway
-    // onto the standing leg and a counter-twist through the shoulders.
-    bob.position.y = Math.abs(swing) * 0.06 * blend + (airborne ? 0 : Math.sin(time * 1.8) * 0.006);
-    bob.position.x = swing * 0.02 * blend;
-    bob.rotation.z = swing * 0.075 * blend;
-    bob.rotation.x = (0.085 + 0.02 * Math.sin(phase * 2 + 0.4)) * blend;
+    // Idle life: when Purl is standing still and not fallen or in the air the
+    // body breathes, shifts weight, looks around and flicks its antennae.
+    const idle = Math.max(0, Math.min(1, 1 - blend * 1.6)) * (airborne ? 0 : 1) * (fw > 0.02 ? 0 : 1);
+    const breath = Math.sin(time * 1.9) * idle;
+    const lookY = Math.sin(time * 0.52) * 0.2 + Math.sin(time * 0.21 + 1.7) * 0.08;
+    const shift = Math.sin(time * 0.45) * idle;
+
+    // Body: a real bounce over each planted step (with a lighter skippy
+    // second bounce at a sprint), a forward lean, a side sway onto the
+    // standing leg and a counter-twist through the shoulders.
+    bob.position.y = Math.abs(swing) * 0.06 * blend + run * blend * 0.036 * Math.max(0, Math.sin(phase * 2 - 1.2)) + breath * 0.008 + (airborne ? 0 : Math.sin(time * 1.8) * 0.006);
+    bob.position.x = swing * 0.02 * blend + shift * 0.012;
+    bob.rotation.z = swing * 0.075 * blend + shift * 0.03;
+    bob.rotation.x = (0.085 + 0.02 * Math.sin(phase * 2 + 0.4)) * blend + run * blend * 0.075;
     bob.rotation.y = -swing * 0.10 * blend;
+    bob.scale.set(1 - breath * 0.012, 1 + breath * 0.024, 1 - breath * 0.012);
 
     // Alternating planted steps. Each foot rolls heel-to-toe (toe up at the
     // front, toe down pushing off at the back) and, while it is on the
@@ -957,23 +1118,25 @@ export function createPurl(opts = {}) {
     // lowest corner of the sole stays planted on the paving. Only the
     // swinging foot leaves the ground, and only by a modest step height.
     if (airborne) {
-      feet.L.pivot.rotation.x = -0.55;
-      feet.R.pivot.rotation.x = -0.55;
-      feet.L.pivot.position.y = FOOT.restY + 0.075;
-      feet.R.pivot.position.y = FOOT.restY + 0.075;
-      feet.L.pivot.position.z = 0;
-      feet.R.pivot.position.z = 0;
+      // Tucked legs in the air: knees drawn up, one boot a little ahead.
+      feet.L.pivot.rotation.x = -0.85;
+      feet.R.pivot.rotation.x = -0.6;
+      feet.L.pivot.position.y = FOOT.restY + 0.09;
+      feet.R.pivot.position.y = FOOT.restY + 0.07;
+      feet.L.pivot.position.z = 0.05;
+      feet.R.pivot.position.z = -0.03;
     } else {
       for (const side of ['L', 'R']) {
         const phi = phase + (side === 'R' ? Math.PI : 0);
         const s = Math.sin(phi), c = Math.cos(phi);
         const air = Math.max(0, -s); // 1 mid-swing, 0 planted
-        const roll = (0.04 - 0.30 * c) * blend;
+        // A sprint digs the toe in a little deeper and kicks the boot back.
+        const roll = (0.04 - (0.3 + 0.14 * run) * c) * blend;
         const f = feet[side];
         f.pivot.rotation.x = roll;
-        f.pivot.position.z = c * 0.105 * blend;
+        f.pivot.position.z = c * (0.105 + 0.022 * run) * blend;
         const contact = Math.max(0, -(soleLowest(roll) - soleFlat));
-        f.pivot.position.y = FOOT.restY + air * 0.085 * blend + contact * (1 - air) * blend;
+        f.pivot.position.y = FOOT.restY + air * (0.085 + 0.03 * run) * blend + contact * (1 - air) * blend;
       }
     }
 
@@ -985,31 +1148,49 @@ export function createPurl(opts = {}) {
       arms.L.pivot.rotation.z = rest.armLZ - 0.28;
       arms.R.pivot.rotation.z = rest.armRZ + 0.28;
     } else {
-      arms.L.pivot.rotation.x = -stride * 0.95 + (airborne ? -0.65 : 0);
-      arms.R.pivot.rotation.x = stride * 0.95 + (airborne ? -0.65 : 0);
-      arms.L.forearm.rotation.x = 0.2 + Math.abs(stride) * 0.32;
-      arms.R.forearm.rotation.x = 0.2 + Math.abs(stride) * 0.32;
-      arms.L.pivot.rotation.z = rest.armLZ - Math.sin(time * 1.4) * 0.03 - 0.05 * blend;
-      arms.R.pivot.rotation.z = rest.armRZ + Math.sin(time * 1.4) * 0.03 + 0.05 * blend;
+      const pump = 0.95 + run * 0.22;
+      arms.L.pivot.rotation.x = -stride * pump + (airborne ? -1.25 : 0) + idle * Math.sin(time * 1.4) * 0.03;
+      arms.R.pivot.rotation.x = stride * pump + (airborne ? -1.25 : 0) + idle * Math.sin(time * 1.4 + 0.8) * 0.03;
+      const flex = 0.2 + Math.abs(stride) * 0.32 + run * blend * 0.42 + (airborne ? 0.35 : 0);
+      arms.L.forearm.rotation.x = flex;
+      arms.R.forearm.rotation.x = flex;
+      arms.L.pivot.rotation.z = rest.armLZ - Math.sin(time * 1.4) * 0.03 - 0.05 * blend + (airborne ? -0.45 : 0);
+      arms.R.pivot.rotation.z = rest.armRZ + Math.sin(time * 1.4) * 0.03 + 0.05 * blend + (airborne ? 0.45 : 0);
     }
 
-    headPivot.rotation.x = (-0.05 + 0.045 * Math.sin(phase * 2 - 0.6)) * blend + Math.sin(time * 1.7) * 0.012;
-    headPivot.rotation.y = swing * 0.06 * blend;
-    headPivot.rotation.z = -stride2 * 0.06;
-    headPivot.position.y = rest.headBaseY + Math.sin(time * 1.8) * 0.005 + Math.abs(swing) * 0.022 * blend;
+    headPivot.rotation.x = (-0.05 + 0.045 * Math.sin(phase * 2 - 0.6)) * blend + Math.sin(time * 1.7) * 0.012 * (0.4 + idle) + idle * Math.sin(time * 0.7 + 1.1) * 0.02 + (airborne ? -0.12 : 0);
+    headPivot.rotation.y = swing * 0.06 * blend + idle * lookY;
+    headPivot.rotation.z = -stride2 * 0.06 + idle * Math.sin(time * 0.37 + 0.5) * 0.05 + (airborne ? 0 : 0);
+    headPivot.position.y = rest.headBaseY + Math.sin(time * 1.8) * 0.005 + Math.abs(swing) * 0.022 * blend + breath * 0.006;
     for (const side of ['L', 'R']) {
       const dir = side === 'L' ? -1 : 1;
       const f = feelers[side];
-      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 - blend * 0.14 + 0.10 * Math.sin(phase * 2 + dir * 0.8) * blend;
-      f.pivot.rotation.z = Math.sin(time * 1.35 + dir) * 0.13 + dir * 0.04;
-      f.seg2.rotation.x = 0.08 + Math.sin(time * 2.1 + dir * 0.6) * 0.14;
-      f.seg3.rotation.z = Math.sin(time * 2.45 + dir) * 0.18;
+      // A slow idle flick (a sharp pulse now and then) plus a wind-swept lean
+      // that grows with speed.
+      const flick = Math.pow(Math.max(0, Math.sin(time * 1.25 + dir * 1.3)), 10) * idle;
+      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 * (1 + run * 0.7) - blend * (0.14 + 0.18 * run) + 0.10 * Math.sin(phase * 2 + dir * 0.8) * blend - flick * 0.55 + (airborne ? -0.3 : 0);
+      f.pivot.rotation.z = Math.sin(time * 1.35 + dir) * 0.13 + dir * 0.04 - flick * dir * 0.3;
+      f.seg2.rotation.x = 0.08 + Math.sin(time * 2.1 + dir * 0.6) * 0.14 * (1 + run * 0.5) + flick * 0.3;
+      f.seg3.rotation.z = Math.sin(time * 2.45 + dir) * 0.18 * (1 + run * 0.6);
     }
-    wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + blend * 0.2 + 0.08 * Math.sin(phase * 2) * blend;
-    wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - blend * 0.2 - 0.08 * Math.sin(phase * 2) * blend;
-    flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - blend * 0.05 + 0.04 * stride;
-    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + blend * (0.09 + 0.07 * Math.sin(phase * 2 + 0.6));
+    wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + blend * 0.2 + run * 0.2 + 0.08 * Math.sin(phase * 2) * blend + (airborne ? 0.5 : 0);
+    wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - blend * 0.2 - run * 0.2 - 0.08 * Math.sin(phase * 2) * blend - (airborne ? 0.5 : 0);
+    flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - blend * 0.05 + 0.04 * stride - run * 0.12;
+    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + blend * (0.09 + 0.16 * run + 0.07 * Math.sin(phase * 2 + 0.6)) - idle * Math.sin(time * 0.9) * 0.02 + (airborne ? -0.18 : 0);
     flag.position.y = rest.flagBaseY + Math.sin(time * 1.4) * 0.005 + 0.012 * Math.abs(swing) * blend;
+
+    // Pack bounce lag, the lantern orb's warm flicker and a soft blink.
+    receiver.position.y = 0.34 - (0.012 + 0.012 * run) * blend * (0.5 - 0.5 * Math.cos(phase * 2 + 0.5)) + breath * 0.004;
+    receiver.rotation.x = (0.05 * Math.sin(phase * 2 + 1.2) + 0.05 * run) * blend;
+    orbMat.emissiveIntensity = 1.35 + 0.3 * Math.sin(time * 5.3) * Math.sin(time * 2.1 + 0.6) + blend * 0.45 + (gesture.waveT >= 0 ? 0.6 : 0);
+    const blinkCycle = 4.1;
+    const bp = (((time + 1.3) % blinkCycle) + blinkCycle) % blinkCycle;
+    const blink = bp < 0.18 ? Math.sin((bp / 0.18) * Math.PI) : 0;
+    for (const e of eyeParts) {
+      e.eye.scale.y = e.eyeY * (1 - 0.92 * blink);
+      e.glint.scale.y = e.glintZ * (1 - blink);
+      e.glintSmall.visible = blink < 0.35;
+    }
 
     // Clumsy trip overlay: tip the whole body forward about the feet (the
     // big head lands on the ground), brace with the arms, kick the feet up
@@ -1052,7 +1233,33 @@ export function createPurl(opts = {}) {
       bodyRoot.position.y = 0;
       bodyRoot.position.z = 0;
     }
-    if (flag.visible) animateFlag(flag, time, 1 + blend * 0.7);
+    // One-shot gestures: a small hop and a flag wave (stacked on the pose).
+    if (gesture.hopT >= 0) {
+      gesture.hopT += dt;
+      const u = gesture.hopT / 0.36;
+      if (u >= 1) gesture.hopT = -1;
+      else {
+        const h = Math.sin(Math.PI * u);
+        bodyRoot.position.y += h * 0.2;
+        arms.L.pivot.rotation.z -= h * 0.35;
+        arms.R.pivot.rotation.z += h * 0.35;
+      }
+    }
+    if (gesture.waveT >= 0) {
+      gesture.waveT += dt;
+      const u = gesture.waveT / 1.1;
+      if (u >= 1) gesture.waveT = -1;
+      else {
+        const w = Math.sin(Math.PI * Math.min(1, u * 1.2));
+        const sway = Math.sin(u * Math.PI * 6) * w;
+        flagPivot.rotation.x -= 0.3 * w;
+        flagPivot.rotation.z += 0.28 * sway;
+        arms.L.pivot.rotation.x -= 0.85 * w;
+        arms.L.pivot.rotation.z -= 0.25 * w;
+        headPivot.rotation.z += 0.1 * sway;
+      }
+    }
+    if (flag.visible) animateFlag(flag, time, 1 + blend * 0.7 + run * 0.5);
   };
 
   root.userData.setCarrying = (carrying) => {
@@ -1067,7 +1274,7 @@ export function createPurl(opts = {}) {
   };
   root.userData.setWet = (wet) => {
     root.userData.wet = !!wet;
-    skin.color.set(wet ? 0xcabda8 : 0xf2dfbb);
+    skin.color.set(wet ? 0xd2c4a6 : 0xf8e2b4);
     if (flagMat) flagMat.color.set(wet ? 0xc7c0c0 : 0xffffff);
   };
   root.userData.dispose = () => {

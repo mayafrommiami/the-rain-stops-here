@@ -16,13 +16,14 @@
   --plum: #4b355b;
   --panel-border: rgba(226, 172, 82, 0.62);
   --shadow: 0 18px 60px rgba(9, 13, 28, 0.48);
-  /* Storybook lettering that ships with the system: Trattatello for the big
-     hand-drawn titles, Chalkboard for headings and story text, Noteworthy for
-     labels and UI copy. The fallbacks keep the same flavoured, legible look on
-     Windows and Android where those faces are absent. */
-  --display: "Trattatello", "Luminari", "Papyrus", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
-  --serif: "Chalkboard SE", "Marker Felt", "Segoe Print", "Comic Sans MS", "Trebuchet MS", sans-serif;
-  --sans: "Noteworthy", "Chalkboard SE", "Ink Free", "Segoe Print", "Comic Sans MS", sans-serif;
+  /* Storybook lettering that ships with the system — no web fonts, no Comic
+     Sans: Trattatello (calligraphic) for big titles, Luminari (fantasy
+     uncial) behind it, Chalkboard SE / Marker Felt (friendly hand lettering)
+     for headings and story text, Noteworthy (pen-on-paper) for labels and UI
+     copy. The trailing names are only fallbacks for other systems. */
+  --display: "Trattatello", "Luminari", "Herculanum", "Chalkduster", "Apple Chancery", "Gabriola", "Lucida Calligraphy", fantasy, cursive;
+  --serif: "Chalkboard SE", "Marker Felt", "Bradley Hand", "Ink Free", "MV Boli", "Kristen ITC", "Trebuchet MS", sans-serif;
+  --sans: "Noteworthy", "Chalkboard SE", "Marker Felt", "Ink Free", "Avenir Next", "Gill Sans", sans-serif;
   --text-scale: 1;
 }
 
@@ -1284,3 +1285,241 @@ body.left-handed .action-cluster {
 body.left-handed .context-area {
   margin-left: -42px;
 }
+
+/* ---- Illustrated menus ---------------------------------------------------
+   Painted object icons, item tiles and lifted cards so every journal page
+   reads like a shelf of little things (Rune-Factory-style) instead of a wall
+   of labels. Brush icons carry their own fills; the frame around each one is
+   warm paper so the colours pop. */
+.ci { display: inline-block; vertical-align: middle; flex: 0 0 auto; overflow: visible; }
+.ui-icon.ci { width: 22px; height: 22px; }
+.ui-icon.ci.tiny { width: 14px; height: 14px; vertical-align: -2px; }
+.ui-icon.ci.art { width: 44px; height: 44px; }
+.ui-icon.ci.plot-ic { width: 22px; height: 22px; }
+.ui-icon.ci.btn-ic { width: 17px; height: 17px; margin-right: 4px; vertical-align: -3px; }
+.ui-icon.ci.kicker-ic { width: 15px; height: 15px; vertical-align: -2px; margin-right: 3px; }
+.ui-icon.ci.notice-ic { width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; }
+.ui-icon.ci-pen { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex: 0 0 auto; }
+.ui-icon.reg-ic { width: 17px; height: 17px; margin-right: 4px; vertical-align: -4px; }
+.ichip .ui-icon, .ichip .ui-icon.ci { width: 16px; height: 16px; vertical-align: middle; }
+.h-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 250, 235, 0.8); border: 1px solid rgba(120, 86, 52, 0.24); flex: 0 0 auto; }
+.h-ic .ci { width: 18px; height: 18px; }
+.journal-section h3 .h-ic { margin-right: 2px; }
+
+/* chips */
+.chiprow { display: flex; flex-wrap: wrap; gap: 6px; }
+.ichip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 5px; border-radius: 99px;
+  background: rgba(255, 251, 239, 0.74); border: 1px solid rgba(88, 63, 43, 0.2); font-size: 0.64rem;
+  font-weight: 700; color: #5d5347; line-height: 1.2; max-width: 100%;
+}
+.ichip > span { min-width: 0; overflow-wrap: anywhere; }
+.ichip b { font-weight: 800; color: #96452e; }
+.ichip-k { font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.08em; color: #9a6a4a; font-weight: 800; }
+.ichip.missing { opacity: 0.66; }
+.ichip.clue-chip { padding-left: 4px; }
+.ichip.next-chip { background: #fff6df; font-weight: 800; color: #3a3345; padding-left: 4px; }
+.ichip.item-chip b { margin-left: 2px; }
+.ichip.item-chip { font-size: 0.68rem; padding: 4px 9px 4px 5px; }
+.plan-meta .ichip, .plan-meta .ichip > span {
+  padding: 3px 7px 3px 4px; border-radius: 99px; background: rgba(255, 251, 239, 0.74); font-size: 0.62rem; font-weight: 700; color: #5d5347;
+}
+.plan-meta .cost-chip { border: 1px solid rgba(88, 63, 43, 0.18); }
+.plan-meta .cost-chip > span { padding: 0; background: none; }
+.plan-meta { align-items: center; }
+.empty-item { font-size: 0.72rem; color: #877a68; padding: 8px 10px; border: 1px dashed rgba(120, 86, 52, 0.34); border-radius: 4px 12px 4px 12px; }
+.muted-note { color: #857a6b; font-size: 0.68rem; }
+.locked-tag { display: inline-flex; align-items: center; gap: 4px; color: #877a68; font-size: 0.66rem; }
+
+/* frames and tiles */
+.art-frame, .tile-art, .plan-art, .drawer-art, .map-emblem, .ticket-art, .mode-art {
+  display: grid; place-items: center; flex: 0 0 auto;
+  background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #f4e4c2 62%, #e7d0a2 100%);
+  border: 1px solid rgba(120, 86, 52, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 0 rgba(120, 86, 52, 0.14);
+}
+.tile-art { width: 40px; height: 40px; border-radius: 11px 14px 11px 14px; }
+.tile-art .ci { width: 30px; height: 30px; }
+.tile-art.round { border-radius: 50%; }
+.tile-copy { min-width: 0; flex: 1; }
+.tile-copy strong { display: block; font-family: var(--serif); font-size: 0.86rem; line-height: 1.2; color: #253149; overflow-wrap: anywhere; }
+.tile-copy strong small { font-family: var(--sans); font-size: 0.62rem; color: #857a6b; font-weight: 700; }
+.tile-copy small { display: block; font-size: 0.64rem; color: #7a7165; line-height: 1.3; margin-top: 2px; }
+.tile-copy p { margin: 4px 0 6px; font-size: 0.7rem; line-height: 1.4; color: #5d584f; }
+.count-badge {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px;
+  background: #e2574a; color: #fff7e6; font-size: 0.66rem; font-weight: 800; line-height: 1; flex: 0 0 auto;
+  box-shadow: 0 1px 0 rgba(60, 20, 12, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.person-card .count-badge { display: inline-grid; margin-left: 4px; vertical-align: 1px; }
+
+/* plan / recipe / field cards with a painted plate on top */
+.plan-art-card, .recipe-card, .field-card { display: flex; flex-direction: column; }
+.plan-art {
+  width: 100%; height: 70px; margin: -2px 0 8px; border-radius: 8px 18px 8px 18px; position: relative; overflow: hidden;
+}
+.plan-art::after {
+  content: ""; position: absolute; inset: 6px 10px auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(120, 86, 52, 0.22), transparent);
+}
+.plan-art .ci { width: 46px; height: 46px; transition: transform 180ms ease; }
+.plan-art-card:hover .plan-art .ci, .plan-art-card:focus-visible .plan-art .ci, .recipe-card:hover .plan-art .ci, .field-card:hover .plan-art .ci { transform: rotate(-5deg) scale(1.09); }
+.plan-card.locked .plan-art { filter: grayscale(0.55); opacity: 0.74; }
+.plan-card.locked .plan-art .ci { opacity: 0.7; }
+.card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.card-head .plan-art { width: 74px; height: 58px; margin: 0; flex: 0 0 auto; }
+.card-head .plan-art .ci { width: 38px; height: 38px; }
+.card-head-copy { min-width: 0; flex: 1; }
+.card-head .count-badge { margin-left: auto; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.recipe-card.cookable { background: #fff8e3; box-shadow: inset 0 0 0 1px rgba(226, 172, 82, 0.42); }
+.recipe-card .plan-meta { margin-top: 2px; }
+.plan-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: auto; padding-top: 8px; }
+.plan-foot .tag { display: inline-flex; align-items: center; gap: 3px; }
+.chosen-plan-card, .seed-drawer-card { display: flex; align-items: flex-start; gap: 12px; }
+.chosen-plan-card .plan-art { width: 78px; height: 70px; margin: 0; flex: 0 0 auto; }
+.chosen-plan-card .plan-art .ci { width: 46px; height: 46px; }
+.drawer-art { width: 78px; height: 78px; border-radius: 12px 18px 12px 18px; }
+.drawer-art .ci { width: 56px; height: 56px; }
+.seed-drawer-card > div { min-width: 0; flex: 1; }
+.seed-drawer-card .chiprow { margin-top: 8px; }
+
+/* seed tiles */
+.seed-btn.seed-tile { display: flex; align-items: center; gap: 8px; padding: 5px 9px 5px 5px; border-radius: 8px 14px 8px 14px; min-width: 0; }
+.seed-btn.seed-tile .tile-art { width: 38px; height: 38px; }
+.seed-btn.seed-tile .tile-art .ci { width: 28px; height: 28px; }
+.seed-btn.seed-tile small { display: block; color: #75695a; font-size: 0.6rem; font-weight: 600; margin-top: 1px; }
+.seed-btn.seed-tile .count-badge { margin-left: auto; }
+.seed-btn.seed-tile:hover { border-color: #ad563e; background: #fff7e0; transform: translateY(-1px); }
+
+/* list rows */
+.person-list { display: grid; gap: 8px; }
+.person-card {
+  display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px 9px 9px; border: 1px solid rgba(88, 63, 43, 0.2);
+  border-radius: 6px 14px 6px 14px; background: rgba(255, 251, 239, 0.46);
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+.person-card:hover { transform: translateY(-1px); border-color: rgba(173, 86, 62, 0.5); background: rgba(255, 251, 239, 0.8); box-shadow: 0 5px 14px rgba(84, 56, 24, 0.12); }
+.person-card .chiprow { margin-top: 4px; }
+.sell-row { align-items: center; }
+.sell-row .btn { margin-left: auto; flex: 0 0 auto; }
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.item-tile {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 7px; border: 1px solid rgba(88, 63, 43, 0.22);
+  border-radius: 8px 14px 8px 14px; background: rgba(255, 251, 239, 0.6); min-width: 0;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.item-tile:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(84, 56, 24, 0.12); border-color: rgba(173, 86, 62, 0.45); }
+
+/* lifted, tappable cards */
+.plan-card, .recipe-card, .field-card, .mode-card, .ticket, .lead-card { transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease; }
+.plan-card:not(:disabled):hover, .recipe-card:hover, .field-card:hover, .mode-card:hover, .lead-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(84, 56, 24, 0.16); }
+.plan-card:not(:disabled):active, .recipe-card:active, .mode-card:active, .lead-card:active, .seed-btn:active, .btn:active { transform: translateY(1px); }
+.plan-card:disabled, .plan-card.locked { cursor: not-allowed; }
+.plan-card.locked { opacity: 0.88; }
+.plan-card.locked:hover { transform: none; box-shadow: none; }
+.plan-card:focus-visible, .recipe-card:focus-visible, .mode-card:focus-visible, .lead-card:focus-visible, .ticket:focus-visible, .seed-btn:focus-visible { outline: 2px solid #ad563e; outline-offset: 2px; }
+
+/* home checklist + state pills */
+.progress-item .num .ci { width: 20px; height: 20px; }
+.progress-item .num .ci-pen { width: 15px; height: 15px; }
+.state-pill { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #96795f; padding: 2px 8px; border-radius: 99px; border: 1px dashed rgba(120, 86, 52, 0.34); }
+.state-pill.on { color: #2f6a5e; border: 1px solid rgba(54, 119, 107, 0.4); background: rgba(54, 119, 107, 0.1); }
+.check-row .num { background: rgba(255, 251, 239, 0.6); }
+
+/* leads and map */
+.lead-thread-mark .ci { width: 20px; height: 20px; }
+.lead-region { display: inline-flex; align-items: center; text-align: left; }
+.lead-done { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #36776b; color: #f6ead0; margin-right: 5px; }
+.lead-done .ci-pen { width: 12px; height: 12px; vertical-align: 0; }
+.map-node { display: flex !important; align-items: center; gap: 6px; text-align: left; }
+.map-node-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #f4e4c2 62%, #e7d0a2 100%); border: 1px solid rgba(120, 86, 52, 0.26); flex: 0 0 auto; }
+.map-node-icon .ci { width: 22px; height: 22px; }
+.map-node-copy { min-width: 0; display: block; }
+.map-node.locked .map-node-icon { filter: grayscale(0.5); opacity: 0.7; }
+.map-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.map-emblem { width: 62px; height: 62px; border-radius: 14px 20px 14px 20px; }
+.map-emblem .ci { width: 44px; height: 44px; }
+.map-detail-head h3 { margin: 2px 0 0; }
+.lead-mini-list { display: grid; gap: 8px; margin-top: 8px; }
+.lead-mini { display: flex; align-items: flex-start; gap: 9px; }
+.lead-mini > div { min-width: 0; }
+.lead-mini strong { display: block; font-family: var(--serif); font-size: 0.86rem; line-height: 1.25; color: #253149; }
+.lead-mini span:not(.lead-thread-mark) { display: block; font-size: 0.72rem; line-height: 1.4; color: #625d54; margin-top: 2px; }
+.lead-mini small { display: block; font-size: 0.66rem; color: #99513c; margin-top: 2px; }
+.lead-thread-mark.small { width: 26px; height: 26px; flex: 0 0 auto; }
+.lead-thread-mark.small .ci { width: 16px; height: 16px; }
+
+/* tickets */
+.ticket-art { width: 40px; height: 40px; border-radius: 10px 14px 10px 14px; margin-bottom: 4px; }
+.ticket-art .ci { width: 30px; height: 30px; }
+.ticket.mystery .ticket-art { filter: grayscale(0.35); opacity: 0.8; }
+.ticket.earned .ticket-art { background: radial-gradient(circle at 34% 26%, #fffdf4 0%, #ffeec0 62%, #f3d58a 100%); border-color: rgba(190, 140, 52, 0.5); }
+.ticket.earned { transition: transform 150ms ease, box-shadow 150ms ease; }
+.ticket.earned:hover { transform: translateY(-2px) rotate(-0.6deg); box-shadow: 0 8px 18px rgba(84, 56, 24, 0.16); }
+.ticket .earned-stamp { display: inline-flex; align-items: center; gap: 3px; }
+.ticket .earned-stamp .ci-pen { width: 11px; height: 11px; vertical-align: 0; }
+.ticket-progress-copy { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ticket-progress-copy p { margin: 3px 0 0; }
+
+/* mode cards, shop rows, empty states */
+.mode-head { align-items: center; gap: 9px; }
+.mode-head .mode-art { width: 42px; height: 36px; border-radius: 8px 12px 8px 12px; margin-right: 2px; }
+.mode-head .mode-art .ci { width: 28px; height: 24px; }
+.mode-head h4 { margin: 0 !important; flex: 1; }
+.shop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+.shop-row strong { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; }
+.shop-row .ci { width: 18px; height: 18px; }
+.empty-art { display: grid; place-items: center; width: 74px; height: 74px; margin: 0 auto 12px; border-radius: 16px 22px 16px 22px; background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #f4e4c2 62%, #e7d0a2 100%); border: 1px solid rgba(120, 86, 52, 0.26); }
+.empty-art .ci { width: 46px; height: 46px; }
+.footer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn .ci-pen, .btn .ui-icon { vertical-align: -3px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.notice { display: flex; align-items: flex-start; gap: 4px; }
+.notice > span { min-width: 0; }
+.fact-stamp .ci { width: 16px; height: 16px; margin-right: 1px; }
+.tab-with-icon .ci { width: 19px; height: 19px; }
+.panel-tab.tab-with-icon { display: inline-flex; align-items: center; gap: 5px; }
+.panel-tab.tab-with-icon:hover { color: #7a3a28; }
+.panel-tab[aria-selected="true"] .ci { transform: rotate(-4deg) scale(1.06); }
+
+@media (max-width: 760px) {
+  .plan-art { height: 56px; }
+  .plan-art .ci { width: 36px; height: 36px; }
+  .card-head .plan-art { width: 60px; height: 50px; }
+  .card-head .plan-art .ci { width: 32px; height: 32px; }
+  .drawer-art { width: 58px; height: 58px; }
+  .drawer-art .ci { width: 40px; height: 40px; }
+  .map-emblem { width: 48px; height: 48px; }
+  .map-emblem .ci { width: 34px; height: 34px; }
+  .map-node-icon { width: 26px; height: 26px; }
+  .map-node-icon .ci { width: 18px; height: 18px; }
+  .tile-art { width: 36px; height: 36px; }
+  .tile-art .ci { width: 26px; height: 26px; }
+  .seed-btn.seed-tile { flex: 1 1 100%; }
+  .sell-row { flex-wrap: wrap; }
+  .sell-row .btn { margin-left: 0; width: 100%; }
+  .item-grid { grid-template-columns: 1fr; }
+  .panel-tab.tab-with-icon { padding: 8px 10px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .plan-art { height: 46px; margin-bottom: 5px; }
+  .plan-art .ci { width: 30px; height: 30px; }
+  .drawer-art, .map-emblem { width: 46px; height: 46px; }
+  .drawer-art .ci, .map-emblem .ci { width: 32px; height: 32px; }
+}
+
+/* Buttons that sit on the paper pages read as soft paper buttons, not dark
+   HUD chips, so the little icons on them stay legible. */
+.panel-content .btn { color: #263149; background: rgba(255, 251, 239, 0.78); border-color: rgba(99, 69, 45, 0.36); box-shadow: 0 2px 0 rgba(120, 84, 48, 0.12); }
+.panel-content .btn:hover { background: #fff7e0; border-color: #ad563e; }
+.panel-content .btn:disabled { opacity: 0.66; cursor: not-allowed; transform: none; box-shadow: none; }
+.panel-content .btn-primary { background: linear-gradient(135deg, #d69a4c, #edc479); border-color: #b98a44; color: #182137; }
+.panel-content .btn-primary:hover { background: linear-gradient(135deg, #e8ab5a, #f6d08a); }
+.panel-content .btn .ui-icon.btn-ic, .panel-content .btn .ui-icon.ci.btn-ic { width: 18px; height: 18px; margin-right: 3px; }
+.care-btn { min-width: 92px; }
+.seed-tile .tile-copy strong { white-space: normal; }
+
+/* The atlas links line uses the bare board svg rule; keep painted node icons
+   in normal flow inside their own round frames. */
+.map-board svg.ui-icon, .map-board svg.ci { position: static; inset: auto; width: 22px; height: 22px; }
+.map-board .map-node-icon svg { position: static; inset: auto; }

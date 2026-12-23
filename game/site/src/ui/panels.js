@@ -9,7 +9,7 @@ import { buildFilmEdit, validateEdit } from '../sim/film-model.js';
 import { formatClock, weatherAt, nextSignalAbsolute, dayFromAbsolute, minuteFromAbsolute } from '../sim/clock.js';
 import { generateValidatedCell } from '../sim/frontier.js';
 import { onboardingHint } from '../sim/state.js';
-import { icon, TOOL_ICON, TOOL_SHORT } from './icons.js';
+import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -17,15 +17,22 @@ export function esc(value) {
   }[c]));
 }
 
+// Little painted menus: `ci` is a multi-colour brush icon, `pen` a line glyph
+// sized for chips and buttons.
+const ci = (kind, id, cls = 'ui-icon ci', opts = {}) => contentIcon(kind, id, cls, opts);
+const pen = (name, cls = 'ui-icon ci-pen') => icon(name, cls);
+const chip = (kind, id, label, extra = '') => `<span class="ichip ${extra}">${ci(kind, id)}<span>${label}</span></span>`;
+const lockMark = () => contentIcon('mark', 'locked', 'ui-icon ci tiny');
+
 const PANEL_TABS = [
-  ['leads', 'Leads'],
-  ['garden', 'Garden & bag'],
-  ['home', 'Home & plans'],
-  ['recipes', 'Kitchen'],
-  ['field', 'Field guide'],
-  ['tickets', 'Brass tickets'],
-  ['film', 'Film room'],
-  ['settings', 'Settings'],
+  ['leads', 'Leads', 'leads'],
+  ['garden', 'Garden & bag', 'garden'],
+  ['home', 'Home & plans', 'home'],
+  ['recipes', 'Kitchen', 'kitchen'],
+  ['field', 'Field guide', 'guide'],
+  ['tickets', 'Brass tickets', 'tickets'],
+  ['film', 'Film room', 'film'],
+  ['settings', 'Settings', 'settings'],
 ];
 
 const MAP_POS = {
@@ -43,8 +50,8 @@ const MAP_LINKS = [
 ];
 
 export function journalTabs(state, active) {
-  return `<button class="panel-tab tab-with-icon" data-qa="map" data-panel-action="open-map">${icon('map')} Map</button>` + PANEL_TABS.map(([id, label]) =>
-    `<button class="panel-tab" role="tab" aria-selected="${active === id}" data-journal-tab="${id}">${label}</button>`,
+  return `<button class="panel-tab tab-with-icon" data-qa="map" data-panel-action="open-map">${icon('map')}<span>Map</span></button>` + PANEL_TABS.map(([id, label, ic]) =>
+    `<button class="panel-tab tab-with-icon" role="tab" aria-selected="${active === id}" data-journal-tab="${id}">${contentIcon('tab', ic)}<span>${label}</span></button>`,
   ).join('');
 }
 
@@ -83,42 +90,45 @@ function renderLeads(state) {
   const leads = activeLeads(state);
   const invitation = endingInvitationStatus(state);
   const threadCards = leads.map((lead) => {
+    const emblem = contentIcon('thread', lead.thread.id, 'ui-icon ci', { mono: true });
     if (lead.complete) {
       return `<div class="lead-card complete">
-        <span class="lead-thread-mark" style="background:${lead.color}">${lead.thread.id}</span>
+        <span class="lead-thread-mark" style="background:${lead.color}">${emblem}</span>
         <div><strong>${esc(lead.threadName)}</strong><small>All five notes logged.</small></div>
-        <span class="lead-region">complete</span>
+        <span class="lead-region"><span class="lead-done">${pen('confirm')}</span>complete</span>
       </div>`;
     }
     const region = REGIONS[lead.scene.region];
     const canGo = state.world.unlocked.includes(lead.scene.region);
     return `<button class="lead-card ${lead.ready ? 'current' : ''}" data-lead-scene="${lead.scene.id}" data-travel-region="${lead.scene.region}">
-      <span class="lead-thread-mark" style="background:${lead.color}">${lead.thread.id}</span>
+      <span class="lead-thread-mark" style="background:${lead.color}">${emblem}</span>
       <div>
         <strong>${lead.scene.id} • ${esc(lead.scene.title)}</strong>
         <small>${esc(lead.scene.hint)}</small>
-        ${lead.ready ? '' : `<span class="blocked">${esc(lead.reason)}</span>`}
+        ${lead.ready ? '' : `<span class="blocked">${pen('evade')} ${esc(lead.reason)}</span>`}
       </div>
-      <span class="lead-region">${esc(region?.name || lead.scene.region)}${canGo ? ' →' : ' • locked'}</span>
+      <span class="lead-region">${ci('region', lead.scene.region, 'ui-icon ci reg-ic')}<span>${esc(region?.name || lead.scene.region)}${canGo ? '' : ' • locked'}</span></span>
     </button>`;
   }).join('');
 
   const clueItems = [];
-  if (state.plant.firstCause) clueItems.push(`First plant: ${state.plant.firstCause === 'cup' ? 'the cup' : 'the cleared gutter'} • day ${state.plant.day}`);
-  if (state.station.gutterCleared) clueItems.push('Gutter flowing');
-  if (state.station.kettleHeated) clueItems.push('Kettle warm');
-  if (state.clues.liftedPin) clueItems.push('Painted-over lift pin');
-  if (state.clues.drawings.length) clueItems.push(...state.clues.drawings.map((d) => `Drawing: ${d}`));
-  if (state.clues.echoArch) clueItems.push('Salt echo: right arch');
-  if (state.clues.invitation) clueItems.push('Unfinished brass invitation');
-  if (state.invariant.turnoverWitnessed) clueItems.push('One-minute turnover witnessed');
-  if (state.migration.outcome) clueItems.push(`Migration: ${state.migration.outcome.replace(/([A-Z])/g, ' $1')}`);
-  if (state.orchard.disposition) clueItems.push(`Last Bell: ${state.orchard.disposition}`);
-  if (state.engine.waterPolicy) clueItems.push(`Water policy: ${state.engine.waterPolicy}`);
+  const clue = (kind, id, text) => clueItems.push(`<span class="ichip clue-chip">${ci(kind, id)}<span>${esc(text)}</span></span>`);
+  if (state.plant.firstCause) clue('crop', 'pocket_bean', `First plant: ${state.plant.firstCause === 'cup' ? 'the cup' : 'cleared gutter'} • day ${state.plant.day}`);
+  if (state.station.gutterCleared) clue('misc', 'drop', 'Gutter flowing');
+  if (state.station.kettleHeated) clue('misc', 'flame', 'Kettle warm');
+  if (state.clues.liftedPin) clue('misc', 'spark', 'Lifted pin');
+  if (state.clues.drawings.length) state.clues.drawings.forEach((d) => clue('tab', 'guide', `Drawing: ${d}`));
+  if (state.clues.echoArch) clue('region', 'salt', 'Salt echo: right arch');
+  if (state.clues.invitation) clue('tab', 'tickets', 'Brass invitation');
+  if (state.invariant.turnoverWitnessed) clue('misc', 'eye', 'Turnover witnessed');
+  if (state.migration.outcome) clue('thread', 'III', `Migration: ${state.migration.outcome.replace(/([A-Z])/g, ' $1')}`);
+  if (state.orchard.disposition) clue('crop', 'last_bell', `Last Bell: ${state.orchard.disposition}`);
+  if (state.engine.waterPolicy) clue('misc', 'drop', `Water policy: ${state.engine.waterPolicy}`);
   const recent = state.film.ledger.slice(-5).reverse().map((e) => {
     const label = e.type.replaceAll('_', ' ');
-    return `<div class="route-item"><strong>${esc(label)}</strong>Day ${e.day} • ${formatClock(e.minute)} • ${esc(REGIONS[e.region]?.name || e.region)}</div>`;
+    return `<div class="route-item"><strong>${esc(label)}</strong><small>Day ${e.day} • ${formatClock(e.minute)} • ${esc(REGIONS[e.region]?.name || e.region)}</small></div>`;
   }).join('');
+  const readyLead = leads.find((l) => !l.complete && l.ready);
 
   return `<div class="journal-grid">
     <div>
@@ -133,23 +143,23 @@ function renderLeads(state) {
     </div>
     <div>
       <section class="journal-section">
-        <div class="sketch-card">
-          <span class="panel-kicker">NEXT STEP</span>
+        <div class="sketch-card next-step-card">
+          <span class="panel-kicker">${ci('misc', 'spark', 'ui-icon ci kicker-ic')} NEXT STEP</span>
           <h4>${invitation.ready ? 'The invitation is open' : 'The route home is not ready yet'}</h4>
-          <p>${esc(leads.find((l) => !l.complete && l.ready)?.scene?.hint || invitation.reason)}</p>
+          <p>${esc(readyLead?.scene?.hint || invitation.reason)}</p>
           <div class="stamp-row" style="margin-top:12px">
-            ${leads.filter((l) => !l.complete && l.ready).slice(0, 3).map((l) => `<span class="fact-stamp">${l.scene.id} ready</span>`).join('')}
+            ${leads.filter((l) => !l.complete && l.ready).slice(0, 3).map((l) => `<span class="ichip next-chip" style="border-color:${l.color}">${contentIcon('thread', l.thread.id, 'ui-icon ci', { mono: true })}<span>${l.scene.id} ready</span></span>`).join('')}
           </div>
         </div>
       </section>
       <section class="journal-section">
         <h3>What you have found</h3>
-        <div class="stamp-row">${clueItems.map((c) => `<span class="fact-stamp">${esc(c)}</span>`).join('') || '<span class="fact-stamp">Only rain so far</span>'}</div>
+        <div class="chiprow">${clueItems.join('') || `<span class="ichip">${ci('misc', 'cloud')}<span>Only rain so far</span></span>`}</div>
       </section>
       <section class="journal-section">
         <h3>Skills</h3>
         <div class="progress-list">
-          ${Object.entries(state.skills).map(([id, skill]) => `<div class="progress-item ${skill.level > 1 ? 'done' : ''}"><span class="num">${skill.level}</span><span>${esc(id[0].toUpperCase() + id.slice(1))}</span><small>${skill.points} actions</small></div>`).join('')}
+          ${Object.entries(state.skills).map(([id, skill]) => `<div class="progress-item ${skill.level > 1 ? 'done' : ''}"><span class="num">${ci('skill', id)}</span><span>${esc(id[0].toUpperCase() + id.slice(1))}</span><small>Lv ${skill.level} • ${skill.points} actions</small></div>`).join('')}
         </div>
       </section>
     </div>
@@ -159,42 +169,49 @@ function renderLeads(state) {
 function renderGarden(state) {
   const previews = state.plots.map((p) => plotPreview(state, p.id));
   const selected = state.inventory.selectedSeed || Object.keys(state.inventory.seeds).find((k) => state.inventory.seeds[k] > 0) || 'pocket_bean';
+  const selCrop = CROPS[selected];
   const seedButtons = Object.entries(state.inventory.seeds).map(([id, count]) =>
-    `<button class="seed-btn ${selected === id ? 'selected' : ''}" data-select-seed="${id}">
-      <strong>${esc(CROPS[id]?.name || id)}</strong>${count} in packet • ${CROPS[id]?.targetHours}h
+    `<button class="seed-btn seed-tile ${selected === id ? 'selected' : ''}" data-select-seed="${id}">
+      <span class="tile-art">${ci('crop', id)}</span>
+      <span class="tile-copy"><strong>${esc(CROPS[id]?.name || id)}</strong><small>${CROPS[id]?.targetHours}h crop</small></span>
+      <span class="count-badge" title="packets">${count}</span>
     </button>`,
   ).join('');
   const rows = state.plots.map((p, i) => {
     const v = previews[i];
     const moisture = Math.round(v.moisture * 100);
     const fit = v.fit == null ? '' : `<span class="tag ${v.fit > 0.9 ? '' : 'warn'}">${v.fit > 0.9 ? 'in band' : 'needs care'}</span>`;
+    const care = v.state === 'ripe' ? 'harvest' : p.plant ? 'water' : 'plant';
+    const careLabel = care === 'harvest' ? 'Harvest' : care === 'water' ? 'Water' : 'Plant';
     return `<tr class="${selected && p.unlocked ? '' : 'selected'}">
-      <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${i + 1}</span></td>
+      <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span></td>
       <td data-label="Plant & stage"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}</td>
-      <td data-label="Moisture → next hour">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : 'locked'}</td>
+      <td data-label="Moisture → next hour">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : `<span class="locked-tag">${lockMark()}locked</span>`}</td>
       <td data-label="Growth">${p.unlocked ? `${Math.round(v.growth * 100)}%` : '—'}</td>
       <td data-label="Nutrient">${p.unlocked ? `${Math.round(v.nutrients * 100)}%` : '—'}</td>
-      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small" data-plot-action="${v.state === 'ripe' ? 'harvest' : p.plant ? 'water' : 'plant'}" data-plot-id="${p.id}">${v.state === 'ripe' ? 'Harvest' : p.plant ? 'Water' : 'Plant'}</button>` : '—'}</td>
+      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" data-plot-action="${care}" data-plot-id="${p.id}">${pen(care === 'harvest' ? 'harvest' : care === 'water' ? 'water' : 'plant')}<span>${careLabel}</span></button>` : '—'}</td>
     </tr>`;
   }).join('');
-  const inventory = Object.entries(state.inventory.ingredients).filter(([, n]) => n > 0).map(([id, n]) => `<span class="fact-stamp">${esc(CROPS[id]?.name || id)} × ${n}</span>`).join('') || '<span class="fact-stamp">Nothing harvested yet</span>';
-  const meals = Object.entries(state.inventory.meals).filter(([, n]) => n > 0).map(([id, n]) => `<span class="fact-stamp">${esc(RECIPES[id]?.name || id)} × ${n}</span>`).join('') || '<span class="fact-stamp">Nothing cooked yet</span>';
+  const itemChip = (kind, id, n) => `<span class="ichip item-chip">${ci(kind, id)}<span>${esc(CROPS[id]?.name || RECIPES[id]?.name || id)}</span><b>×${n}</b></span>`;
+  const inventory = Object.entries(state.inventory.ingredients).filter(([, n]) => n > 0).map(([id, n]) => itemChip('crop', id, n)).join('') || '<span class="empty-item">Nothing harvested yet.</span>';
+  const meals = Object.entries(state.inventory.meals).filter(([, n]) => n > 0).map(([id, n]) => itemChip('recipe', id, n)).join('') || '<span class="empty-item">Nothing cooked yet.</span>';
+  const weather = weatherAt(state);
   return `<div class="journal-grid">
     <div>
       <section class="journal-section">
         <h3>Garden squares <small>1.25 m each</small></h3>
         <table class="garden-table">
-          <thead><tr><th>#</th><th>Plant & stage</th><th>Moisture → next hour</th><th>Growth</th><th>Nutrient</th><th>Care</th></tr></thead>
+          <thead><tr><th>#</th><th>Plant &amp; stage</th><th>Moisture → next hour</th><th>Growth</th><th>Nutrient</th><th>Care</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </section>
       <section class="journal-section">
-        <h3>Dry storage <small>${Object.values(state.inventory.dryStorage).filter((n) => n > 0).length}/10 kinds for a brass ticket</small></h3>
-        <div class="stamp-row">${inventory}</div>
+        <h3>Dry storage <small>${Object.values(state.inventory.dryStorage).filter((n) => n > 0).length}/10 kinds</small></h3>
+        <div class="chiprow">${inventory}</div>
       </section>
       <section class="journal-section">
         <h3>Cooked dishes</h3>
-        <div class="stamp-row">${meals}</div>
+        <div class="chiprow">${meals}</div>
       </section>
       <section class="journal-section">
         <h3>Graft bench <small>two parents • up to two traits</small></h3>
@@ -205,27 +222,31 @@ function renderGarden(state) {
             <div class="form-field"><label for="graft-a">First specimen</label><select id="graft-a">${have.map((id) => `<option value="${id}">${esc(CROPS[id]?.name || id)}</option>`).join('')}</select></div>
             <div class="form-field"><label for="graft-b">Second specimen</label><select id="graft-b">${have.slice(1).concat(have.slice(0, 1)).map((id) => `<option value="${id}">${esc(CROPS[id]?.name || id)}</option>`).join('')}</select></div>
           </div>
-          <button class="btn btn-small" data-panel-action="graft">Join a stable graft</button>
-          <p class="field-note" style="margin-top:8px">Each parent passes one trait: salt, bloom time or fibre. Two traits max; repeat the graft to stabilise.</p>`;
+          <button class="btn btn-small" data-panel-action="graft">${pen('plant')}<span>Join a stable graft</span></button>
+          <p class="field-note" style="margin-top:8px">Each parent passes one trait: salt, bloom time or fibre. Two traits max; repeat to stabilise.</p>`;
         })()}
       </section>
     </div>
     <div>
       <section class="journal-section">
-        <div class="sketch-card">
-          <span class="panel-kicker">SEED DRAWER</span>
-          <h4>${esc(CROPS[selected]?.name || 'Choose a seed')}</h4>
-          <p>${esc(CROPS[selected]?.look || '')} Water ${CROPS[selected]?.water?.join('–')} • ${CROPS[selected]?.light} • yield ${CROPS[selected]?.yield}.</p>
+        <div class="sketch-card seed-drawer-card">
+          <span class="drawer-art">${ci('crop', selected)}</span>
+          <div>
+            <span class="panel-kicker">SEED DRAWER</span>
+            <h4>${esc(selCrop?.name || 'Choose a seed')}</h4>
+            <p>${esc(selCrop?.look || '')}</p>
+            ${selCrop ? `<div class="chiprow">${chip('misc', 'drop', `water ${selCrop.water.join('–')}`)}${selCrop.light === 'shade' ? chip('misc', 'shade', 'shade') : chip('misc', 'sun', esc(selCrop.light))}${chip('misc', 'basket', `yield ${selCrop.yield}`)}</div>` : ''}
+          </div>
         </div>
         <div class="seed-grid">${seedButtons}</div>
         <div class="notice">Plant fills the nearest empty square. Water one square with E, or drag across the bed.</div>
       </section>
       <section class="journal-section">
-        <h3>Water & weather</h3>
+        <h3>Water &amp; weather</h3>
         <div class="progress-list">
-          <div class="progress-item"><span class="num">${state.player.water}</span><span>Charges in the can</span><small>of 2</small></div>
-          <div class="progress-item"><span class="num">${Math.floor(state.inventory.tank.charge)}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} pours</small></div>
-          <div class="progress-item"><span class="num">${Math.round((weatherAt(state).rain || 0) * 1000)}</span><span>${esc(weatherAt(state).name)}</span><small>rain per hour</small></div>
+          <div class="progress-item"><span class="num">${pen('can')}</span><span>Charges in the can</span><small>${state.player.water} of 2</small></div>
+          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} pours</small></div>
+          <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>${esc(weather.name)}</span><small>${Math.round((weather.rain || 0) * 1000)} rain per hour</small></div>
         </div>
       </section>
     </div>
@@ -236,50 +257,51 @@ function renderHome(state) {
   const phaseNames = ['Cold bench', 'Shelter', 'Home', 'Civilization'];
   const structureRows = state.home.structures.map((b) => {
     const plan = BUILDINGS[b.planId];
-    return `<div class="route-item"><strong>${esc(plan?.name || b.planId)} ${b.loaned ? '• loaned' : ''}</strong>${plan?.service ? 'Public service • ' : ''}at ${b.x.toFixed(1)}, ${b.z.toFixed(1)} • placed day ${b.builtDay}</div>`;
-  }).join('') || '<div class="route-item">No buildings placed yet.</div>';
+    return `<div class="item-tile built-tile"><span class="tile-art">${ci('building', b.planId)}</span><div class="tile-copy"><strong>${esc(plan?.name || b.planId)}${b.loaned ? ' <small>loaned</small>' : ''}</strong><small>${plan?.service ? 'public service • ' : ''}day ${b.builtDay} • ${b.x.toFixed(1)}, ${b.z.toFixed(1)}</small></div></div>`;
+  }).join('') || '<div class="empty-item">No buildings placed yet.</div>';
   const checklist = [
-    ['A shared or packed meal', state.home.sharedMeals + state.home.packedMeals > 0],
-    ['Two fertile squares', state.home.twoFertilePlots],
-    ['One repaired route', state.home.repairedRoutes.includes('lift-glass') || state.home.repairedRoutes.includes('lift-cloth')],
-    ['Gutter utility flowing', state.home.utilities.gutter],
-    ['Warm pipe circuit restored', state.home.utilities.heat],
-    ['Survey drum recovered', state.lungworks.drumRecovered],
-    ['Assembly table ready', state.home.assemblyTable],
-    ['One active public service', Boolean(state.home.publicService)],
+    ['recipe', 'warm_broth', 'Shared or packed meal', state.home.sharedMeals + state.home.packedMeals > 0],
+    ['crop', 'pocket_bean', 'Two fertile squares', state.home.twoFertilePlots],
+    ['building', 'raised_bridge', 'One repaired route', state.home.repairedRoutes.includes('lift-glass') || state.home.repairedRoutes.includes('lift-cloth')],
+    ['misc', 'drop', 'Gutter flowing', state.home.utilities.gutter],
+    ['misc', 'flame', 'Warm pipe circuit', state.home.utilities.heat],
+    ['misc', 'drum', 'Survey drum', state.lungworks.drumRecovered],
+    ['material', 'brace', 'Assembly table', state.home.assemblyTable],
+    ['building', 'pavilion', 'Public service', Boolean(state.home.publicService)],
   ];
+  const planCards = Object.entries(BUILDINGS).map(([id, b]) => {
+    const unlocked = state.home.phase >= b.phase;
+    return `<button class="plan-card plan-art-card ${unlocked ? '' : 'locked'}" data-plan="${id}" ${unlocked ? '' : 'disabled'}>
+      <span class="plan-art">${ci('building', id)}</span>
+      <h4>${esc(b.name)}</h4>
+      <p>${esc(b.desc)}</p>
+      <div class="plan-meta">${Object.entries(b.cost).map(([k, n]) => `<span class="ichip cost-chip">${ci('material', k)}<span>${n} ${esc(k)}</span></span>`).join('')}${b.loan ? '<span class="ichip">loaner</span>' : ''}</div>
+      <div class="plan-foot"><span class="tag">${b.w} × ${b.d}</span><span class="tag ${unlocked ? '' : 'warn'}">${unlocked ? '' : lockMark()}phase ${b.phase}${unlocked ? '' : ' • locked'}</span></div>
+    </button>`;
+  }).join('');
   return `<div class="journal-grid">
     <div>
       <section class="journal-section">
         <h3>${esc(state.home.name)} <small>phase ${state.home.phase} • ${phaseNames[state.home.phase]}</small></h3>
         <div class="progress-list">
-          ${checklist.map(([label, done]) => `<div class="progress-item ${done ? 'done' : ''}"><span class="num">${done ? '✓' : '·'}</span><span>${esc(label)}</span><small>${done ? 'recorded' : 'open'}</small></div>`).join('')}
+          ${checklist.map(([kind, id, label, done]) => `<div class="progress-item check-row ${done ? 'done' : ''}"><span class="num">${done ? pen('confirm') : ci(kind, id)}</span><span>${esc(label)}</span><small class="state-pill ${done ? 'on' : ''}">${done ? 'done' : 'open'}</small></div>`).join('')}
         </div>
       </section>
       <section class="journal-section">
         <h3>Placed buildings</h3>
-        <div class="route-list">${structureRows}</div>
+        <div class="item-grid">${structureRows}</div>
       </section>
     </div>
     <div>
       <section class="journal-section">
         <h3>Building plans <small>0.625 m snap</small></h3>
-        <div class="plan-grid">
-          ${Object.entries(BUILDINGS).map(([id, b]) => {
-            const unlocked = state.home.phase >= b.phase;
-            return `<button class="plan-card ${unlocked ? '' : 'locked'}" data-plan="${id}" ${unlocked ? '' : 'disabled'}>
-              <h4>${esc(b.name)}</h4>
-              <p>${esc(b.desc)}</p>
-              <div class="plan-meta"><span>${b.w} × ${b.d}</span><span>phase ${b.phase}</span>${Object.entries(b.cost).map(([k, n]) => `<span>${n} ${esc(k)}</span>`).join('')}${b.loan ? '<span>loaner reserve</span>' : ''}</div>
-            </button>`;
-          }).join('')}
-        </div>
+        <div class="plan-grid">${planCards}</div>
       </section>
       <section class="journal-section">
         <div class="sketch-card">
-          <span class="panel-kicker">MATERIAL FAMILIES</span>
+          <span class="panel-kicker">THREE LOOKS</span>
           <h4>Glass-and-fan • reed-and-resin • raft-and-violet-skin</h4>
-          <p>Each plan comes in three looks. Cost and function stay the same; roof, supports, windows and interior change.</p>
+          <p>Same cost and function. Roof, supports, windows and interior change.</p>
         </div>
       </section>
     </div>
@@ -287,38 +309,61 @@ function renderHome(state) {
 }
 
 function renderRecipes(state) {
-  return `<div class="notice">Meals restore hunger and one bonus. A newer meal replaces the same bonus. Every recipe is vegetarian.</div>
+  return `<div class="notice">${contentIcon('tab', 'kitchen', 'ui-icon ci notice-ic')}<span>Meals restore hunger and one bonus. A newer meal replaces the same bonus. Every recipe is vegetarian.</span></div>
     <div class="recipe-grid">${Object.entries(RECIPES).map(([id, r]) => {
       const check = canCook(state, id);
-      return `<article class="recipe-card">
-        <span class="panel-kicker">${r.hunger} HUNGER • ${esc(r.effect)}</span>
-        <h4>${esc(r.name)}</h4>
+      const owned = state.inventory.meals[id] || 0;
+      return `<article class="recipe-card ${check.ok ? 'cookable' : ''}">
+        <div class="card-head">
+          <span class="plan-art dish-art">${ci('recipe', id)}</span>
+          <div class="card-head-copy">
+            <span class="panel-kicker">${r.hunger} HUNGER • ${esc(r.effect)}</span>
+            <h4>${esc(r.name)}</h4>
+          </div>
+          ${owned ? `<span class="count-badge" title="in the bag">${owned}</span>` : ''}
+        </div>
         <p>${esc(r.desc)}</p>
-        <div class="plan-meta">${Object.entries(r.inputs).map(([k, n]) => `<span>${n} ${esc(CROPS[k]?.name || k.replaceAll('_', ' '))}</span>`).join('')}</div>
-        <button class="btn btn-small" data-cook="${id}" ${check.ok ? '' : 'disabled'} style="margin-top:10px">${check.ok ? 'Cook one' : esc(check.reason)}</button>
-        ${(state.inventory.meals[id] || 0) > 0 ? `<button class="btn btn-small" data-serve="${id}" style="margin-top:10px">Serve two seats (${state.inventory.meals[id]})</button>` : ''}
+        <div class="plan-meta">${Object.entries(r.inputs).map(([k, n]) => `<span class="ichip cost-chip ${check.ok ? '' : 'missing'}">${ci('crop', k)}<span>${n} ${esc(CROPS[k]?.name || k.replaceAll('_', ' '))}</span></span>`).join('')}</div>
+        <div class="card-actions">
+          <button class="btn btn-small" data-cook="${id}" ${check.ok ? '' : 'disabled'}>${contentIcon('tab', 'kitchen', 'ui-icon ci btn-ic')}<span>${check.ok ? 'Cook one' : esc(check.reason)}</span></button>
+          ${owned > 0 ? `<button class="btn btn-small" data-serve="${id}">${contentIcon('misc', 'spark', 'ui-icon ci btn-ic')}<span>Serve two (${owned})</span></button>` : ''}
+        </div>
       </article>`;
     }).join('')}</div>`;
 }
 
 function renderField(state) {
-  const speciesCards = Object.entries(SPECIES).map(([id, s]) => `<article class="field-card">
-    <span class="panel-kicker">${state.world.speciesSeen?.[id] ? 'SEEN' : 'NOT YET MET'}</span>
-    <h4>${esc(s.name)}</h4>
-    <p><strong>Tell:</strong> ${esc(s.tell)}</p>
-    <p><strong>Lives:</strong> ${esc(s.link)}</p>
-    <div class="plan-meta"><span>${esc(s.habitat)}</span></div>
-  </article>`).join('');
-  const people = Object.values(RESIDENTS).map((r) => `<div class="route-item">
-    <strong>${esc(r.name)} • ${esc(r.role)}</strong>${esc(r.silhouette)}<br><small>Wants: ${esc(r.wants)} Fears: ${esc(r.fear)}</small>
+  const speciesCards = Object.entries(SPECIES).map(([id, s]) => {
+    const seen = Boolean(state.world.speciesSeen?.[id]);
+    return `<article class="field-card ${seen ? 'seen' : ''}">
+      <div class="card-head">
+        <span class="plan-art species-art">${seen ? ci('species', id) : contentIcon('mark', 'hidden', 'ui-icon ci art')}</span>
+        <div class="card-head-copy"><span class="panel-kicker">${seen ? 'SEEN' : 'NOT YET MET'}</span><h4>${esc(s.name)}</h4></div>
+      </div>
+      <p>${esc(s.tell)}</p>
+      <p><strong>Lives:</strong> ${esc(s.link)}</p>
+      <div class="plan-meta"><span class="ichip">${ci('misc', 'eye')}<span>${esc(s.habitat)}</span></span></div>
+    </article>`;
+  }).join('');
+  const people = Object.values(RESIDENTS).map((r) => `<div class="person-card">
+    <span class="tile-art">${ci('person', r.id)}</span>
+    <div class="tile-copy">
+      <strong>${esc(r.name)} <small>${esc(r.role)}</small></strong>
+      <div class="chiprow"><span class="ichip"><b class="ichip-k">wants</b><span>${esc(r.wants)}</span></span><span class="ichip"><b class="ichip-k">fears</b><span>${esc(r.fear)}</span></span></div>
+    </div>
   </div>`).join('');
-  const optional = Object.entries(OPTIONAL_QUESTS).map(([id, q]) => `<div class="route-item">
-    <strong>${esc(q.name)} • ${esc(REGIONS[q.region].name)}</strong>${esc(q.steps.join(' → '))}<br><small>${esc(q.reward)}</small>
+  const optional = Object.entries(OPTIONAL_QUESTS).map(([id, q]) => `<div class="person-card">
+    <span class="tile-art">${ci('region', q.region)}</span>
+    <div class="tile-copy">
+      <strong>${esc(q.name)} <small>${esc(REGIONS[q.region].name)}</small></strong>
+      <p>${esc(q.steps.join(' → '))}</p>
+      <span class="ichip">${ci('misc', 'spark')}<span>${esc(q.reward)}</span></span>
+    </div>
   </div>`).join('');
   return `<div class="journal-section"><h3>Twelve neighbours</h3><div class="field-grid">${speciesCards}</div></div>
     <div class="journal-grid two-equal">
-      <section class="journal-section"><h3>People</h3><div class="route-list">${people}</div></section>
-      <section class="journal-section"><h3>Frontier expeditions</h3><div class="route-list">${optional}</div></section>
+      <section class="journal-section"><h3>People</h3><div class="person-list">${people}</div></section>
+      <section class="journal-section"><h3>Frontier expeditions</h3><div class="person-list">${optional}</div></section>
     </div>`;
 }
 
@@ -327,15 +372,16 @@ function renderTickets(state) {
   const earned = views.filter((v) => v.earned).length;
   const catColors = { rust: '#b95a3f', jade: '#428c72', saffron: '#c7a32e', cobalt: '#4c65a0', copper: '#a85e45', night: '#3c426a' };
   return `<div class="ticket-progress">
-      <div><span class="panel-kicker">${earned}/72 STAMPED</span><p class="field-note" style="margin:5px 0 0">18 secret tickets keep their names hidden until earned.</p></div>
+      <div class="ticket-progress-copy"><span class="tile-art round">${ci('tab', 'tickets')}</span><div><span class="panel-kicker">${earned}/72 STAMPED</span><p class="field-note">18 secret tickets keep their names hidden until earned.</p></div></div>
       <label class="inline-check"><input type="checkbox" data-setting="spoilers" ${state.achievements.spoilers ? 'checked' : ''}> Reveal hidden names</label>
     </div>
-    <div class="ticket-grid">${views.map((a) => `<article class="ticket ${a.earned ? 'earned' : ''}">
+    <div class="ticket-grid">${views.map((a) => `<article class="ticket ${a.earned ? 'earned' : ''} ${a.hidden && !a.earned ? 'mystery' : ''}">
+      <span class="ticket-art">${a.earned ? ci('ticket', 'earned') : a.hidden ? contentIcon('mark', 'locked', 'ui-icon ci art') : ci('ticket', 'hidden')}</span>
       <span class="badge-cat" style="background:${catColors[a.category] || '#888'}"></span>
       <span class="ticket-num">${a.id}</span>
       <strong>${esc(a.earned ? a.name : a.displayName)}</strong>
       <small>${esc(a.earned ? a.criteria : (a.hidden ? 'Hidden until earned.' : a.criteria))}</small>
-      ${a.earned ? '<span class="earned-stamp">STAMPED</span>' : ''}
+      ${a.earned ? `<span class="earned-stamp">${pen('confirm')} STAMPED</span>` : ''}
     </article>`).join('')}</div>`;
 }
 
@@ -343,6 +389,7 @@ function renderFilmTab(state) {
   const hasFilm = Boolean(state.engine.finalCommitted);
   if (!hasFilm) {
     return `<div class="empty-state">
+      <span class="empty-art">${ci('tab', 'film')}</span>
       <strong>The film room opens on the last evening</strong>
       <p>Your film is built from this journey alone: the first water, who answered, the Last Bell, the stairs. No stock ending.</p>
       <div class="stamp-row" style="justify-content:center">
@@ -356,7 +403,7 @@ function renderFilmTab(state) {
     <div>
       <section class="journal-section">
         <div class="sketch-card">
-          <span class="panel-kicker">${check.ok ? 'READY TO SCREEN' : 'EDIT HAS A PROBLEM'} • ${edit.id}</span>
+          <span class="panel-kicker">${ci('tab', 'film', 'ui-icon ci kicker-ic')} ${check.ok ? 'READY TO SCREEN' : 'EDIT HAS A PROBLEM'} • ${edit.id}</span>
           <h4>${esc(edit.subtitle)}</h4>
           <p>${esc(edit.summary.actionLine)} ${esc(edit.summary.replyLine)} ${esc(edit.summary.policyLine)}</p>
           <div class="btn-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
@@ -463,11 +510,15 @@ export function renderMap(app, selectedRegion = null) {
     const r = REGIONS[id], p = MAP_POS[id];
     const isUnlocked = unlocked.has(id);
     return `<button class="map-node ${selId === id ? 'current' : ''} ${isUnlocked ? '' : 'locked'}" style="left:${p[0]}%;top:${p[1]}%" data-map-region="${id}">
-      <strong>${esc(r.name)}</strong><small>${isUnlocked ? `${s.world.visited.includes(id) ? 'visited' : 'open'} • ${r.dayMinutes} min day` : 'route not yet open'}</small>
+      <span class="map-node-icon">${isUnlocked ? ci('region', id) : contentIcon('mark', 'locked', 'ui-icon ci')}</span>
+      <span class="map-node-copy"><strong>${esc(r.name)}</strong><small>${isUnlocked ? `${s.world.visited.includes(id) ? 'visited' : 'open'} • ${r.dayMinutes} min day` : 'not open yet'}</small></span>
     </button>`;
   }).join('');
   const leads = activeLeads(s).filter((l) => l.scene?.region === selId && !l.complete);
-  const leadHtml = leads.map((l) => `<div class="route-item"><strong>${l.scene.id} • ${esc(l.scene.title)}</strong>${esc(l.scene.hint)}${!l.ready ? `<br><small>${esc(l.reason)}</small>` : ''}</div>`).join('') || '<div class="route-item">No active lead here.</div>';
+  const leadHtml = leads.map((l) => `<div class="lead-mini">
+      <span class="lead-thread-mark small" style="background:${l.color}">${contentIcon('thread', l.thread.id, 'ui-icon ci', { mono: true })}</span>
+      <div><strong>${l.scene.id} • ${esc(l.scene.title)}</strong><span>${esc(l.scene.hint)}</span>${!l.ready ? `<small>${esc(l.reason)}</small>` : ''}</div>
+    </div>`).join('') || '<div class="route-item">No active lead here.</div>';
   const canGo = unlocked.has(selId) && s.player.region !== selId;
   return {
     kicker: 'RAILWAY ATLAS',
@@ -479,16 +530,21 @@ export function renderMap(app, selectedRegion = null) {
         ${nodes}
       </div>
       <aside class="map-detail">
-        <span class="map-tag">${sel.chapter === 'frontier' ? 'FRONTIER' : `CHAPTER ${sel.chapter}`} • ${sel.dayMinutes} MIN PER DAY</span>
-        <h3>${esc(sel.name)}</h3>
+        <div class="map-detail-head">
+          <span class="map-emblem">${ci('region', selId)}</span>
+          <div>
+            <span class="map-tag">${sel.chapter === 'frontier' ? 'FRONTIER' : `CHAPTER ${sel.chapter}`} • ${sel.dayMinutes} MIN PER DAY</span>
+            <h3>${esc(sel.name)}</h3>
+          </div>
+        </div>
         <p><strong>${esc(sel.tagline)}.</strong> ${esc(sel.blurb)}</p>
         <div class="palette-strip">${sel.palette.map((c) => `<i style="background:${c}"></i>`).join('')}</div>
         <div class="sketch-card">
           <span class="panel-kicker">LEADS HERE</span>
-          <div class="route-list" style="margin-top:8px">${leadHtml}</div>
+          <div class="lead-mini-list">${leadHtml}</div>
         </div>
         <div class="notice">${unlocked.has(selId) ? 'Travel keeps the same world and clock.' : 'Not open yet. The journal shows what is blocking it.'}</div>
-        <button class="btn btn-primary" data-travel-go="${selId}" ${canGo ? '' : 'disabled'}>${s.player.region === selId ? 'You are here' : canGo ? `Travel to ${esc(sel.name)}` : 'Route not open'}</button>
+        <button class="btn btn-primary" data-travel-go="${selId}" ${canGo ? '' : 'disabled'}>${s.player.region === selId ? 'You are here' : canGo ? `${pen('travel')} Travel to ${esc(sel.name)}` : 'Route not open'}</button>
       </aside>
     </div>`,
     footer: `<span class="fact-stamp">${s.world.unlocked.length} ${s.world.unlocked.length === 1 ? 'route' : 'routes'} open • ${s.world.visited.length} visited</span>${app.mapParent === 'journal'
@@ -530,9 +586,11 @@ export function renderBuild(app, selectedPlan = null, buildMode = null) {
   const available = Object.entries(BUILDINGS).filter(([, b]) => s.home.phase >= b.phase);
   const cards = Object.entries(BUILDINGS).map(([id, b]) => {
     const locked = s.home.phase < b.phase;
-    return `<button class="plan-card ${selectedPlan === id ? 'selected' : ''}" data-plan="${id}" ${locked ? 'disabled' : ''}>
+    return `<button class="plan-card plan-art-card ${selectedPlan === id ? 'selected' : ''} ${locked ? 'locked' : ''}" data-plan="${id}" ${locked ? 'disabled' : ''}>
+      <span class="plan-art">${ci('building', id)}</span>
       <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>
-      <div class="plan-meta"><span>${b.w} × ${b.d} squares</span>${Object.entries(b.cost).map(([k, n]) => `<span>${n} ${esc(k)}</span>`).join('')}${b.loan ? '<span>loaner reserve</span>' : ''}</div>
+      <div class="plan-meta">${Object.entries(b.cost).map(([k, n]) => `<span class="ichip cost-chip">${ci('material', k)}<span>${n} ${esc(k)}</span></span>`).join('')}${b.loan ? '<span class="ichip">loaner</span>' : ''}</div>
+      <div class="plan-foot"><span class="tag">${b.w} × ${b.d}</span><span class="tag ${locked ? 'warn' : ''}">${locked ? lockMark() : ''}phase ${b.phase}</span></div>
     </button>`;
   }).join('');
   const chosen = selectedPlan ? BUILDINGS[selectedPlan] : null;
@@ -540,16 +598,19 @@ export function renderBuild(app, selectedPlan = null, buildMode = null) {
     kicker: `BUILD • PHASE ${s.home.phase}`,
     title: chosen ? `Place ${chosen.name}` : 'Choose a plan',
     tabs: '',
-    content: `<div class="notice">Time pauses. The ghost snaps to 0.625 m. Each door needs a clear square and a dry route. Cancel refunds the cost once.</div>
+    content: `<div class="notice">${ci('tab', 'home', 'ui-icon ci notice-ic')}<span>Time pauses. The ghost snaps to 0.625 m. Each door needs a clear square and a dry route. Cancel refunds the cost once.</span></div>
       <div class="plan-grid">${cards}</div>
-      ${chosen ? `<div class="sketch-card" style="margin-top:18px">
-        <span class="panel-kicker">${buildMode ? 'GHOST READY' : 'PLAN SELECTED'}</span>
-        <h4>${esc(chosen.name)}</h4><p>${esc(chosen.desc)} ${buildMode ? 'Move the ghost with the pointer or arrow keys; rotate with R; confirm with Place.' : 'Select this plan to preview its footprint.'}</p>
-        <div class="plan-meta">${Object.entries(chosen.cost).map(([k, n]) => `<span>${n} ${esc(k)}</span>`).join('')}</div>
+      ${chosen ? `<div class="sketch-card chosen-plan-card" style="margin-top:18px">
+        <span class="plan-art chosen-art">${ci('building', selectedPlan)}</span>
+        <div>
+          <span class="panel-kicker">${buildMode ? 'GHOST READY' : 'PLAN SELECTED'}</span>
+          <h4>${esc(chosen.name)}</h4><p>${esc(chosen.desc)} ${buildMode ? 'Move the ghost with the pointer or arrow keys; rotate with R; confirm with Place.' : 'Select this plan to preview its footprint.'}</p>
+          <div class="plan-meta">${Object.entries(chosen.cost).map(([k, n]) => `<span class="ichip cost-chip">${ci('material', k)}<span>${n} ${esc(k)}</span></span>`).join('')}</div>
+        </div>
       </div>` : ''}`,
     footer: buildMode
       ? `<span class="fact-stamp">Position ${buildMode.x.toFixed(3)}, ${buildMode.z.toFixed(3)} • rotation ${Math.round(buildMode.rotation * 180 / Math.PI)}°</span>
-         <div style="display:flex;gap:8px"><button class="btn btn-small" data-build-action="rotate">Rotate R</button><button class="btn btn-small" data-build-action="cancel">Cancel</button><button class="btn btn-primary" data-build-action="place">Place</button></div>`
+         <div style="display:flex;gap:8px"><button class="btn btn-small" data-build-action="rotate">Rotate R</button><button class="btn btn-small" data-build-action="cancel">Cancel</button><button class="btn btn-primary" data-build-action="place">${pen('confirm')} Place</button></div>`
       : chosen
         ? `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-build-action="begin" data-plan="${selectedPlan}">Show footprint</button>`
         : `<span class="fact-stamp">${available.length} plans open • ${s.home.phase < 3 ? 'terraces open at phase 3' : 'three terraces open'}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
@@ -560,7 +621,7 @@ export function renderNewJourney(app) {
   const choice = app.newJourneyDraft || { mode: 'wanderer', seed: String(612 + Math.floor(Date.now() % 1000)), slot: `slot-${Date.now().toString(36)}`, custom: {} };
   const advanced = Boolean(app.newJourneyAdvancedOpen);
   const modes = Object.entries(MODES).map(([id, m]) => `<button class="mode-card ${choice.mode === id ? 'selected' : ''} ${id === 'oneWay' ? 'oneway' : ''}" data-new-mode="${id}">
-    <div class="mode-head"><h4>${esc(m.name)}</h4><span class="mode-factor">${id === 'oneWay' ? 'IRREVERSIBLE' : id === 'hearth' ? 'PATIENT' : id === 'wild' ? 'BOLDER' : id === 'custom' ? 'TUNABLE' : 'INTENDED'}</span></div>
+    <div class="mode-head"><span class="mode-art">${ci('ticket', id)}</span><h4>${esc(m.name)}</h4><span class="mode-factor">${id === 'oneWay' ? 'IRREVERSIBLE' : id === 'hearth' ? 'PATIENT' : id === 'wild' ? 'BOLDER' : id === 'custom' ? 'TUNABLE' : 'INTENDED'}</span></div>
     <p>${esc(m.blurb)}</p>
   </button>`).join('');
   const oneWayNotice = choice.mode === 'oneWay'
@@ -586,7 +647,7 @@ export function renderNewJourney(app) {
     kicker: 'NEW JOURNEY',
     title: 'Choose a ticket',
     tabs: '',
-    content: `<div class="notice">Starts a new local journey. Existing saves are overwritten only after you confirm. The first 18:12 begins once you have control.</div>
+    content: `<div class="notice">${ci('tab', 'tickets', 'ui-icon ci notice-ic')}<span>Starts a new local journey. Existing saves are overwritten only after you confirm. The first 18:12 begins once you have control.</span></div>
       <div class="mode-grid">${modes}</div>
       ${oneWayNotice}
       <button class="btn btn-small advanced-toggle" data-panel-action="toggle-advanced" aria-expanded="${advanced}">${advanced ? 'Hide advanced options' : 'Advanced options'}</button>
@@ -602,7 +663,7 @@ export function renderMemorials(app) {
     kicker: 'MEMORIALS',
     title: 'Memorial tickets',
     tabs: '',
-    content: memorials.length ? `<div class="route-list">${memorials.map((m) => `<div class="route-item"><strong>${esc(m.name)} • ${esc(MODES[m.mode]?.name || m.mode)}</strong>Day ${m.day} • seed ${m.seed} • revision ${m.revision}<br><small>Frozen world. Rewatch its film, but the journey cannot resume or branch.</small></div>`).join('')}</div>` : `<div class="empty-state"><strong>No memorial tickets</strong><p>Only a One-Way journey that ends fatally leaves one here.</p></div>`,
+    content: memorials.length ? `<div class="person-list">${memorials.map((m) => `<div class="person-card"><span class="tile-art">${ci('ticket', 'oneWay')}</span><div class="tile-copy"><strong>${esc(m.name)} <small>${esc(MODES[m.mode]?.name || m.mode)}</small></strong><p>Day ${m.day} • seed ${m.seed} • revision ${m.revision}</p><small class="muted-note">Frozen world. Rewatch its film; it cannot resume.</small></div></div>`).join('')}</div>` : `<div class="empty-state"><span class="empty-art">${ci('ticket', 'oneWay')}</span><strong>No memorial tickets</strong><p>Only a One-Way journey that ends fatally leaves one here.</p></div>`,
     footer: `<button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }
@@ -633,27 +694,27 @@ export function renderSummitPanel(app) {
     content: `<div class="notice">${c.invitation.ready ? 'The five threads meet here.' : esc(c.invitation.reason)} ${c.pending.length ? `First finish: ${esc(c.pending.join('; '))}.` : ''}</div>
       <div class="journal-grid two-equal">
         <section class="journal-section">
-          <h3>1 • Track & habitat</h3>
+          <h3><span class="h-ic">${ci('building', 'raised_bridge')}</span>1 • Track &amp; habitat</h3>
           <p class="field-note">${esc(clearance)}</p>
           <div class="seed-grid">${serviceOptions}</div>
           <button class="btn btn-small" data-summit="clearance" style="margin-top:10px">Test high-water clearance</button>
           <div class="stamp-row" style="margin-top:10px"><span class="fact-stamp">${s.engine.inspectionClear === true ? 'route passes' : s.engine.inspectionClear === false ? 'route blocked' : 'not tested yet'}</span></div>
         </section>
         <section class="journal-section">
-          <h3>2 • Far witness</h3>
+          <h3><span class="h-ic">${ci('misc', 'eye')}</span>2 • Far witness</h3>
           <div class="seed-grid">${witnessOptions}</div>
           <p class="field-note">A wave is not clearance, and a rig cannot stand in for an inspector.</p>
         </section>
         <section class="journal-section">
-          <h3>3 • Water</h3>
+          <h3><span class="h-ic">${ci('misc', 'drop')}</span>3 • Water</h3>
           <div class="seed-grid">${waterOptions}</div>
           <button class="btn btn-small" data-panel-action="open-model" style="margin-top:10px">Open water model</button>
         </section>
         <section class="journal-section">
-          <h3>Checklist</h3>
+          <h3><span class="h-ic">${ci('mark', 'done')}</span>Checklist</h3>
           <p class="field-note">Nothing is committed until you begin. You can still travel, inspect and change any answer.</p>
           <div class="progress-list">
-            ${[['Invitation', c.invitation.ready], ['II5 right of entry', !c.pending.some((p) => p.startsWith('II5'))], ['III5 migration report', !c.pending.some((p) => p.startsWith('III5'))], ['Water policy', Boolean(c.water)], ['Service', Boolean(c.service)], ['Clearance tested', c.clear === true], ['Far witness chosen', Boolean(c.witness)]].map(([label, done]) => `<div class="progress-item ${done ? 'done' : ''}"><span class="num">${done ? '✓' : '·'}</span><span>${label}</span><small>${done ? 'ready' : 'open'}</small></div>`).join('')}
+            ${[['Invitation', c.invitation.ready], ['II5 right of entry', !c.pending.some((p) => p.startsWith('II5'))], ['III5 migration report', !c.pending.some((p) => p.startsWith('III5'))], ['Water policy', Boolean(c.water)], ['Service', Boolean(c.service)], ['Clearance tested', c.clear === true], ['Far witness chosen', Boolean(c.witness)]].map(([label, done]) => `<div class="progress-item ${done ? 'done' : ''}"><span class="num">${done ? pen('confirm') : ci('mark', 'open')}</span><span>${label}</span><small class="state-pill ${done ? 'on' : ''}">${done ? 'ready' : 'open'}</small></div>`).join('')}
           </div>
           <button class="btn btn-primary" data-summit="begin" ${c.readyToBegin ? '' : 'disabled'} style="margin-top:12px">Begin the last evening</button>
         </section>
@@ -821,55 +882,60 @@ export function renderPausePanel(state) {
     tabs: '',
     content: `<div class="journal-grid two-equal">
       <section class="journal-section">
-        <h3>Now</h3>
+        <h3><span class="h-ic">${ci('misc', 'eye')}</span>Now</h3>
         <p class="field-note">${formatClock(state.calendar.minute)} • day ${state.calendar.day} • ${esc(state.home.name)} • ${esc(weatherAt(state).name)}</p>
-        <div class="stamp-row"><span class="fact-stamp">${state.calendar.activeSeconds.toFixed(1)} active seconds</span><span class="fact-stamp">revision ${state.revision}</span><span class="fact-stamp">${esc(MODES[state.mode].name)}</span></div>
-        ${next ? `<div class="sketch-card" style="margin-top:14px"><span class="panel-kicker">NEXT</span><h4>${esc(next.title)}</h4><p>${esc(next.text)}</p></div>` : ''}
+        <div class="stamp-row"><span class="ichip">${ci('misc', 'spark')}<span>${state.calendar.activeSeconds.toFixed(1)} active s</span></span><span class="ichip">${ci('tab', 'tickets')}<span>rev ${state.revision}</span></span><span class="ichip">${ci('ticket', state.mode)}<span>${esc(MODES[state.mode].name)}</span></span></div>
+        ${next ? `<div class="sketch-card next-step-card" style="margin-top:14px"><span class="panel-kicker">${ci('misc', 'spark', 'ui-icon ci kicker-ic')} NEXT</span><h4>${esc(next.title)}</h4><p>${esc(next.text)}</p></div>` : ''}
       </section>
       <section class="journal-section">
-        <h3>Keys &amp; touch</h3>
-        <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>run</span><span><kbd>E</kbd>use</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span><span><kbd>Esc</kbd>pause</span></div>
-        <p class="field-note" style="margin-top:10px">Click the ground to walk; hold Shift to sprint; click a glowing object to use it. Touch: drag the left ring to walk (push to the edge to run), tap the buttons on the right.</p>
+        <h3><span class="h-ic">${pen('inspect')}</span>Keys &amp; touch</h3>
+        <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>E</kbd>use</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span><span><kbd>Esc</kbd>pause</span></div>
+        <p class="field-note" style="margin-top:10px">Click the ground to walk; hold Shift to sprint; click a glowing object to use it. Touch: drag the left ring to walk (push to the edge to run).</p>
         <p class="field-note">Menus pause time; weather cannot hurt you while one is open.</p>
       </section>
     </div>`,
-    footer: `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-small" data-panel-action="open-journal">Open journal</button><button class="btn btn-small" data-panel-action="open-settings">Settings</button><button class="btn btn-small" data-panel-action="save-now">Save now</button><button class="btn btn-small" data-panel-action="to-title">Save & return to ticket desk</button></div><button class="btn btn-primary" data-panel-action="close">Resume play</button>`,
+    footer: `<div class="footer-actions"><button class="btn btn-small" data-panel-action="open-journal">${pen('journal')} Journal</button><button class="btn btn-small" data-panel-action="open-settings">${contentIcon('tab', 'settings', 'ui-icon ci btn-ic')}<span>Settings</span></button><button class="btn btn-small" data-panel-action="save-now">${pen('confirm')} Save</button><button class="btn btn-small" data-panel-action="to-title">${contentIcon('tab', 'tickets', 'ui-icon ci btn-ic')}<span>Ticket desk</span></button></div><button class="btn btn-primary" data-panel-action="close">Resume play</button>`,
   };
 }
 
 export function renderShop(app, tab = 'seeds') {
   const s = app.state;
+  const tabIcon = { seeds: ['crop', 'pocket_bean'], materials: ['misc', 'wrench'], sell: ['misc', 'coin'], labor: ['misc', 'hand'] };
   const tabs = [['seeds', 'Seed library'], ['materials', 'Repair counter'], ['sell', 'Sell harvest'], ['labor', 'Labor board']]
-    .map(([id, label]) => `<button class="panel-tab" aria-selected="${tab === id}" data-shop-tab="${id}">${label}</button>`).join('');
+    .map(([id, label]) => `<button class="panel-tab tab-with-icon" aria-selected="${tab === id}" data-shop-tab="${id}">${ci(tabIcon[id][0], tabIcon[id][1])}<span>${label}</span></button>`).join('');
   let content = '';
   if (tab === 'seeds') {
-    content = `<div class="notice">Seeds cost less than they sell for. The Last Bell is never sold. Packets restock at dawn; with an empty purse, ask for a pocket bean.</div>
+    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Seeds cost less than they sell for. The Last Bell is never sold. Packets restock at dawn; with an empty purse, ask for a pocket bean.</span></div>
       <div class="plan-grid">${Object.entries(CROPS).filter(([id, c]) => id !== 'last_bell' && !c.story).map(([id, c]) => {
         const price = Math.max(1, Math.ceil(c.seedPrice || 2));
-        return `<article class="plan-card">
+        const owned = s.inventory.seeds[id] || 0;
+        return `<article class="plan-card plan-art-card">
+          <span class="plan-art">${ci('crop', id)}</span>
           <span class="panel-kicker">${c.family.toUpperCase()} • ${c.targetHours} GAME HOURS</span>
           <h4>${esc(c.name)}</h4><p>${esc(c.look)}</p>
-          <div class="plan-meta"><span>water ${c.water.join('–')}</span><span>${esc(c.light)}</span><span>yield ${c.yield}</span><span>sell ${c.price}</span></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:9px"><strong>${price} washers</strong><span class="tag">packet ${s.inventory.seeds[id] || 0}</span></div>
-          <button class="btn btn-small" data-shop-buy-seed="${id}" style="margin-top:8px">Buy one packet</button>
+          <div class="plan-meta"><span class="ichip">${ci('misc', 'drop')}<span>water ${c.water.join('–')}</span></span><span class="ichip">${ci('misc', c.light === 'shade' ? 'shade' : 'sun')}<span>${esc(c.light)}</span></span><span class="ichip">${ci('misc', 'basket')}<span>yield ${c.yield}</span></span><span class="ichip">${ci('misc', 'coin')}<span>sell ${c.price}</span></span></div>
+          <div class="shop-row"><strong>${ci('misc', 'coin')}<span>${price} washers</span></strong>${owned ? `<span class="count-badge" title="packets">${owned}</span>` : ''}</div>
+          <button class="btn btn-small" data-shop-buy-seed="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Buy one packet</span></button>
         </article>`;
       }).join('')}</div>`;
   } else if (tab === 'materials') {
-    content = `<div class="notice">A brace is two scrap and a rope; glass is two sand and a heat station; a lens is glass and a salt chip. Parts here save time, not cost.</div>
-      <div class="plan-grid">${Object.entries(SHOP_MATERIALS).map(([id, m]) => `<article class="plan-card">
-        <h4>${esc(m.name)}</h4><p>${esc(materialNote(id))}</p><div class="plan-meta"><span>${m.price} washers</span><span>have ${s.inventory.items[id] || 0}</span></div>
-        <button class="btn btn-small" data-shop-buy-material="${id}" style="margin-top:8px">Buy one</button>
+    content = `<div class="notice">${ci('misc', 'wrench', 'ui-icon ci notice-ic')}<span>A brace is two scrap and a rope; glass is two sand and a heat station; a lens is glass and a salt chip. Parts here save time, not cost.</span></div>
+      <div class="plan-grid">${Object.entries(SHOP_MATERIALS).map(([id, m]) => `<article class="plan-card plan-art-card">
+        <span class="plan-art">${ci('material', id)}</span>
+        <h4>${esc(m.name)}</h4><p>${esc(materialNote(id))}</p>
+        <div class="plan-meta"><span class="ichip">${ci('misc', 'coin')}<span>${m.price} washers</span></span><span class="ichip"><span>have ${s.inventory.items[id] || 0}</span></span></div>
+        <button class="btn btn-small" data-shop-buy-material="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Buy one</span></button>
       </article>`).join('')}</div>`;
   } else if (tab === 'sell') {
     const items = Object.entries(s.inventory.ingredients).filter(([, n]) => n > 0);
-    content = `<div class="notice">Prices vary by local need. Story specimens and the Last Bell are not sold.</div>
-      <div class="route-list">${items.length ? items.map(([id, n]) => `<div class="route-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><strong>${esc(CROPS[id]?.name || id)} × ${n}</strong>base price ${CROPS[id]?.price || 1} washers</span><button class="btn btn-small" data-shop-sell="${id}">Sell one</button></div>`).join('') : '<div class="empty-item">Dry storage is empty.</div>'}</div>`;
+    content = `<div class="notice">${ci('misc', 'coin', 'ui-icon ci notice-ic')}<span>Prices vary by local need. Story specimens and the Last Bell are not sold.</span></div>
+      <div class="person-list">${items.length ? items.map(([id, n]) => `<div class="person-card sell-row"><span class="tile-art">${ci('crop', id)}</span><div class="tile-copy"><strong>${esc(CROPS[id]?.name || id)} <span class="count-badge">×${n}</span></strong><small>base price ${CROPS[id]?.price || 1} washers</small></div><button class="btn btn-small" data-shop-sell="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Sell one</span></button></div>`).join('') : '<div class="empty-item">Dry storage is empty.</div>'}</div>`;
   } else {
-    content = `<div class="notice">No job needs fast tapping or a fee. The ten-second pulley shift pays 4 washers a day. No pocket bean left? The library lends one.</div>
+    content = `<div class="notice">${ci('misc', 'hand', 'ui-icon ci notice-ic')}<span>No job needs fast tapping or a fee. The ten-second pulley shift pays 4 washers a day. No pocket bean left? The library lends one.</span></div>
       <div class="seed-grid">
-        <button class="seed-btn" data-shop-action="labor_shift"><strong>Ten-second pulley shift</strong>Once per day • +4 washers.</button>
-        <button class="seed-btn" data-shop-action="free_seed"><strong>Ask the seed library</strong>When you have under 3 washers and no pocket-bean packet.</button>
-        <button class="seed-btn" data-shop-action="lost_pepper"><strong>Restore the lost pepper light strip</strong>8 washers • two lit hours, one dark hour • bell pepper, not the Last Bell.</button>
+        <button class="seed-btn seed-tile" data-shop-action="labor_shift"><span class="tile-art">${ci('misc', 'hand')}</span><span class="tile-copy"><strong>Ten-second pulley shift</strong><small>Once per day • +4 washers</small></span></button>
+        <button class="seed-btn seed-tile" data-shop-action="free_seed"><span class="tile-art">${ci('crop', 'pocket_bean')}</span><span class="tile-copy"><strong>Ask the seed library</strong><small>Under 3 washers, no bean packet</small></span></button>
+        <button class="seed-btn seed-tile" data-shop-action="lost_pepper"><span class="tile-art">${ci('crop', 'bell_pepper')}</span><span class="tile-copy"><strong>Restore the lost pepper strip</strong><small>8 washers • two lit hours, one dark</small></span></button>
       </div>`;
   }
   return {
@@ -877,7 +943,7 @@ export function renderShop(app, tab = 'seeds') {
     title: 'Shop',
     tabs,
     content,
-    footer: `<span class="fact-stamp">${s.inventory.washers} washers • ${s.plots.filter((p) => p.unlocked).length}/8 station squares open</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+    footer: `<span class="fact-stamp">${ci('misc', 'coin')}${s.inventory.washers} washers • ${s.plots.filter((p) => p.unlocked).length}/8 squares open</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
     shopTab: tab,
   };
 }
@@ -963,10 +1029,11 @@ export function renderSmallStories(app) {
   const selected = Array.from({ length: 8 }, (_, i) => SMALL_STORIES[(start + i) % SMALL_STORIES.length]);
   const cards = selected.map((story) => {
     const done = s.smallStories.done.includes(story.id);
-    return `<article class="plan-card ${done ? 'selected' : ''}">
+    return `<article class="plan-card plan-art-card ${done ? 'selected' : ''}">
+      <span class="plan-art">${ci('misc', 'spark')}</span>
       <span class="panel-kicker">${esc(story.place).toUpperCase()} • ${done ? 'DONE' : 'AVAILABLE'}</span>
       <h4>${esc(story.name)}</h4><p>${esc(story.line)}</p>
-      ${done ? `<span class="tag">${esc(story.result)}</span>` : `<button class="btn btn-small" data-small-story="${story.id}">${esc(story.action)}</button>`}
+      ${done ? `<span class="tag">${pen('confirm')} ${esc(story.result)}</span>` : `<button class="btn btn-small" data-small-story="${story.id}">${esc(story.action)}</button>`}
       ${story.id === 'unnamed_fruit' && !done ? `<input id="small-nickname" type="text" maxlength="30" placeholder="A private local nickname" style="width:100%;min-height:40px;margin-top:8px;border:1px solid #927255;background:#fff9e9;padding:7px;border-radius:4px 10px 4px 10px">` : ''}
     </article>`;
   }).join('');
@@ -974,7 +1041,7 @@ export function renderSmallStories(app) {
     kicker: `SMALL DETOURS • ${s.smallStories.done.length}/8 DONE`,
     title: 'Small detours',
     tabs: '',
-    content: `<div class="notice">Optional side moments. Eight appear per seed; each leaves a small visible change. Some lead to brass tickets.</div><div class="plan-grid">${cards}</div>`,
+    content: `<div class="notice">${ci('misc', 'spark', 'ui-icon ci notice-ic')}<span>Optional side moments. Eight appear per seed; each leaves a small visible change.</span></div><div class="plan-grid">${cards}</div>`,
     footer: `<span class="fact-stamp">Nickname (journal only): ${esc(s.smallStories.nicknames.at(-1)?.name || 'none yet')}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }

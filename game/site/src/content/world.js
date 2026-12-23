@@ -366,6 +366,44 @@ export const RESIDENTS = {
     likes: 'Keeping one patch of shade in the same relative place all afternoon.',
     lines: ['The grass moves one breath after the flag.', 'A loop travels out through the water and returns with a pause.'],
   },
+  // The Last Evening Company: four guests who only turn up for the finale.
+  // Their asks live in content/endgame.js and sim/evening.js.
+  brazier: {
+    id: 'brazier', name: 'Brazier', role: 'kettle automaton, anxious host',
+    pronouns: 'he', home: 'station-kettle',
+    silhouette: 'A squat copper kettle on three little legs, a long pipe arm that ends in a lantern, one lid that rattles when he is nervous.',
+    wants: 'To pour something warm for everybody at once.',
+    fear: 'Being left off the guest list.',
+    likes: 'Coal, polished brass and being told the tea is ready.',
+    lines: ['I brought the warm one.', 'Is it evening yet? It feels like evening.'],
+  },
+  sallow: {
+    id: 'sallow', name: 'Sallow', role: 'leaf-mantled butler',
+    pronouns: 'they', home: 'canopy-report',
+    silhouette: 'Tall and thin as a reed, a cloak of layered pale leaves with wisteria hanging from the shoulders, a tray with a teapot held at chin height.',
+    wants: 'One proper ceremony, with two cups and no interruptions.',
+    fear: 'An evening that happens without being poured.',
+    likes: 'Keemun, folded napkins and a fresh page in the visitors’ book.',
+    lines: ['An evening without tea is still an evening.', 'Two cups. One is for later.'],
+  },
+  winds: {
+    id: 'winds', name: 'The Loose Winds', role: 'three kites with sticky fingers',
+    pronouns: 'they', home: 'sound-mooring',
+    silhouette: 'Three small paper-wing kites stitched around a round ear, a luminous bell hanging between them, trailing beads of light.',
+    wants: 'Whatever is shiny, for a while, and then to give it back.',
+    fear: 'A shelf with nothing on it worth borrowing.',
+    likes: 'Glazed washers, ribbons and being chased in good humour.',
+    lines: ['We’ll bring the ribbons.', 'It followed us home.'],
+  },
+  trundle: {
+    id: 'trundle', name: 'The Trundle', role: 'three beetle-ball porters, one job',
+    pronouns: 'they', home: 'ward-tray',
+    silhouette: 'Three round shell-backed porters roped in a row, moss on their shoulders, one striped windsock on a pole above them.',
+    wants: 'One trip, signed and paid, and nobody standing in the road.',
+    fear: 'A hill with no top and a manifest with no signature.',
+    likes: 'Rope, round things and a job that ends before supper.',
+    lines: ['Lantern rig, one trip.', 'Up the hill by evening.'],
+  },
 };
 
 export const SPECIES = {
