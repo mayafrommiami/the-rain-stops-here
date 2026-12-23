@@ -1058,6 +1058,7 @@ export class GameRenderer {
     this.quality = QUALITY[name];
     this.renderer.setPixelRatio(clamp(window.devicePixelRatio || 1, 0.75, this.quality.dpr));
     this.resize(this.width, this.height);
+    this.lighting?.onQualityChange?.();
   }
 
   frameHero() {

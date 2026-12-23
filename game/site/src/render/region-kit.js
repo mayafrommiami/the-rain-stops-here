@@ -10,6 +10,7 @@ import {
 } from './asset-kit.js';
 import { dressRegion } from './region-life.js';
 import { enlivenCreatures } from './creature-life.js';
+import { populateCompany } from './company.js';
 
 const TAU = Math.PI * 2;
 const QUALITY_SCALE = Object.freeze({ low: 0.44, medium: 0.7, high: 1, ultra: 1.18 });
@@ -3239,6 +3240,7 @@ export function buildRegion(id, opts = {}) {
   spec.build(ctx);
   dressRegion(ctx, id, spec);
   enlivenCreatures(ctx, id, spec);
+  populateCompany(ctx, id, spec);
   const center = new THREE.Vector3(...spec.camera.center);
   const vista = new THREE.Vector3(...spec.vista.center);
   const bounds = { ...spec.bounds };

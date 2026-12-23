@@ -34,7 +34,6 @@ export function ensureEvening(state) {
   const oldMorning = ev.morning && typeof ev.morning === 'object' ? ev.morning : {};
   ev.guests = Object.fromEntries(EVENING_GUEST_IDS.map((id) => [id, Boolean(oldGuests[id])]));
   ev.morning = Object.fromEntries(EVENING_MORNING_IDS.map((id) => [id, Boolean(oldMorning[id])]));
-  void d;
   if (!Array.isArray(ev.lanterns)) ev.lanterns = d.lanterns.slice();
   while (ev.lanterns.length < 4) ev.lanterns.push(false);
   ev.lanterns = ev.lanterns.slice(0, 4).map(Boolean);

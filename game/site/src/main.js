@@ -956,9 +956,12 @@ class RainApp {
     this.flushInput();
     const canPass = Boolean(this.state.engine.graduationNear);
     const ev = eveningStatus(this.state);
-    const company = ev.guestCount
-      ? `${ev.guestCount} of ${ev.guestTotal} guests are here, ${ev.lanternCount} of 4 lanterns lit${ev.wordsChoice ? `, and the flag will carry ${ev.wordsChoice}` : ''}.`
-      : 'The corner lanterns are still dark. Guests around the valley answer to Inspect (C) — or the flag can go up without them.';
+    const companyBits = [];
+    if (ev.guestCount) companyBits.push(`${ev.guestCount} of ${ev.guestTotal} guests are here, ${ev.lanternCount} of 4 lanterns lit`);
+    else companyBits.push('the corner lanterns are still dark');
+    if (ev.wordsChoice) companyBits.push(`the flag will carry ${ev.wordsChoice}`);
+    if (ev.teaShared) companyBits.push('the tea is poured');
+    const company = `${companyBits.join(', ')}. ${ev.guestCount ? '' : 'Guests around the valley answer to Inspect (C) — or the flag can go up without them. '}`.trim();
     const pick = await this.ui.showDialogue({
       speaker: 'The last evening • 18:12',
       text: `The route is inspected. Water policy: ${this.state.engine.waterPolicy}. Service: ${this.state.engine.service}. The red latch is ${this.state.engine.inspectionClear ? 'clear to release only after a qualified reply' : 'still closed'}. ${company} What does the red flag do?`,

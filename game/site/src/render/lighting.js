@@ -136,7 +136,8 @@ class Lighting {
     this.accents = null;
     this.accentData = null;
     this.overlay = null;
-    this.overlaySig = '';
+    this.overlayKey = null;
+    this.overlayDisplay = '';
     this.glowTex = null;
     this.poolGeo = null;
     this.shaftCol = new THREE.Color();
@@ -199,6 +200,12 @@ class Lighting {
     copyTarget(this.cur, this.target);
     this.apply();
     this.ready = true;
+  }
+
+  /** Rebuild (or drop) the lantern accents when the quality preset changes. */
+  onQualityChange() {
+    this.qualityName = this.gr.qualityName || 'medium';
+    this.buildAccents();
   }
 
   setActive(active) {
@@ -536,23 +543,26 @@ class Lighting {
       }
     }
 
-    // Overlay: update the CSS variables only when they move noticeably.
+    // Overlay: compare rounded numbers first and only build strings / touch
+    // the DOM when a value actually moves (no per-frame allocations).
     if (this.overlay) {
-      const a = Math.round(c.gradeA * 100) / 100;
-      const b = Math.round(c.gradeB * 100) / 100;
-      const tint = `${Math.round(c.gradeTint[0])},${Math.round(c.gradeTint[1])},${Math.round(c.gradeTint[2])}`;
-      const edge = `${Math.round(c.gradeEdge[0])},${Math.round(c.gradeEdge[1])},${Math.round(c.gradeEdge[2])}`;
-      const sig = `${tint}|${a}|${edge}|${b}`;
-      if (sig !== this.overlaySig) {
-        this.overlaySig = sig;
+      const a = Math.round(c.gradeA * 100);
+      const b = Math.round(c.gradeB * 100);
+      const tr = Math.round(c.gradeTint[0]), tg = Math.round(c.gradeTint[1]), tb = Math.round(c.gradeTint[2]);
+      const er = Math.round(c.gradeEdge[0]), eg = Math.round(c.gradeEdge[1]), eb = Math.round(c.gradeEdge[2]);
+      const op = Math.round(clamp(0.72 + 0.28 * clamp(c.lamp, 0, 1), 0, 1) * 100);
+      const prev = this.overlayKey;
+      if (!prev || prev[0] !== tr || prev[1] !== tg || prev[2] !== tb || prev[3] !== a || prev[4] !== er || prev[5] !== eg || prev[6] !== eb || prev[7] !== b || prev[8] !== op) {
+        this.overlayKey = [tr, tg, tb, a, er, eg, eb, b, op];
         const st = this.overlay.style;
-        st.setProperty('--lt-t', tint);
-        st.setProperty('--lt-a', String(a));
-        st.setProperty('--lt-e', edge);
-        st.setProperty('--lt-b', String(b));
-        st.opacity = String(clamp(0.72 + 0.28 * clamp(c.lamp, 0, 1), 0, 1));
+        st.setProperty('--lt-t', `${tr},${tg},${tb}`);
+        st.setProperty('--lt-a', (a / 100).toFixed(2));
+        st.setProperty('--lt-e', `${er},${eg},${eb}`);
+        st.setProperty('--lt-b', (b / 100).toFixed(2));
+        st.opacity = (op / 100).toFixed(2);
       }
-      this.overlay.style.display = this.active && !gr.invariantMode ? 'block' : 'none';
+      const vis = this.active && !gr.invariantMode ? 'block' : 'none';
+      if (this.overlayDisplay !== vis) { this.overlayDisplay = vis; this.overlay.style.display = vis; }
     }
     return rainAmt;
   }
