@@ -403,9 +403,13 @@ export function createPainterlyMaterials(opts = {}) {
       transparent: true, opacity: 0.9, clearcoat: 0.55, depthWrite: false,
     }),
     glass: new THREE.MeshPhysicalMaterial({
+      // No `transmission`: any transmissive material makes three.js render the
+      // whole scene a second time into a transmission buffer, which halved the
+      // frame rate wherever greenhouse panes or glass rails were in view. A
+      // clearcoated translucent sheet reads the same at this scale.
       name: 'Botanical Glass',
       color: 0xa6d2d5, roughness: 0.12, metalness: 0.02,
-      transparent: true, opacity: 0.34, transmission: 0.15, depthWrite: false, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.18, depthWrite: false, side: THREE.DoubleSide,
     }),
     glassWarm: new THREE.MeshPhysicalMaterial({
       name: 'Amber Glass',
@@ -1426,7 +1430,7 @@ function createSedge(opts = {}) {
   const wire = new THREE.MeshStandardMaterial({ color: 0x79614e, roughness: 0.78 });
   const hood = new THREE.MeshPhysicalMaterial({
     color: 0x9fc9a3, roughness: 0.28, transparent: true, opacity: 0.68,
-    transmission: 0.12, side: THREE.DoubleSide, depthWrite: false,
+    clearcoat: 0.4, clearcoatRoughness: 0.3, side: THREE.DoubleSide, depthWrite: false,
   });
   const spine = addGroup(root, 0, 1.12, 0);
   addMesh(spine, new THREE.CapsuleGeometry(0.075, 0.78, 5, 8), wire, 0, 0, 0);

@@ -273,6 +273,7 @@ export class GameRenderer {
     this.anchors = this.world.anchors;
     this.applyPalette(this.regionId);
     this.world.updateAccess(state, true);
+    this.updateRegionLights(this.regionId);
     this.refreshResidents(state);
     this.refreshFarm(state);
     this.refreshStationProps(state);
@@ -285,6 +286,22 @@ export class GameRenderer {
       this.cameraReady = true;
     }
     this.canvas.dataset.region = this.regionId;
+  }
+
+  // Every district carries its own point-lit lanterns, braziers and jars, but
+  // only the district the player is standing in needs them on: three.js
+  // evaluates every visible point light for every lit pixel, and the ten
+  // districts together hold around thirty, which cost roughly half of the
+  // frame rate in the station. Lights elsewhere stay built and keep their
+  // authored intensity; they are simply switched off until that district loads.
+  updateRegionLights(activeId) {
+    if (!this.world?.regions) return;
+    for (const [id, region] of this.world.regions) {
+      const on = id === activeId;
+      region.group?.traverse?.((o) => {
+        if (o.isPointLight || o.isSpotLight) o.visible = on;
+      });
+    }
   }
 
   focusRegion(regionId, state = this.state, { teleport = true } = {}) {
