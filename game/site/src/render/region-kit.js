@@ -8,6 +8,8 @@ import {
   createDustMotes,
   createRainCurtain,
 } from './asset-kit.js';
+import { dressRegion } from './region-life.js';
+import { enlivenCreatures } from './creature-life.js';
 
 const TAU = Math.PI * 2;
 const QUALITY_SCALE = Object.freeze({ low: 0.44, medium: 0.7, high: 1, ultra: 1.18 });
@@ -46,7 +48,7 @@ function createCtx(id, opts = {}) {
   const geometryCache = new Map();
 
   const ctx = {
-    id, root: group, quality, q, seed, rand, materials, anchors, animated, actors,
+    id, root: group, quality, q, seed, rand, materials, anchors, animated, actors, walkAreas: opts.walkAreas || [],
     addAnchor(name, x, y, z, label = name, radius = 1.7) {
       const position = new THREE.Vector3(x, y, z);
       anchors[name] = { position, label, radius };
@@ -403,6 +405,13 @@ function addArch(ctx, x, y, z, w, h, o = {}) {
   if (o.rot) g.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
   const mat = o.material ?? ctx.materials.brick;
   const thick = o.thick ?? 0.36;
+  if (o.plinth) {
+    // Stone footings reach down to the ground for an arch that stands just
+    // outside a raised deck (the west seam of the station platform).
+    for (const sx of [-w / 2, w / 2]) {
+      ctx.box(thick + 0.26, o.plinth, thick * 1.15 + 0.26, ctx.materials.stoneDark, sx, -o.plinth / 2 + 0.02, 0, { parent: g });
+    }
+  }
   ctx.box(thick, h, thick * 1.15, mat, -w / 2, h / 2, 0, { parent: g });
   ctx.box(thick, h, thick * 1.15, mat, w / 2, h / 2, 0, { parent: g });
   ctx.torus(w / 2, thick * 0.54, mat, 0, h, 0, { parent: g, arc: Math.PI, rot: [0, 0, 0] });
@@ -444,7 +453,25 @@ function addSimpleHouse(ctx, x, z, w, d, h, o = {}) {
     : ctx.group(o.name ?? 'Dwelling', x, o.y ?? 0, z);
   const wall = o.wall ?? ctx.materials.brickDark;
   const roof = o.roof ?? ctx.materials.terracotta;
-  ctx.box(w, h, d, wall, 0, h / 2, 0, { parent: g });
+  if (o.shell) {
+    // Walkable-safe walls: a house wider than the world's auto-collider limit
+    // (6.5 m) would otherwise never block the player. The front face stays a
+    // single slim plane behind the door and kitchen bay (the dooryard anchors
+    // keep that side clear), while the back and both side walls are built as
+    // separate slabs the collider pass can see, so Purl can never walk through
+    // the walls or shelter inside the house.
+    const tw = o.wallThickness ?? 0.8;
+    // Deep back wall: its slab centre (not the outer face) sits far enough
+    // from the pressure-hatch anchor apron that the collider pass keeps it.
+    const bw = o.backThickness ?? 1.1;
+    ctx.box(w, h, 0.2, wall, 0, h / 2, d / 2 - 0.1, { parent: g });
+    for (const sx of [-1, 1]) {
+      ctx.box(w / 2, h, bw, wall, sx * w / 4, h / 2, -d / 2 + bw / 2, { parent: g });
+      ctx.box(tw, h, d, wall, sx * (w / 2 - tw / 2), h / 2, 0, { parent: g });
+    }
+  } else {
+    ctx.box(w, h, d, wall, 0, h / 2, 0, { parent: g });
+  }
   ctx.box(w + 0.28, 0.3, d + 0.28, ctx.materials.stoneDark, 0, 0.15, 0, { parent: g });
   addGableRoof(ctx, 0, h + 0.05, 0, w + 0.5, d + 0.45, o.roofHeight ?? 1.1, roof, { parent: g, rotY: o.rotY ?? 0 });
   if (o.windows !== false) {
@@ -781,9 +808,11 @@ function addStationCharm(ctx) {
     }
     for (const [x, len, n] of [[-0.85, 1.15, 5], [-0.3, 0.85, 4], [0.35, 1.3, 6], [0.95, 0.75, 3]]) wisteriaStrand(g, x, 2.45, 0.0, len, n);
     fairyString(g, [-1.05, 2.36, 0.12], [1.05, 2.36, 0.12], 0.28, 8);
-    ctx.cyl(0.17, 0.125, 0.27, m.terracotta, -1.5, 0.135, 0.34, { parent: g, seg: 10 });
+    // Bloom pot on the east side of the arbor so it clears the canopy pillar
+    // footing that stands just west of the west post.
+    ctx.cyl(0.17, 0.125, 0.27, m.terracotta, 1.72, 0.135, 0.34, { parent: g, seg: 10 });
     for (let i = 0; i < 7; i += 1) {
-      ctx.sphere(0.05, i % 2 ? lilac : lilacPale, -1.5 + (i - 3) * 0.04, 0.36 + (i % 3) * 0.055, 0.34 + (i % 2 ? 0.035 : -0.03), { parent: g, seg: 7, cast: false });
+      ctx.sphere(0.05, i % 2 ? lilac : lilacPale, 1.72 + (i - 3) * 0.04, 0.36 + (i % 3) * 0.055, 0.34 + (i % 2 ? 0.035 : -0.03), { parent: g, seg: 7, cast: false });
     }
   }
 
@@ -933,13 +962,17 @@ function stationBlock(ctx) {
       ctx.plane(pw, pd, i % 4 === 0 ? m.water : m.stoneDark, x, 0.566, z, { parent: plaza, rot: [-Math.PI / 2, 0, pr], cast: false });
     }
   }
-  // Low brick planters/bollards keep the walking lane open.
-  for (const x of [-18.2, -2.7, 1.9, 15.6, 23.2]) {
+  // Low brick planters/bollards keep the walking lane open. (The old west
+  // bollard at local x -18.2 stood in the Lantern Ice Road lane at world
+  // x -15.7, so it is left out.)
+  for (const x of [-2.7, 1.9, 15.6, 23.2]) {
     ctx.cyl(0.14, 0.18, 0.6, m.brass, x, 0.86, -2.92, { parent: plaza, seg: 8 });
     ctx.sphere(0.18, m.brass, x, 1.2, -2.92, { parent: plaza, seg: 9 });
   }
-  // Gutter: a visible bright current running east from the bench and bed.
-  const gutter = ctx.group('Bright gutter', 2.4, 0.58, 2.2);
+  // Gutter: a visible bright current running along the back of the walking
+  // lane. It is set at z 1.5 so the wake-up spot (0.2, 2.25) and the safe
+  // spawn (0.25, 2.45) stand on open paving beside it, not in the channel.
+  const gutter = ctx.group('Bright gutter', 2.4, 0.58, 1.5);
   ctx.box(7.6, 0.10, 0.42, m.stoneDark, 0, 0, 0, { parent: gutter });
   ctx.box(7.4, 0.055, 0.25, m.water, 0, 0.08, 0, { parent: gutter, cast: false });
   ctx.box(7.6, 0.13, 0.10, m.terracotta, 0, 0.04, -0.25, { parent: gutter });
@@ -998,18 +1031,28 @@ function stationBlock(ctx) {
   }
 
   // Greenhouse: iron-and-brass arched glass house crowded with wet leaves.
-  const gh = ctx.group('Greenhouse', 13.8, 0.56, 7.0);
-  ctx.box(7.2, 0.72, 4.8, m.brickDark, 0, 0.36, 0, { parent: gh });
-  ctx.box(6.85, 0.13, 4.45, m.stoneWet, 0, 0.78, 0, { parent: gh });
+  // It now stands wholly on the terrace garden (z 6.7..10.0), just south of
+  // the Canopy hand-tow road that leaves east along z = 4.5, so the platform
+  // deck behind it stays clear for walking and looping.
+  const gh = ctx.group('Greenhouse', 13.8, 0.48, 8.35);
+  const ghD = 3.3, ghH = ghD / 2, ghPostZ = ghH - 0.27, ghGlassZ = ghH + 0.04;
+  // The brick base is laid as three abutting slabs: a wide centre (hidden
+  // from the auto-collider by the anchor apron) and two 0.7 m end kerbs whose
+  // centres sit just outside that apron, so their colliders close the rim
+  // and the player cannot stand inside the brickwork from the east or west.
+  ctx.box(0.7, 0.72, ghD, m.brickDark, -3.25, 0.36, 0, { parent: gh });
+  ctx.box(5.8, 0.72, ghD, m.brickDark, 0, 0.36, 0, { parent: gh });
+  ctx.box(0.7, 0.72, ghD, m.brickDark, 3.25, 0.36, 0, { parent: gh });
+  ctx.box(6.85, 0.13, ghD - 0.3, m.stoneWet, 0, 0.78, 0, { parent: gh });
   for (let i = 0; i < 5; i++) {
     const x = -3.0 + i * 1.5;
-    ctx.box(0.11, 2.75, 0.12, m.brass, x, 2.15, 2.13, { parent: gh });
-    ctx.box(0.11, 2.75, 0.12, m.brass, x, 2.15, -2.13, { parent: gh });
-    ctx.torus(1.5, 0.075, m.brass, x, 3.1, 0, { parent: gh, rot: [0, Math.PI / 2, 0], arc: Math.PI });
+    ctx.box(0.11, 2.75, 0.12, m.brass, x, 2.15, ghPostZ, { parent: gh });
+    ctx.box(0.11, 2.75, 0.12, m.brass, x, 2.15, -ghPostZ, { parent: gh });
+    ctx.torus(1.42, 0.075, m.brass, x, 3.1, 0, { parent: gh, rot: [0, Math.PI / 2, 0], arc: Math.PI });
   }
   for (const y of [1.05, 2.05, 3.05]) {
-    ctx.box(6.7, 0.075, 0.10, m.brass, 0, y, 2.15, { parent: gh });
-    ctx.box(6.7, 0.075, 0.10, m.brass, 0, y, -2.15, { parent: gh });
+    ctx.box(6.7, 0.075, 0.10, m.brass, 0, y, ghPostZ, { parent: gh });
+    ctx.box(6.7, 0.075, 0.10, m.brass, 0, y, -ghPostZ, { parent: gh });
   }
   ctx.box(6.75, 0.09, 0.1, m.brass, 0, 3.92, 0, { parent: gh });
   // Curved roof glazing panels with a couple of missing panes.
@@ -1017,48 +1060,59 @@ function stationBlock(ctx) {
     for (let side = -1; side <= 1; side += 2) {
       if ((i === 2 && side === 1) || (i === 5 && side === -1)) continue;
       const a = side * 0.62 + 0.04;
-      ctx.plane(1.42, 1.6, m.glass, -2.8 + i * 0.8, 3.60, side * 0.78,
+      ctx.plane(1.42, 1.5, m.glass, -2.8 + i * 0.8, 3.60, side * 0.72,
         { parent: gh, rot: [-Math.PI / 2 + side * 0.86, 0, 0], cast: false });
     }
   }
   for (let i = 0; i < 5; i++) {
-    // Front glass walls.
-    if (i !== 2) ctx.plane(1.26, 2.72, m.glass, -2.8 + i * 1.4, 2.17, 2.16, { parent: gh, cast: false });
+    // Front (south) and back (north) glass walls; the centre front pane is
+    // missing (the doorway the pointer can see through) and one back pane too.
+    if (i !== 2) ctx.plane(1.26, 2.72, m.glass, -2.8 + i * 1.4, 2.17, ghGlassZ, { parent: gh, cast: false });
+    if (i !== 3) ctx.plane(1.26, 2.72, m.glass, -2.8 + i * 1.4, 2.17, -ghH + 0.02, { parent: gh, cast: false });
   }
   // Plants inside, including a warm hanging lamp.
   const greenhousePlantCount = Math.max(6, Math.round(13 * ctx.q));
   for (let i = 0; i < greenhousePlantCount; i++) {
     const px = -2.8 + ctx.rand() * 5.6;
-    const pz = -1.65 + ctx.rand() * 2.9;
+    const pz = -1.1 + ctx.rand() * 2.2;
     if (i % 4 === 0) ctx.tree(px, pz, { parent: gh, y: 0.86, scale: 0.33, style: i % 2 ? 'gold' : 'round', seed: i + 30 });
     else ctx.plant(px, 0.86, pz, ['bell', 'reed', 'bean', 'hinge'][i % 4], { parent: gh, growth: 0.9 + ctx.rand() * 0.3, scale: 0.95 });
   }
-  addPlanter(ctx, -1.6, 0.86, 1.55, 2.25, 0.58, 'fern', { parent: gh });
+  addPlanter(ctx, -1.6, 0.86, 1.0, 2.25, 0.58, 'fern', { parent: gh });
   ctx.lamp(0.8, 3.05, 0.3, { parent: gh, style: 'hanging', color: 0xffc465, light: true, intensity: 2.0, distance: 9, seed: 12 });
 
   // Kettle room, its noisy stove, the refuge door and warm window.
-  const kettle = ctx.group('Kettle room', -11.2, 0.56, 7.0);
-  addSimpleHouse(ctx, 0, 0, 7.6, 5.0, 3.3, {
-    parent: kettle, chimney: true, lamp: false, windowCount: 2, coolWindow: 1, roofHeight: 1.35, name: 'Kettle shelter',
+  // The house stands wholly on the terrace garden, south of the platform's
+  // last paving row (z 6.05): its back wall is at z 6.7 and the roof overhang
+  // (d + 0.45) stops at z 6.395, so nothing of it projects over the deck. It
+  // is a long, shallow station house (7.6 x 2.8) whose door, kitchen bay and
+  // stove still face the south walk strip at z 9.5, keeping the stove/door
+  // anchors where the standing strip at z 11.3..11.5 can reach them. The
+  // west side is kept east of the Lantern Ice Road lane (x = -15, clear
+  // corridor -16.76..-13.24) so the road never runs through a wall.
+  const kettle = ctx.group('Kettle room', -8.2, 0.48, 8.1);
+  const face = 1.4; // local z of the front wall (world z 9.5)
+  addSimpleHouse(ctx, 0, 0, 7.6, 2.8, 3.3, {
+    parent: kettle, chimney: true, lamp: false, windowCount: 2, coolWindow: 1, roofHeight: 1.35, name: 'Kettle shelter', shell: true,
   });
   // Big arched door and layered porch.
-  ctx.box(1.75, 2.45, 0.18, m.woodDark, 1.1, 1.23, 2.58, { parent: kettle });
-  ctx.torus(0.875, 0.16, m.brick, 1.1, 2.45, 2.6, { parent: kettle, arc: Math.PI });
-  ctx.box(0.09, 1.6, 0.16, m.brass, 1.1, 1.15, 2.69, { parent: kettle });
-  ctx.sphere(0.09, m.brass, 0.86, 1.2, 2.73, { parent: kettle, seg: 8 });
-  addPorchSteps(ctx, 1.1, -0.32, 3.15, 2.3, 0, m.stoneDark);
+  ctx.box(1.75, 2.45, 0.18, m.woodDark, 1.1, 1.23, face + 0.08, { parent: kettle });
+  ctx.torus(0.875, 0.16, m.brick, 1.1, 2.45, face + 0.10, { parent: kettle, arc: Math.PI });
+  ctx.box(0.09, 1.6, 0.16, m.brass, 1.1, 1.15, face + 0.19, { parent: kettle });
+  ctx.sphere(0.09, m.brass, 0.86, 1.2, face + 0.23, { parent: kettle, seg: 8 });
+  addPorchSteps(ctx, 1.1, -0.32, face + 0.65, 2.3, 0, m.stoneDark);
   // Open kitchen bay: glowing wall, stove and kettle silhouette.
-  ctx.box(2.0, 1.8, 0.13, m.lamp, -1.55, 1.78, 2.58, { parent: kettle, cast: false });
-  ctx.box(2.3, 0.18, 0.26, m.brass, -1.55, 2.7, 2.68, { parent: kettle });
-  ctx.box(1.3, 0.66, 0.65, m.iron, -1.65, 0.95, 2.88, { parent: kettle });
-  ctx.sphere(0.24, m.copper, -1.65, 1.43, 2.88, { parent: kettle, scale: [1.12, 0.82, 0.9], seg: 12 });
-  ctx.tube([[-1.65, 1.55, 2.88], [-1.55, 1.83, 2.88], [-1.38, 1.72, 2.98]], 0.035, m.brass, { parent: kettle, segments: 8 });
-  ctx.torus(0.16, 0.035, m.brass, -1.65, 1.68, 2.88, { parent: kettle, rot: [0, 0, 0], arc: Math.PI });
+  ctx.box(2.0, 1.8, 0.13, m.lamp, -1.55, 1.78, face + 0.08, { parent: kettle, cast: false });
+  ctx.box(2.3, 0.18, 0.26, m.brass, -1.55, 2.7, face + 0.18, { parent: kettle });
+  ctx.box(1.3, 0.66, 0.65, m.iron, -1.65, 0.95, face + 0.38, { parent: kettle });
+  ctx.sphere(0.24, m.copper, -1.65, 1.43, face + 0.38, { parent: kettle, scale: [1.12, 0.82, 0.9], seg: 12 });
+  ctx.tube([[-1.65, 1.55, face + 0.38], [-1.55, 1.83, face + 0.38], [-1.38, 1.72, face + 0.48]], 0.035, m.brass, { parent: kettle, segments: 8 });
+  ctx.torus(0.16, 0.035, m.brass, -1.65, 1.68, face + 0.38, { parent: kettle, rot: [0, 0, 0], arc: Math.PI });
   // Steam motivates the kettle anchor with soft translucent puffs.
   const puffs = [];
   for (let i = 0; i < 4; i++) {
     const mat = new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.18, depthWrite: false });
-    const puff = ctx.sphere(0.13 + i * 0.03, mat, -1.4, 1.92 + i * 0.25, 2.98, { parent: kettle, cast: false, seg: 8 });
+    const puff = ctx.sphere(0.13 + i * 0.03, mat, -1.4, 1.92 + i * 0.25, face + 0.48, { parent: kettle, cast: false, seg: 8 });
     puffs.push({ puff, baseY: puff.position.y, phase: i * 1.2 });
   }
   ctx.addAnimated(kettle, (t) => {
@@ -1067,11 +1121,14 @@ function stationBlock(ctx) {
       puff.position.x = -1.4 + Math.sin(t * 0.8 + phase) * 0.1;
     });
   });
-  addPlanter(ctx, 3.05, 0, 2.65, 1.65, 0.58, 'fern', { parent: kettle });
+  addPlanter(ctx, 3.05, 0, face + 0.15, 1.65, 0.58, 'fern', { parent: kettle });
 
   // Clock, rain tank, signs and the open route board.
   addClock(ctx, -8.5, 0.56, 1.15, 0.92);
-  const tank = ctx.group('Rain tank', 15.5, 0.56, 2.6);
+  // The rain tank now stands in the terrace garden beside the starter beds
+  // (it used to sit at (15.5, 2.6) in the middle of the east platform lane,
+  // where it only stayed out of sight because the connector carver hid it).
+  const tank = ctx.group('Rain tank', 4.6, 0.48, 7.9);
   ctx.cyl(0.85, 0.92, 1.55, m.woodDark, 0, 0.78, 0, { parent: tank, seg: 14 });
   for (const y of [0.28, 0.78, 1.28]) ctx.torus(0.9, 0.055, m.brass, 0, y, 0, { parent: tank, rot: [Math.PI / 2, 0, 0] });
   ctx.cyl(0.73, 0.73, 0.06, m.water, 0, 1.58, 0, { parent: tank, cast: false });
@@ -1079,8 +1136,9 @@ function stationBlock(ctx) {
   // Clear of the canopy pillars (-7.5 and 3.5), the clock post (-8.5) and
   // the hanging lanterns (-12.4 and -4.2).
   addTextPlaque(ctx, 'THE LAST PLATFORM', -1.6, 3.65, 2.78, 3.5, { parent: ctx.group('Station name', 0, 0, 0), bg: '#263047', edge: '#e2ac52', fg: '#ffe4a7', fontSize: 58 });
-  // Route board under the platform clock.
-  const board = ctx.group('Route board', -13.8, 0.56, 3.25);
+  // Route board on the west half of the platform, clear of the Lantern Ice
+  // Road lane (x = -15 +- 1.76 when that route opens).
+  const board = ctx.group('Route board', -11.6, 0.56, 3.25);
   ctx.box(2.15, 1.38, 0.14, m.woodDark, 0, 1.95, 0, { parent: board });
   ctx.box(1.9, 1.12, 0.09, m.ceramic, 0, 1.95, 0.09, { parent: board });
   ctx.tube([[-0.7, 1.7, 0.15], [-0.2, 2.08, 0.15], [0.2, 1.8, 0.15], [0.72, 2.18, 0.15]], 0.025, m.iron, { parent: board, segments: 12 });
@@ -1089,8 +1147,10 @@ function stationBlock(ctx) {
   ctx.cyl(0.07, 0.09, 1.3, m.iron, 0.78, 0.65, 0, { parent: board, seg: 7 });
 
   // Two-contact teaching bench: clearly separate near pole socket and far
-  // pendulum contact, useful for the station-side inspection lesson.
-  const testBench = ctx.group('Two-contact test bench', -16.8, 0.56, 4.95);
+  // pendulum contact, useful for the station-side inspection lesson. It now
+  // stands on the open terrace garden behind the platform, between the
+  // kettle house and the starter plots, so the west platform lane stays clear.
+  const testBench = ctx.group('Two-contact test bench', -1.0, 0.48, 8.8);
   ctx.box(3.15, 0.22, 1.12, m.wood, 0, 0.95, 0, { parent: testBench });
   for (const x of [-1.18, 1.18]) for (const z of [-0.36, 0.36]) {
     ctx.cyl(0.075, 0.10, 0.88, m.iron, x, 0.46, z, { parent: testBench, seg: 7 });
@@ -1108,7 +1168,9 @@ function stationBlock(ctx) {
 
   // Calibration vane supports: two brass saddle marks sit just apart so their
   // tuning against the Invariant minute owns the filled calibration mark.
-  const calibration = ctx.group('Calibration vane supports', -16.35, 0.56, 7.78);
+  // Moved to the west edge of the terrace garden, just west of the Lantern
+  // Ice Road lane, so the vane no longer stands in the lane or on the deck.
+  const calibration = ctx.group('Calibration vane supports', -17.8, 0.48, 7.7);
   for (const x of [-0.9, 0.9]) {
     ctx.cyl(0.18, 0.28, 0.24, m.stoneDark, x, 0.12, 0, { parent: calibration, seg: 10 });
     ctx.cyl(0.07, 0.10, 1.04, m.brass, x, 0.69, 0, { parent: calibration, seg: 8 });
@@ -1121,9 +1183,12 @@ function stationBlock(ctx) {
   ctx.box(0.14, 0.42, 0.08, m.cloth, 1.15, 0.05, 0, { parent: vane, rot: [0, 0, -0.4] });
   ctx.addAnimated(calibration, (t) => { vane.rotation.z = Math.sin(t * 0.8) * 0.055; });
 
-  // Travel gates and the mail-skiff landing read clearly at either edge.
-  addArch(ctx, -19.15, 0.56, 2.7, 2.5, 2.6, { material: m.brickDark, thick: 0.32, brassBand: true, rot: [0, 0.07, 0] });
-  addArch(ctx, 20.25, 0.56, 4.25, 2.35, 2.55, { material: m.woodDark, thick: 0.27, brassBand: true, rot: [0, -0.12, 0] });
+  // Travel gates and the mail-skiff landing read clearly at either edge. Both
+  // arches straddle their road (posts either side of the lane, opening along
+  // it), and the west one stands just past the seam on stone footings so it
+  // never blocks the platform loop at any z.
+  addArch(ctx, -19.4, 0.56, 2.0, 2.5, 2.6, { material: m.brickDark, thick: 0.32, brassBand: true, rot: [0, Math.PI / 2, 0], plinth: 0.72 });
+  addArch(ctx, 20.25, 0.56, 4.5, 2.35, 2.55, { material: m.woodDark, thick: 0.27, brassBand: true, rot: [0, Math.PI / 2 - 0.1, 0] });
   const landing = ctx.group('Mail-skiff landing', 18.25, 0.56, 1.45);
   ctx.cyl(0.10, 0.15, 1.55, m.brass, -0.75, 0.76, -0.15, { parent: landing, seg: 8 });
   ctx.sphere(0.16, m.brass, -0.75, 1.58, -0.15, { parent: landing, seg: 9 });
@@ -1136,19 +1201,22 @@ function stationBlock(ctx) {
   ctx.tube([[-0.53, 1.86, -0.04], [-0.25, 1.94, -0.04], [0.03, 1.83, -0.04]], 0.018, m.iron, { parent: landing, segments: 8 });
 
   // Warm window boxes, vine fans and tool hooks make the rebuilt rooms lived-in.
-  for (const [x, z, y] of [[-13.65, 9.62, 2.65], [-8.9, 9.62, 2.65]]) {
+  // (Anchored to the kettle room's front wall at z 9.5 and its west face at
+  // x -12.0, and to the greenhouse's west face at x 10.2 / z 8.35.)
+  for (const [x, z, y] of [[-10.65, 9.62, 2.57], [-5.9, 9.62, 2.57]]) {
     ctx.box(1.58, 0.30, 0.48, m.terracotta, x, y, z);
     for (let i = 0; i < 5; i++) ctx.plant(x - 0.56 + i * 0.28, y + 0.15, z + 0.02, i % 2 ? 'hinge' : 'fern', { growth: 0.42, scale: 0.68 });
   }
-  for (const [x, y, z, len] of [[-15.05, 2.35, 9.42, 2.2], [-15.04, 4.05, 9.1, 1.6], [9.85, 2.7, 9.05, 1.9]]) {
+  for (const [x, y, z, len] of [[-12.05, 2.27, 9.42, 2.2], [-12.04, 3.97, 9.1, 1.6], [9.85, 2.62, 9.65, 1.9]]) {
     ctx.tube([[x, y, z], [x + 0.22, y - len * 0.38, z + 0.08], [x - 0.08, y - len * 0.72, z + 0.04], [x + 0.18, y - len, z]], 0.035, m.moss, { segments: 16 });
     for (let i = 0; i < 6; i++) ctx.leaf(x + (i % 2 ? 0.22 : -0.14), y - 0.25 - i * (len * 0.14), z + 0.08, m.leaf, 0.45, [0.2, i * 1.1, i % 2 ? 0.9 : -0.8]);
   }
-  // Tool bench outside the kettle door.
-  ctx.box(2.15, 0.14, 0.58, m.wood, -8.35, 1.45, 9.35);
-  for (const x of [-9.25, -7.45]) ctx.box(0.11, 1.42, 0.11, m.iron, x, 0.74, 9.35);
+  // Tool bench outside the kettle door (door is at x -7.1; the bench sits
+  // against the front wall just east of it).
+  ctx.box(2.15, 0.14, 0.58, m.wood, -5.5, 1.37, 9.35);
+  for (const x of [-6.4, -4.6]) ctx.box(0.11, 1.42, 0.11, m.iron, x, 0.66, 9.35);
   for (let i = 0; i < 4; i++) {
-    ctx.cyl(0.035, 0.045, 0.65, i % 2 ? m.brass : m.copper, -8.9 + i * 0.38, 1.78, 9.2 + (i % 2) * 0.12, { seg: 6, rot: [0.1, 0, (i - 1.5) * 0.08] });
+    ctx.cyl(0.035, 0.045, 0.65, i % 2 ? m.brass : m.copper, -6.05 + i * 0.38, 1.7, 9.2 + (i % 2) * 0.12, { seg: 6, rot: [0.1, 0, (i - 1.5) * 0.08] });
   }
 
   addStationCharm(ctx);
@@ -1159,25 +1227,36 @@ function stationBlock(ctx) {
     [m.moss, m.leaf, m.leafGold], {
       exclude: (x, z) => laneClear(x, z)
         || (x > -18.8 && x < -14.1 && z > 3.6 && z < 9.0)
-        || (x > 5.4 && x < 10.3 && z > 2.0 && z < 9.8),
+        || (x > 5.4 && x < 10.3 && z > 2.0 && z < 9.8)
+        || (x > -12.4 && x < -4.0 && z > 6.3 && z < 9.9)
+        || (x > 10.0 && x < 17.7 && z > 6.4 && z < 10.3),
       minScale: 0.35, maxScale: 0.95,
     });
   ctx.scatterFlowers({ minX: -22, maxX: 22, minZ: 1.4, maxZ: 13 }, 115,
     [m.cloth, m.lamp, m.leafViolet], {
-      exclude: (x, z) => (x > 5.6 && x < 10.1 && z > 2.0 && z < 6.2) || (x > 9.6 && x < 17.8 && z > 4.1 && z < 9.8)
-        || (x > -18.8 && x < -7.0 && z > 3.6 && z < 9.7),
+      exclude: (x, z) => (x > 5.6 && x < 10.1 && z > 2.0 && z < 6.2) || (x > 9.8 && x < 17.7 && z > 6.5 && z < 10.3)
+        || (x > -12.4 && x < -4.0 && z > 6.4 && z < 9.9)
+        || (x > -18.7 && x < -14.8 && z > 6.4 && z < 9.2),
     });
   // Edge trees and potted fern clusters frame the platform without blocking its route.
-  for (const [x, z, style, scale] of [[-21, 8.5, 'round', 1.15], [-17.6, 10.5, 'gold', 0.88], [20.4, 9.5, 'round', 1.22], [22, 2.8, 'gold', 0.86], [-22, -6.2, 'round', 1.3], [21, -7.4, 'round', 1.18]]) {
+  // (The east gold tree used to stand at (22, 2.8) on the platform deck itself,
+  // blocking the east seam for z 1.3..4.1; it now frames the east end from
+  // beyond the loop tile, clear of every walk rect.)
+  for (const [x, z, style, scale] of [[-21, 8.5, 'round', 1.15], [-17.6, 10.5, 'gold', 0.88], [20.4, 9.5, 'round', 1.22], [25.6, 8.4, 'gold', 0.86], [-22, -6.2, 'round', 1.3], [21, -7.4, 'round', 1.18]]) {
     ctx.tree(x, z, { style, scale, y: 0.42, seed: Math.round(x * 13) });
   }
-  for (const [x, z, k] of [[-18.8, 6.25, 'fern'], [-8.9, 3.2, 'hinge'], [2.1, 7.3, 'bell'], [18.8, 6.9, 'reed']]) {
+  // (The old fern at (-18.8, 6.25) reached over the west end of the platform,
+  // blocking the loop seam for z 5.3..6.05; it is left out rather than moved,
+  // because its wide leaf box would close the calibration vane's south side.)
+  for (const [x, z, k] of [[-8.9, 3.2, 'hinge'], [2.1, 7.3, 'bell'], [18.8, 6.9, 'reed']]) {
     ctx.plant(x, 0.56, z, k, { growth: 0.95, scale: 1.15 });
   }
   // Foreground framing masses: large dark leaves at lower corners of the play camera.
+  // West leaves stay left of the kettle house front; east leaves start at
+  // x 15.4 so the greenhouse's south standing strip (x 12.7..14.9) stays open.
   for (let i = 0; i < 20; i++) {
-    const lx = -18.8 + ctx.rand() * 6.4;
-    const rx = 12.7 + ctx.rand() * 6.4;
+    const lx = -18.8 + ctx.rand() * 2.6;
+    const rx = 15.4 + ctx.rand() * 3.5;
     ctx.leaf(lx, 0.54 + ctx.rand() * 0.78, 10.8 + ctx.rand() * 1.35,
       i % 3 ? m.leaf : m.leafViolet, 1.25 + ctx.rand() * 1.15, [-0.68 + ctx.rand() * 0.38, ctx.rand() * TAU, 0.2]);
     ctx.leaf(rx, 0.5 + ctx.rand() * 0.82, 10.7 + ctx.rand() * 1.4,
@@ -1216,18 +1295,18 @@ function stationBlock(ctx) {
     ['bench', -5.0, 0.78, 2.55, 'Broken waiting-room bench', 1.8],
     ['cup', 0.25, 0.72, 3.42, 'Cracked signal cup', 1.55],
     ['plant', 1.84, 0.72, 3.42, 'Six-handed plant', 1.55],
-    ['gutter', 2.4, 0.74, 2.2, 'Bright gutter', 2.1],
+    ['gutter', 2.4, 0.74, 1.5, 'Bright gutter', 2.1],
     ['drawer', -7.2, 0.78, 4.95, 'Pressure hatch drawer', 1.65],
     ['beds', 7.85, 0.78, 4.05, 'Four starter beds', 2.4],
-    ['kettle', -12.85, 1.28, 9.78, 'Kettle stove', 1.75],
-    ['greenhouse', 13.8, 1.1, 7.0, 'Botanical greenhouse', 2.6],
-    ['shelter', -10.1, 1.05, 9.86, 'Kettle-shelter door', 1.9],
+    ['kettle', -9.85, 1.28, 9.78, 'Kettle stove', 1.75],
+    ['greenhouse', 13.8, 1.1, 8.45, 'Botanical greenhouse', 2.6],
+    ['shelter', -7.1, 1.05, 9.86, 'Kettle-shelter door', 1.9],
     ['wardGate', -19.0, 0.85, 2.0, 'Way down to the Drowned Ward', 2.0],
     ['canopyGate', 20.2, 0.85, 4.5, 'Hand tow to the Saffron Canopy', 2.0],
-    ['benchTest', -16.8, 0.9, 4.9, 'Two-contact test bench', 1.8],
-    ['kitchenLamp', -12.75, 2.15, 9.4, 'Kitchen lantern', 1.75],
-    ['calibration', -16.4, 1.0, 7.7, 'Calibration vane supports', 1.75],
-    ['mapBoard', -13.8, 2.1, 3.42, 'Station route board', 1.8],
+    ['benchTest', -1.0, 0.9, 8.8, 'Two-contact test bench', 1.8],
+    ['kitchenLamp', -9.75, 2.15, 11.3, 'Kitchen lantern', 1.75],
+    ['calibration', -17.85, 1.0, 7.7, 'Calibration vane supports', 1.75],
+    ['mapBoard', -11.6, 2.1, 3.42, 'Station route board', 1.8],
     ['ferry', 18.2, 0.85, 1.2, 'Mail-skiff landing', 2.0],
   ]);
 }
@@ -3047,6 +3126,8 @@ export function buildRegion(id, opts = {}) {
   }
   const ctx = createCtx(id, opts);
   spec.build(ctx);
+  dressRegion(ctx, id, spec);
+  enlivenCreatures(ctx, id, spec);
   const center = new THREE.Vector3(...spec.camera.center);
   const vista = new THREE.Vector3(...spec.vista.center);
   const bounds = { ...spec.bounds };

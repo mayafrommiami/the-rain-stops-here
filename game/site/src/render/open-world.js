@@ -343,7 +343,7 @@ export class OpenWorld {
 
   buildRegion(id, state) {
     const layout = WORLD_LAYOUT[id];
-    const region = buildRegion(id, { quality: this.quality, palette: REGIONS[id].palette });
+    const region = buildRegion(id, { quality: this.quality, palette: REGIONS[id].palette, walkAreas: REGION_WALK_AREAS[id] });
     region.group.position.set(layout.x, 0, layout.z);
     region.group.updateMatrixWorld(true);
     this.root.add(region.group);

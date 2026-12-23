@@ -36,7 +36,7 @@ import {
   renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc,
 } from './ui/panels.js';
 import { generateValidatedCell } from './sim/frontier.js';
-import { planWalkPath } from './sim/walk-path.js';
+import { planWalkPath, planStationLoop, resolveStep } from './sim/walk-path.js';
 
 const params = new URLSearchParams(location.search);
 const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -99,6 +99,9 @@ class RainApp {
     this.moveTarget = null;
     this.movePath = null;
     this.moveStall = 0;
+    this.moveClick = null;
+    this.moveLoop = false;
+    this.moveReplans = 0;
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
     this.stickBound = false;
@@ -602,11 +605,13 @@ class RainApp {
     const mag = Math.hypot(ix, iz);
     if (mag > 1) { ix /= mag; iz /= mag; }
     const manual = Math.hypot(ix, iz) > 0.08;
-    if (manual) { this.moveTarget = null; this.movePath = null; this.moveStall = 0; }
+    if (manual && (this.moveTarget || this.movePath || this.moveStall || this.moveLoop || this.moveClick)) this.clearMoveTarget();
     let vx = 0, vz = 0;
     let actualVx = 0, actualVz = 0;
     if (!this.buildMode) {
-      const running = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || Math.hypot(this.touchMove.x, this.touchMove.y) > 0.82;
+      const padMag = Math.hypot(this.padMove?.x || 0, this.padMove?.y || 0);
+      const sprintHeld = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || Math.hypot(this.touchMove.x, this.touchMove.y) > 0.82 || padMag > 0.82;
+      const running = sprintHeld;
       const speed = running ? 4.55 : 2.4;
       if (manual) {
         vx = ix * speed; vz = iz * speed;
@@ -624,7 +629,8 @@ class RainApp {
           const dz = wp.z - state.player.z;
           const distance = Math.hypot(dx, dz);
           if (distance >= 1e-4) {
-            const step = Math.min(distance, 2.8 * dt);
+            // Holding sprint (Shift, a hard push on the touch ring, or a gamepad stick) hurries along the planned path too.
+            const step = Math.min(distance, (sprintHeld ? 4.4 : 2.8) * dt);
             vx = dx / distance * step / Math.max(dt, 1e-5);
             vz = dz / distance * step / Math.max(dt, 1e-5);
           }
@@ -640,39 +646,16 @@ class RainApp {
       }
       const oldX = state.player.x, oldZ = state.player.z;
       const dx = vx * dt, dz = vz * dt;
-      let nx = oldX + dx, nz = oldZ + dz;
-      // The Last Platform loops: stepping off either end of the station tile
-      // wraps to the other end (open connector roads still leave the station).
-      let wrapDx = 0;
-      if (typeof world.wrapStationMove === 'function') {
-        const wrap = world.wrapStationMove(oldX, oldZ, nx, nz, state);
-        if (wrap) { nx = wrap.x; wrapDx = wrap.dx; }
-      }
-      if (!wrapDx && !world.isWalkable(nx, nz, state)) {
-        // Slide along a gate, planter or model rather than stopping dead.
-        if (world.isWalkable(oldX + dx, oldZ, state)) {
-          nx = oldX + dx; nz = oldZ;
-        } else if (world.isWalkable(oldX, oldZ + dz, state)) {
-          nx = oldX; nz = oldZ + dz;
-        } else {
-          // Head-on: try a small sideways slip so Purl edges around the
-          // obstacle instead of grinding to a halt.
-          const len = Math.hypot(dx, dz) || 1;
-          nx = oldX; nz = oldZ;
-          for (const sign of [1, -1]) {
-            const px = (-dz / len) * sign * 0.045;
-            const pz = (dx / len) * sign * 0.045;
-            if (world.isWalkable(oldX + px, oldZ + pz, state)) {
-              nx = oldX + px; nz = oldZ + pz;
-              break;
-            }
-          }
-        }
-      }
+      // One resolved step: the Last Platform seam wrap, axis slides around
+      // gates and beds, a head-on edge around the face of an object, and an
+      // escape when Purl's current spot is itself blocked (see resolveStep).
+      const step = resolveStep(world, { x: oldX, z: oldZ }, { x: oldX + dx, z: oldZ + dz }, state);
+      const nx = step.x, nz = step.z;
+      const wrapDx = step.wrapDx || 0;
       state.player.x = nx;
       state.player.z = nz;
       if (wrapDx) this.onStationWrap(wrapDx);
-      const walked = wrapDx ? Math.hypot(nx - wrapDx - oldX, nz - oldZ) : Math.hypot(nx - oldX, nz - oldZ);
+      const walked = step.moved;
       actualVx = wrapDx ? (nx - wrapDx - oldX) / Math.max(dt, 1e-5) : (nx - oldX) / Math.max(dt, 1e-5);
       actualVz = (nz - oldZ) / Math.max(dt, 1e-5);
       if (state.onboarding && Number.isFinite(state.onboarding.moved)) {
@@ -687,7 +670,13 @@ class RainApp {
         this.moveStall += dt;
         if (this.moveStall > 0.3) {
           this.moveStall = 0;
-          if (!this.setMoveTarget(this.moveTarget.x, this.moveTarget.z, { silent: true })) this.clearMoveTarget();
+          const again = this.moveLoop && this.moveClick ? this.moveClick : this.moveTarget;
+          const replanned = this.moveReplans < 1 && this.setMoveTarget(again.x, again.z, { silent: true, loop: this.moveLoop });
+          if (!replanned) {
+            this.clearMoveTarget();
+          } else {
+            this.moveReplans += 1;
+          }
         }
       } else {
         this.moveStall = 0;
@@ -2318,7 +2307,7 @@ class RainApp {
     if (plot) {
       const dist = Math.hypot(this.state.player.x - plot.x, this.state.player.z - plot.z);
       if (dist <= 1.48) { this.usePrimary(); return; }
-      this.setMoveTarget(plot.x, plot.z);
+      this.setMoveTarget(plot.x, plot.z, { loop: false });
       return;
     }
     let nearest = null, best = 1.2;
@@ -2329,7 +2318,7 @@ class RainApp {
     if (nearest) {
       const dist = Math.hypot(this.state.player.x - nearest.x, this.state.player.z - nearest.z);
       if (dist <= (nearest.radius || 2.4)) { this.usePrimary(); return; }
-      this.setMoveTarget(nearest.x, nearest.z);
+      this.setMoveTarget(nearest.x, nearest.z, { loop: false });
       return;
     }
     const target = this.findWalkableTarget(hit.x, hit.z);
@@ -2384,6 +2373,9 @@ class RainApp {
     this.moveTarget = null;
     this.movePath = null;
     this.moveStall = 0;
+    this.moveClick = null;
+    this.moveLoop = false;
+    this.moveReplans = 0;
     this.renderer?.setTargetMarker?.(NaN, NaN);
   }
 
@@ -2391,31 +2383,64 @@ class RainApp {
   // Clicking an obstacle, plot or anchor centre snaps the goal to the nearest
   // reachable walkable point, so Purl walks up to things instead of pushing
   // into them. Returns false (and clears the target) when nothing is reachable.
+  // On the Last Platform a ground click in the last couple of metres before an
+  // open end loops across the seam (planStationLoop); pass { loop: false } for
+  // clicks that mean "walk to this thing" (plots, anchors).
   setMoveTarget(x, z, opts = {}) {
     const state = this.state;
     const world = this.renderer?.world;
     if (!state?.player || !world) return false;
-    const plan = planWalkPath(world, { x: state.player.x, z: state.player.z }, { x, z }, state);
-    if (!plan.ok) {
-      this.clearMoveTarget();
-      if (!opts.silent) this.audio.sfx?.('cancel');
-      return false;
+    const start = { x: state.player.x, z: state.player.z };
+    let path = null;
+    let goal = null;
+    let loop = false;
+    if (opts.loop !== false && state.player.region === 'station' && typeof world.wrapStationMove === 'function') {
+      const plan = planStationLoop(world, start, { x, z }, state, {
+        wrap: (ax, az, bx, bz) => world.wrapStationMove(ax, az, bx, bz, state),
+      });
+      if (plan.ok) { path = plan.path; goal = plan.goal; loop = true; }
     }
-    this.movePath = plan.path.map((point) => ({ x: point.x, z: point.z }));
-    this.moveTarget = { x: plan.goal.x, z: plan.goal.z };
+    if (!path) {
+      const plan = planWalkPath(world, start, { x, z }, state);
+      if (!plan.ok) {
+        this.clearMoveTarget();
+        if (!opts.silent) this.audio.sfx?.('cancel');
+        return false;
+      }
+      path = plan.path;
+      goal = plan.goal;
+    }
+    this.movePath = path.map((point) => (point.afterWrap
+      ? { x: point.x, z: point.z, afterWrap: true }
+      : { x: point.x, z: point.z }));
+    this.moveTarget = loop ? { x: goal.x, z: goal.z, afterWrap: true } : { x: goal.x, z: goal.z };
+    this.moveClick = { x, z };
+    this.moveLoop = loop;
+    if (!opts.silent) this.moveReplans = 0;
     this.moveStall = 0;
-    this.renderer.setTargetMarker(plan.goal.x, plan.goal.z);
+    this.renderer.setTargetMarker(goal.x, goal.z);
     if (!opts.silent) this.audio.sfx?.('click');
     return true;
   }
 
   // The Last Platform loops in x. Shift everything that lives in tile space by
   // the same delta so the camera and the click marker do not sweep the seam.
+  // A planned loop path already carries its post-wrap waypoints (afterWrap),
+  // and its goal, in landing-side coordinates, so those are left alone.
   onStationWrap(dx) {
     if (!dx) return;
     this.renderer?.snapFollow?.(dx, 0);
-    if (this.moveTarget) this.moveTarget = { x: this.moveTarget.x + dx, z: this.moveTarget.z };
-    if (Array.isArray(this.movePath)) for (const point of this.movePath) point.x += dx;
+    if (this.moveTarget && !this.moveTarget.afterWrap) this.moveTarget = { x: this.moveTarget.x + dx, z: this.moveTarget.z };
+    if (Array.isArray(this.movePath)) for (const point of this.movePath) if (!point.afterWrap) point.x += dx;
+    if (this.moveLoop || this.moveTarget?.afterWrap) {
+      // The seam crossing is done: from here on the route is an ordinary walk
+      // to the landing-side goal, so a stall re-plan targets that goal.
+      this.moveLoop = false;
+      if (this.moveTarget) {
+        this.moveClick = { x: this.moveTarget.x, z: this.moveTarget.z };
+        this.renderer?.setTargetMarker?.(this.moveTarget.x, this.moveTarget.z);
+      }
+    }
     this.moveStall = 0;
   }
 
@@ -2430,7 +2455,7 @@ class RainApp {
     if (this.stickBound) return;
     this.stickBound = true;
     this.ui.bindStick({
-      move: (x, y) => { this.touchMove.x = x; this.touchMove.y = y; if (Math.hypot(x, y) > 0.1) { this.moveTarget = null; this.movePath = null; this.moveStall = 0; } },
+      move: (x, y) => { this.touchMove.x = x; this.touchMove.y = y; if (Math.hypot(x, y) > 0.1 && (this.moveTarget || this.movePath || this.moveStall || this.moveLoop || this.moveClick)) this.clearMoveTarget(); },
       end: () => { this.touchMove.x = 0; this.touchMove.y = 0; },
     });
   }

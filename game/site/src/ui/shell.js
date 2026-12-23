@@ -279,11 +279,11 @@ export class Shell {
     } else {
       this.el['lead-thread'].textContent = 'ALL THREADS CLOSED';
       this.el['lead-title'].textContent = 'An afternoon off';
-      this.el['lead-hint'].textContent = 'The clock will still strike. Purl no longer has to move.';
+      this.el['lead-hint'].textContent = 'The clock still strikes. Purl can rest.';
     }
     const signal = Boolean(state.calendar.signalPending);
     this.el['signal-banner'].hidden = !signal || state.engine.lastEveningBegun;
-    if (signal) this.el['signal-banner-text'].textContent = `Day ${state.calendar.day} • the red flag waits by the socket.`;
+    if (signal) this.el['signal-banner-text'].textContent = `Day ${state.calendar.day} • time to raise the flag.`;
     const migration = state.migration.active && state.player.region === 'canopy';
     this.el['migration-banner'].hidden = !migration;
     if (migration) {
@@ -384,7 +384,7 @@ export class Shell {
 
   showBootError(error) {
     this.el['boot-error'].hidden = false;
-    this.el['boot-error'].textContent = `The platform could not wake: ${error?.message || error}`;
+    this.el['boot-error'].textContent = `Could not start: ${error?.message || error}`;
     this.el.loading.hidden = true;
   }
 }

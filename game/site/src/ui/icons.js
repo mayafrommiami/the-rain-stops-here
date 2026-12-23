@@ -1,5 +1,8 @@
-// Fitted vector glyphs. These replace font-dependent Unicode symbols so every
-// icon has the same optical box on macOS, Windows, iOS and Android.
+// Fitted vector glyphs drawn as loose ink sketches. The shapes are the same
+// on every platform; only the ink is loose: each icon is painted as two
+// passes — a confident brush line and a lighter, slightly off-register dry
+// pass with broken strokes — and both are pushed through a small turbulence
+// filter so straight geometry picks up a hand-drawn wobble.
 const PATHS = {
   journal: '<path d="M5 4.5c2.3-.8 4.7-.8 7 .4 2.3-1.2 4.7-1.2 7-.4v14c-2.3-.8-4.7-.8-7 .4-2.3-1.2-4.7-1.2-7-.4z"/><path d="M12 4.9v14"/><path d="M8 8.2c1.2-.2 2.2.1 3 .6M8 11.4c1.2-.2 2.2.1 3 .6M13 8.8c.8-.5 1.8-.8 3-.6M13 12c.8-.5 1.8-.8 3-.6"/>',
   map: '<circle cx="12" cy="12" r="8.2"/><path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z"/><circle cx="12" cy="12" r="1"/>',
@@ -25,11 +28,74 @@ const PATHS = {
   water: '<path d="M12 2.8C9.1 6.5 6.5 9.8 6.5 13.6a5.5 5.5 0 0011 0C17.5 9.8 14.9 6.5 12 2.8z"/><path d="M9.2 14.3c.1 1.5 1 2.5 2.5 2.8"/>',
   arrowLeft: '<path d="M19 12H5M10 7l-5 5 5 5"/>',
   arrowRight: '<path d="M5 12h14M14 7l5 5-5 5"/>',
+  // Brush dabs standing in for the "more" ellipsis and the close cross.
+  more: '<circle cx="5.9" cy="12.1" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.55" fill="currentColor" stroke="none"/><circle cx="18.1" cy="12.2" r="1.45" fill="currentColor" stroke="none"/>',
+  close: '<path d="M5.7 5.3c4.2 4.3 8.5 8.7 12.8 13.2"/><path d="M18.5 5.1c-4.3 4.5-8.7 8.9-13 13.4"/>',
 };
 
+// One shared filter definition lives in the document (appended on the first
+// icon() call). It nudges strokes sideways with fine fractal noise so clean
+// curves read as hand-inked lines.
+const BRUSH_ID = 'rain-brush-rough';
+const BRUSH_FILTER = `<filter id="${BRUSH_ID}" x="-16%" y="-16%" width="132%" height="132%" color-interpolation-filters="sRGB">`
+  + '<feTurbulence type="fractalNoise" baseFrequency="0.05 0.068" numOctaves="2" seed="7" result="grain"/>'
+  + '<feDisplacementMap in="SourceGraphic" in2="grain" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>'
+  + '</filter>';
+
+// Stroke weights cycle so neighbouring strokes differ a little, like a brush
+// that was pressed harder here and lighter there.
+const INK_WEIGHTS = [2.05, 1.55, 1.9, 1.45, 2.15, 1.65, 1.95, 1.5];
+
+let brushDefsReady = false;
+
+function ensureBrushDefs() {
+  if (typeof document === 'undefined' || typeof document.createElementNS !== 'function') return false;
+  if (brushDefsReady) return true;
+  brushDefsReady = true;
+  if (document.getElementById?.(BRUSH_ID)) return true;
+  const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  if (!host) { brushDefsReady = false; return false; }
+  host.setAttribute('width', '0');
+  host.setAttribute('height', '0');
+  host.setAttribute('aria-hidden', 'true');
+  host.setAttribute('focusable', 'false');
+  host.style.position = 'absolute';
+  host.style.width = '0';
+  host.style.height = '0';
+  host.style.overflow = 'hidden';
+  host.innerHTML = `<defs>${BRUSH_FILTER}</defs>`;
+  const parent = document.body || document.documentElement;
+  if (!parent) { brushDefsReady = false; return false; }
+  parent.appendChild(host);
+  return true;
+}
+
+// Gives every stroke path its own brush weight and scales the authored ones
+// (for the lighter second pass).
+function inkedPaths(markup, factor = 1) {
+  let i = 0;
+  return markup.replace(/<(path|circle|ellipse|line|rect|polyline|polygon)\b([^>]*?)\/>/g, (whole, tag, attrs) => {
+    const explicit = /stroke-width="([\d.]+)"/.exec(attrs);
+    if (explicit) {
+      const scaled = Math.max(0.6, Math.round(parseFloat(explicit[1]) * factor * 100) / 100);
+      return `<${tag}${attrs.replace(explicit[0], `stroke-width="${scaled}"`)}/>`;
+    }
+    const weight = Math.round(INK_WEIGHTS[i % INK_WEIGHTS.length] * factor * 100) / 100;
+    i += 1;
+    return `<${tag}${attrs} stroke-width="${weight}"/>`;
+  });
+}
+
 export function icon(name, className = 'ui-icon') {
-  const path = PATHS[name] || PATHS.spark;
-  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
+  const raw = PATHS[name] || PATHS.spark;
+  const hasFilter = ensureBrushDefs();
+  const filter = hasFilter ? ` filter="url(#${BRUSH_ID})"` : '';
+  const main = inkedPaths(raw, 1);
+  const dry = inkedPaths(raw, 0.62);
+  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${filter}>`
+    + `<g class="ink-main">${main}</g>`
+    + `<g class="ink-dry" transform="translate(0.55 -0.45) rotate(1.8 12 12)" opacity="0.42" stroke-dasharray="6.5 2.6 3.2 1.8 8.5 2.2" fill-opacity="0.12">${dry}</g>`
+    + '</svg>';
 }
 
 export const TOOL_ICON = { can: 'can', hook: 'hook', pick: 'pick', fork: 'fork', flag: 'flag', rod: 'rod' };

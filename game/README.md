@@ -33,7 +33,7 @@ On the ticket desk:
 
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
-| Move | WASD or arrows, or click the ground to walk there | Left stick | Floating left stick; tap ground to walk |
+| Move | WASD or arrows (hold Shift to sprint), or click the ground to walk there (hold Shift to hurry); clicking near a platform end walks off and loops | Left stick (push to the edge to sprint) | Floating left stick; tap ground to walk |
 | Run | Shift | Push stick fully | Push stick toward edge |
 | Use / pour / place | E or Enter | South / A | Large right action |
 | Evade / cancel | Space | East / B | Small right action |

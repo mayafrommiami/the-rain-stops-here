@@ -621,14 +621,18 @@ export function createPurl(opts = {}) {
   const catchMat = new THREE.MeshBasicMaterial({ color: 0xfff0c2 });
   const footMat = new THREE.MeshStandardMaterial({ color: 0xb9622f, roughness: 0.78, emissive: 0x2c1508, emissiveIntensity: 0.25 });
   const creamTip = new THREE.MeshStandardMaterial({ color: 0xffefc4, roughness: 0.62, emissive: 0x4b2b0e, emissiveIntensity: 0.16 });
-  // A thin plum ink line around the keeper's main silhouette so the small
-  // figure separates from bright brick, wet stone and shadow alike.
-  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1e1730, side: THREE.BackSide });
+  // Soft face inks: warm umber brows, a plum-rose smile and a faint blush so
+  // the keeper reads as gentle rather than worried. There is deliberately no
+  // dark silhouette outline shell any more: the coat and skin carry their own
+  // emissive lift, so Purl stays legible without an inked border.
+  const browMat = new THREE.MeshStandardMaterial({ color: 0x8d6a52, roughness: 0.92, emissive: 0x2a1a10, emissiveIntensity: 0.2 });
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x8a4a48, roughness: 0.85, emissive: 0x351414, emissiveIntensity: 0.25 });
+  const blushMat = new THREE.MeshStandardMaterial({ color: 0xf0a48c, roughness: 0.95, emissive: 0x6a2f22, emissiveIntensity: 0.3 });
   const flagMat = mat.flag.clone();
   flagMat.color.set(0xffffff);
   flagMat.emissive = new THREE.Color(0x451109);
   flagMat.emissiveIntensity = 0.5;
-  const localMats = [deepBlue, deepBlueLight, skin, innerFold, eyeMat, catchMat, footMat, creamTip, outlineMat, flagMat];
+  const localMats = [deepBlue, deepBlueLight, skin, innerFold, eyeMat, catchMat, footMat, creamTip, browMat, mouthMat, blushMat, flagMat];
 
   const bodyRoot = addGroup(root);
   const bob = addGroup(bodyRoot);
@@ -644,11 +648,6 @@ export function createPurl(opts = {}) {
   ];
   const bodyGeo = cache.cache('body', () => new THREE.LatheGeometry(bodyProfile, 16));
   addMesh(bob, bodyGeo, deepBlue);
-  const bodyShell = new THREE.Mesh(bodyGeo, outlineMat);
-  bodyShell.scale.set(1.075, 1.02, 1.075);
-  bodyShell.castShadow = false;
-  bodyShell.receiveShadow = false;
-  bob.add(bodyShell);
   // Soft front seam and two brass buttons.
   const seam = addMesh(bob, cache.cache('seam', () => new THREE.BoxGeometry(0.018, 0.28, 0.012)), deepBlueLight, 0, 0.29, 0.213, false);
   seam.rotation.x = -0.13;
@@ -673,11 +672,6 @@ export function createPurl(opts = {}) {
   ];
   const headGeo = cache.cache('head', () => new THREE.LatheGeometry(headProfile, 16));
   addMesh(head, headGeo, skin);
-  const headShell = new THREE.Mesh(headGeo, outlineMat);
-  headShell.scale.setScalar(1.065);
-  headShell.castShadow = false;
-  headShell.receiveShadow = false;
-  head.add(headShell);
   // A folded-paper crest, asymmetric: longer chipped fold on Purl's left.
   addMesh(head, cache.cache('crestA', () => new THREE.ConeGeometry(0.105, 0.19, 5)), innerFold, -0.10, 0.265, -0.005)
     .rotation.set(0.22, 0.1, 0.34);
@@ -690,17 +684,36 @@ export function createPurl(opts = {}) {
   const cheekR = addMesh(head, cheekGeo, skin, 0.155, 0.17, 0.115, false);
   cheekR.rotation.set(0.35, -0.1, -0.62);
 
-  // Eyes on the curved face; catchlights retreat under the brow if worried.
-  for (const x of [-0.095, 0.095]) {
-    const eye = addMesh(head, cache.cache('eye', () => new THREE.SphereGeometry(0.035, 12, 9)), eyeMat, x, 0.165, 0.252, false);
-    eye.scale.set(0.72, 1.12, 0.5);
-    const glint = addMesh(head, cache.cache('glint', () => new THREE.SphereGeometry(0.009, 6, 5)), catchMat, x - 0.009, 0.181, 0.272, false);
+  // A soft, docile face: big round dark eyes with generous catchlights, low
+  // relaxed arched brows, a tiny rose smile and a blush on each cheek. The old
+  // inward-slanted dark brow bars read as angry and are gone.
+  for (const x of [-0.088, 0.088]) {
+    const eye = addMesh(head, cache.cache('eye', () => new THREE.SphereGeometry(0.043, 12, 9)), eyeMat, x, 0.158, 0.243, false);
+    eye.scale.set(0.92, 1.06, 0.5);
+    const glint = addMesh(head, cache.cache('glint', () => new THREE.SphereGeometry(0.013, 7, 5)), catchMat, x - 0.012, 0.176, 0.262, false);
+    glint.scale.set(1, 1, 0.55);
     glint.name = x < 0 ? 'eyeGlintL' : 'eyeGlintR';
+    const glintSmall = addMesh(head, cache.cache('glintSmall', () => new THREE.SphereGeometry(0.006, 6, 5)), catchMat, x + 0.013, 0.142, 0.262, false);
+    glintSmall.name = x < 0 ? 'eyeGlintSmL' : 'eyeGlintSmR';
   }
-  // Tiny worried brow ridges.
-  for (const [x, r] of [[-0.095, -0.16], [0.095, 0.16]]) {
-    const brow = addMesh(head, cache.cache('brow', () => new THREE.BoxGeometry(0.065, 0.012, 0.012)), mat.woodDark, x, 0.214, 0.25, false);
-    brow.rotation.z = r;
+  // Relaxed arched brows, level over each eye: a calm, open expression.
+  const browGeo = cache.cache('browArc', () => new THREE.TorusGeometry(0.036, 0.006, 6, 10, 1.35));
+  for (const side of [-1, 1]) {
+    const brow = addMesh(head, browGeo, browMat, side * 0.088, 0.186, 0.224, false);
+    brow.rotation.set(-0.32, side * 0.12, Math.PI / 2 - 0.675);
+    brow.name = side < 0 ? 'browL' : 'browR';
+  }
+  // Content little smile: the bottom arc of a circle with the corners lifted.
+  const smile = addMesh(head, cache.cache('smileArc', () => new THREE.TorusGeometry(0.062, 0.0075, 6, 12, 1.0)), mouthMat, 0, 0.152, 0.279, false);
+  smile.rotation.set(-0.12, 0, Math.PI * 1.5 - 0.5);
+  smile.name = 'smile';
+  // Blush: two soft rose ovals hugging the cheeks.
+  const blushGeo = cache.cache('blush', () => new THREE.SphereGeometry(0.032, 10, 7));
+  for (const side of [-1, 1]) {
+    const blush = addMesh(head, blushGeo, blushMat, side * 0.155, 0.105, 0.237, false);
+    blush.scale.set(1.05, 0.62, 0.25);
+    blush.rotation.y = side * 0.59;
+    blush.name = side < 0 ? 'blushL' : 'blushR';
   }
 
   // Two five-segment feelers, curling like pale shoots.
@@ -738,19 +751,32 @@ export function createPurl(opts = {}) {
     arms[side] = { pivot, forearm, mitten };
   }
 
-  // Short legs and broad orange-brown feet with a rear toe.
+  // Short legs and broad orange-brown feet with a rear toe. The soles sit
+  // ~2 cm below the root origin because the renderer stands Purl on
+  // ground + 0.025 m, so the planted sole meets the paving exactly.
+  const FOOT = { restY: 0.115, fy: -0.10, hy: 0.088 * 0.42, fz: 0.075, hz: 0.088 * 1.5 };
   const feet = {};
   for (const side of ['L', 'R']) {
     const dir = side === 'L' ? -1 : 1;
-    const pivot = addGroup(bodyRoot, dir * 0.09, 0.14, 0);
+    const pivot = addGroup(bodyRoot, dir * 0.09, FOOT.restY, 0);
     const leg = addMesh(pivot, cache.cache('leg', () => new THREE.CylinderGeometry(0.044, 0.052, 0.13, 8)), mat.woodDark, 0, -0.04, 0);
     leg.castShadow = true;
-    const foot = addMesh(pivot, cache.cache('foot', () => new THREE.SphereGeometry(0.085, 10, 7)), footMat, dir * 0.018, -0.11, 0.075);
-    foot.scale.set(1.0, 0.44, 1.5);
-    const toe = addMesh(pivot, cache.cache('toe', () => new THREE.SphereGeometry(0.035, 8, 6)), footMat, dir * 0.018, -0.108, -0.025);
+    const foot = addMesh(pivot, cache.cache('foot', () => new THREE.SphereGeometry(0.088, 10, 7)), footMat, dir * 0.018, FOOT.fy, FOOT.fz);
+    foot.scale.set(1.0, 0.42, 1.5);
+    const toe = addMesh(pivot, cache.cache('toe', () => new THREE.SphereGeometry(0.035, 8, 6)), footMat, dir * 0.018, -0.098, -0.025);
     toe.scale.set(0.86, 0.7, 1.35);
     feet[side] = { pivot, foot };
   }
+  // Lowest point of the sole for a given ankle roll around x; used to keep
+  // the planted foot's heel (toe-up) or toe (toe-down) on the ground.
+  const soleLowest = (rot) => {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    const y0 = FOOT.fy - FOOT.hy;
+    const front = y0 * c - (FOOT.fz + FOOT.hz) * s;
+    const back = y0 * c - (FOOT.fz - FOOT.hz) * s;
+    return Math.min(front, back);
+  };
+  const soleFlat = soleLowest(0);
 
   // Brass receiver and folding wings on Purl's back.
   const receiver = addGroup(bob, 0, 0.34, -0.19);
@@ -823,47 +849,132 @@ export function createPurl(opts = {}) {
     headBaseY: headPivot.position.y,
   };
 
+  // --- Rare clumsy trip --------------------------------------------------
+  // Purl walks a lot, then once in a while catches a toe, tips forward onto
+  // the hands and face, wiggles for a moment and hops back up. The whole
+  // thing is self-contained in animate(): it only needs the walked speed.
+  const FALL = { stumble: 0.16, drop: 0.26, lie: 0.52, rise: 0.46, settle: 0.14 };
+  const FALL_TOTAL = FALL.stumble + FALL.drop + FALL.lie + FALL.rise + FALL.settle;
+  const FALL_PITCH = 1.2; // ~69 degrees forward: the big head rests on the ground
+  const FALL_LIFT = 0.165; // body rises this much so the head (not the torso) rests on the paving
+  const fall = { active: false, t: 0, side: 1, pitch: 0, weight: 0, hop: 0 };
+  const rescheduleTrip = () => {
+    root.userData.tripIn = 35 + Math.random() * 35; // moving seconds until the next stumble
+  };
+  rescheduleTrip();
+  root.userData.fall = fall;
+  root.userData.tripping = false;
+  root.userData.movingFor = 0;
+  root.userData.trip = () => {
+    if (fall.active) return false;
+    fall.active = true;
+    fall.t = 0;
+    fall.side = Math.random() < 0.5 ? -1 : 1;
+    root.userData.tripping = true;
+    root.userData.movingFor = 0;
+    rescheduleTrip();
+    return true;
+  };
+
+  const stepFall = (t) => {
+    // Returns { pitch, weight, hop } for trip time t in [0, FALL_TOTAL].
+    const a = FALL.stumble, b = a + FALL.drop, c = b + FALL.lie, d = c + FALL.rise;
+    if (t < a) {
+      const u = t / a;
+      return { pitch: 0.28 * u * u, weight: u * 0.5, hop: 0.045 * Math.sin(Math.PI * u) };
+    }
+    if (t < b) {
+      const u = (t - a) / FALL.drop;
+      return { pitch: 0.28 + (FALL_PITCH - 0.28) * u * u, weight: 0.5 + 0.5 * u, hop: 0.02 * Math.sin(Math.PI * u) };
+    }
+    if (t < c) {
+      const u = (t - b) / FALL.lie;
+      const thud = 0.06 * Math.exp(-u * 9) * Math.sin(u * 20); // a little bounce on landing
+      return { pitch: FALL_PITCH + thud + 0.012 * Math.sin(u * Math.PI * 3), weight: 1, hop: 0.02 * Math.exp(-u * 10) };
+    }
+    if (t < d) {
+      const u = (t - c) / FALL.rise;
+      const e = u * u * (3 - 2 * u);
+      return { pitch: FALL_PITCH * (1 - e), weight: 1 - e, hop: 0.085 * Math.sin(Math.PI * u) };
+    }
+    const u = Math.max(0, Math.min(1, (t - d) / FALL.settle));
+    return { pitch: 0, weight: 0, hop: 0.03 * Math.sin(Math.PI * u) * (1 - u) };
+  };
+
   root.userData.animate = (time, speed = 0, airborne = false) => {
     const dt = root.userData.lastTime === null ? 0 : Math.max(0, Math.min(0.1, time - root.userData.lastTime));
     root.userData.lastTime = time;
     const pace = Math.min(1, Math.max(0, speed / 4.55));
+
+    // Rare stumble timer: counts only time actually spent walking or running,
+    // so standing still never trips Purl and the first spill comes after a
+    // good while on the move.
+    if (!fall.active && !airborne && speed > 1.2) {
+      root.userData.movingFor += dt;
+      if (root.userData.movingFor >= root.userData.tripIn) root.userData.trip();
+    }
+    let fw = 0, pitch = 0, hop = 0;
+    if (fall.active) {
+      fall.t += dt;
+      if (fall.t >= FALL_TOTAL) {
+        fall.active = false;
+        fall.t = 0;
+        root.userData.tripping = false;
+        fw = 0; pitch = 0; hop = 0;
+      } else {
+        const s = stepFall(fall.t);
+        pitch = s.pitch; fw = s.weight; hop = s.hop;
+      }
+      fall.pitch = pitch; fall.weight = fw; fall.hop = hop;
+    }
+
     // The stepping gait reads clearly already at walking speed (~2.4 m/s):
     // each foot lifts, swings forward and plants while the other stays down.
-    const targetBlend = airborne ? 0 : Math.min(1, pace * 1.75);
+    const targetBlend = (airborne || fw > 0.4) ? 0 : Math.min(1, pace * 1.75);
     const previousBlend = root.userData.walkBlend || 0;
     root.userData.walkBlend = previousBlend + (targetBlend - previousBlend) * (dt > 0 ? Math.min(1, dt * 14) : 1);
     const blend = root.userData.walkBlend;
     // Accumulate stride phase from the speed that was actually walked, so the
     // feet, the body bob and the step sound stay in step (and a blocked step
     // cannot march in place).
-    if (blend > 0.02) root.userData.walkPhase += dt * (5.6 + pace * 5.2);
+    if (blend > 0.02 && !fall.active) root.userData.walkPhase += dt * (5.8 + pace * 5.4);
     const phase = root.userData.walkPhase || 0;
-    const swing = Math.sin(phase);            // > 0: left foot swings forward
+    const swing = Math.sin(phase);            // > 0: left foot planted, right foot swinging forward
     const stride = swing * blend;
     const stride2 = Math.cos(phase) * blend;
-    const liftL = Math.max(0, swing);
-    const liftR = Math.max(0, -swing);
-    bob.position.y = Math.abs(swing) * 0.034 * blend + (airborne ? 0 : Math.sin(time * 1.8) * 0.005);
-    bob.rotation.z = swing * 0.05 * blend;
-    bob.rotation.x = 0.035 * blend;
 
-    // Alternating planted steps: the swinging foot rises, pitches up and
-    // travels from behind the body to in front of it; the planted foot stays
-    // at rest height and slides back underneath the body.
+    // Body: a real bounce over each planted step, a forward lean, a side sway
+    // onto the standing leg and a counter-twist through the shoulders.
+    bob.position.y = Math.abs(swing) * 0.06 * blend + (airborne ? 0 : Math.sin(time * 1.8) * 0.006);
+    bob.position.x = swing * 0.02 * blend;
+    bob.rotation.z = swing * 0.075 * blend;
+    bob.rotation.x = (0.085 + 0.02 * Math.sin(phase * 2 + 0.4)) * blend;
+    bob.rotation.y = -swing * 0.10 * blend;
+
+    // Alternating planted steps. Each foot rolls heel-to-toe (toe up at the
+    // front, toe down pushing off at the back) and, while it is on the
+    // ground, the ankle is raised only as much as the roll needs so the
+    // lowest corner of the sole stays planted on the paving. Only the
+    // swinging foot leaves the ground, and only by a modest step height.
     if (airborne) {
       feet.L.pivot.rotation.x = -0.55;
       feet.R.pivot.rotation.x = -0.55;
-      feet.L.pivot.position.y = 0.14 + 0.085;
-      feet.R.pivot.position.y = 0.14 + 0.085;
+      feet.L.pivot.position.y = FOOT.restY + 0.075;
+      feet.R.pivot.position.y = FOOT.restY + 0.075;
       feet.L.pivot.position.z = 0;
       feet.R.pivot.position.z = 0;
     } else {
-      feet.L.pivot.rotation.x = (liftL * 0.72 - liftR * 0.2) * blend;
-      feet.R.pivot.rotation.x = (liftR * 0.72 - liftL * 0.2) * blend;
-      feet.L.pivot.position.y = 0.14 + liftL * 0.17 * blend;
-      feet.R.pivot.position.y = 0.14 + liftR * 0.17 * blend;
-      feet.L.pivot.position.z = -Math.cos(phase) * 0.085 * blend;
-      feet.R.pivot.position.z = Math.cos(phase) * 0.085 * blend;
+      for (const side of ['L', 'R']) {
+        const phi = phase + (side === 'R' ? Math.PI : 0);
+        const s = Math.sin(phi), c = Math.cos(phi);
+        const air = Math.max(0, -s); // 1 mid-swing, 0 planted
+        const roll = (0.04 - 0.30 * c) * blend;
+        const f = feet[side];
+        f.pivot.rotation.x = roll;
+        f.pivot.position.z = c * 0.105 * blend;
+        const contact = Math.max(0, -(soleLowest(roll) - soleFlat));
+        f.pivot.position.y = FOOT.restY + air * 0.085 * blend + contact * (1 - air) * blend;
+      }
     }
 
     if (root.userData.carrying) {
@@ -874,30 +985,73 @@ export function createPurl(opts = {}) {
       arms.L.pivot.rotation.z = rest.armLZ - 0.28;
       arms.R.pivot.rotation.z = rest.armRZ + 0.28;
     } else {
-      arms.L.pivot.rotation.x = -stride * 0.62 + (airborne ? -0.65 : 0);
-      arms.R.pivot.rotation.x = stride * 0.62 + (airborne ? -0.65 : 0);
-      arms.L.forearm.rotation.x = 0.16 + Math.abs(stride) * 0.18;
-      arms.R.forearm.rotation.x = 0.16 + Math.abs(stride) * 0.18;
-      arms.L.pivot.rotation.z = rest.armLZ - Math.sin(time * 1.4) * 0.025;
-      arms.R.pivot.rotation.z = rest.armRZ + Math.sin(time * 1.4) * 0.025;
+      arms.L.pivot.rotation.x = -stride * 0.95 + (airborne ? -0.65 : 0);
+      arms.R.pivot.rotation.x = stride * 0.95 + (airborne ? -0.65 : 0);
+      arms.L.forearm.rotation.x = 0.2 + Math.abs(stride) * 0.32;
+      arms.R.forearm.rotation.x = 0.2 + Math.abs(stride) * 0.32;
+      arms.L.pivot.rotation.z = rest.armLZ - Math.sin(time * 1.4) * 0.03 - 0.05 * blend;
+      arms.R.pivot.rotation.z = rest.armRZ + Math.sin(time * 1.4) * 0.03 + 0.05 * blend;
     }
 
-    headPivot.rotation.x = -0.04 * blend + Math.sin(time * 1.7) * 0.015;
-    headPivot.rotation.z = -stride2 * 0.045;
-    headPivot.position.y = rest.headBaseY + Math.sin(time * 1.8) * 0.005 + Math.abs(swing) * 0.01 * blend;
+    headPivot.rotation.x = (-0.05 + 0.045 * Math.sin(phase * 2 - 0.6)) * blend + Math.sin(time * 1.7) * 0.012;
+    headPivot.rotation.y = swing * 0.06 * blend;
+    headPivot.rotation.z = -stride2 * 0.06;
+    headPivot.position.y = rest.headBaseY + Math.sin(time * 1.8) * 0.005 + Math.abs(swing) * 0.022 * blend;
     for (const side of ['L', 'R']) {
       const dir = side === 'L' ? -1 : 1;
       const f = feelers[side];
-      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 - blend * 0.1;
+      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 - blend * 0.14 + 0.10 * Math.sin(phase * 2 + dir * 0.8) * blend;
       f.pivot.rotation.z = Math.sin(time * 1.35 + dir) * 0.13 + dir * 0.04;
       f.seg2.rotation.x = 0.08 + Math.sin(time * 2.1 + dir * 0.6) * 0.14;
       f.seg3.rotation.z = Math.sin(time * 2.45 + dir) * 0.18;
     }
-    wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + blend * 0.15;
-    wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - blend * 0.15;
-    flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - blend * 0.035;
-    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + blend * 0.08;
-    flag.position.y = rest.flagBaseY + Math.sin(time * 1.4) * 0.005;
+    wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + blend * 0.2 + 0.08 * Math.sin(phase * 2) * blend;
+    wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - blend * 0.2 - 0.08 * Math.sin(phase * 2) * blend;
+    flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - blend * 0.05 + 0.04 * stride;
+    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + blend * (0.09 + 0.07 * Math.sin(phase * 2 + 0.6));
+    flag.position.y = rest.flagBaseY + Math.sin(time * 1.4) * 0.005 + 0.012 * Math.abs(swing) * blend;
+
+    // Clumsy trip overlay: tip the whole body forward about the feet (the
+    // big head lands on the ground), brace with the arms, kick the feet up
+    // behind and let the feelers flop. Everything is rebuilt from the walk
+    // pose each frame, so nothing drifts when the trip ends.
+    if (fw > 0) {
+      const t = fall.t;
+      const side = fall.side;
+      bodyRoot.rotation.x = pitch;
+      bodyRoot.rotation.z = side * 0.17 * fw;
+      bodyRoot.position.y = FALL_LIFT * Math.min(1, pitch / FALL_PITCH) + hop;
+      bodyRoot.position.z = 0.12 * fw;
+      const wig = Math.max(0, Math.sin(t * 19));
+      const wig2 = Math.max(0, Math.sin(t * 19 + 2.4));
+      const reach = fw;
+      arms.L.pivot.rotation.x = arms.L.pivot.rotation.x * (1 - reach) + (-1.5 - 0.08 * Math.sin(t * 13)) * reach;
+      arms.R.pivot.rotation.x = arms.R.pivot.rotation.x * (1 - reach) + (-1.5 + 0.08 * Math.sin(t * 13 + 0.6)) * reach;
+      arms.L.pivot.rotation.z = rest.armLZ * (1 - reach) + (rest.armLZ - 0.9) * reach;
+      arms.R.pivot.rotation.z = rest.armRZ * (1 - reach) + (rest.armRZ + 0.9) * reach;
+      arms.L.forearm.rotation.x = arms.L.forearm.rotation.x * (1 - reach) + 0.9 * reach;
+      arms.R.forearm.rotation.x = arms.R.forearm.rotation.x * (1 - reach) + 0.9 * reach;
+      arms.L.forearm.rotation.z = 0;
+      arms.R.forearm.rotation.z = 0;
+      feet.L.pivot.rotation.x = feet.L.pivot.rotation.x * (1 - reach) + (-0.8 + 0.3 * wig) * reach;
+      feet.R.pivot.rotation.x = feet.R.pivot.rotation.x * (1 - reach) + (-0.8 + 0.3 * wig2) * reach;
+      feet.L.pivot.position.y = feet.L.pivot.position.y * (1 - reach) + (FOOT.restY + 0.04 + 0.05 * wig) * reach;
+      feet.R.pivot.position.y = feet.R.pivot.position.y * (1 - reach) + (FOOT.restY + 0.04 + 0.05 * wig2) * reach;
+      feet.L.pivot.position.z = feet.L.pivot.position.z * (1 - reach) + (-0.02) * reach;
+      feet.R.pivot.position.z = feet.R.pivot.position.z * (1 - reach) + (-0.02) * reach;
+      headPivot.rotation.x = headPivot.rotation.x * (1 - reach) + (-0.22 + 0.04 * Math.sin(t * 7)) * reach;
+      headPivot.rotation.z = headPivot.rotation.z * (1 - reach) + (side * 0.18) * reach;
+      for (const s of ['L', 'R']) {
+        const dir = s === 'L' ? -1 : 1;
+        feelers[s].pivot.rotation.x += 0.55 * reach + 0.12 * Math.sin(t * 15 + dir) * reach;
+      }
+      flagPivot.rotation.x += 0.1 * reach;
+    } else {
+      bodyRoot.rotation.x = 0;
+      bodyRoot.rotation.z = 0;
+      bodyRoot.position.y = 0;
+      bodyRoot.position.z = 0;
+    }
     if (flag.visible) animateFlag(flag, time, 1 + blend * 0.7);
   };
 

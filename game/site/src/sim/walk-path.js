@@ -317,3 +317,224 @@ export function stationLoopWrap(prevX, prevZ, nextX, nextZ, options = {}) {
     return null;
   }
 }
+
+// Click-to-move across the seam. A click that lands in the last EDGE metres of
+// the platform (and not on an open connector road) walks Purl to that end,
+// over the edge and on to the mirrored spot at the other end: the same
+// distance in from the far edge as the click was from the near one.
+export const STATION_LOOP_EDGE = 2.2;
+export const STATION_LOOP_INSET = 0.15;
+export const STATION_LOOP_PORTAL = 0.25;
+export const STATION_LOOP_MAX_RANGE = 60;
+
+/**
+ * Plan a looping click-to-move route on the Last Platform.
+ *   options.layoutX / layoutZ: station region origin (default 0, 0)
+ *   options.wrap(prevX, prevZ, nextX, nextZ): the world's stationLoopWrap
+ *     wrapper (returns { x, dx } or null); when omitted, world.wrapStationMove
+ *     is used if present, else stationLoopWrap is emulated from
+ *     options.canExit and world.isWalkable
+ *   options.edge / inset / portal: threshold and seam geometry overrides
+ * Returns { ok, loop, path, goal, portalIndex, wrapDx, dir, reason }.
+ *
+ * The path is a normal list of {x, z} waypoints with two extra tags:
+ *   path[portalIndex].portal = true  — the seam-crossing waypoint, which sits
+ *     PORTAL metres outside the tile so the next step crosses the edge and
+ *     the runtime wrap fires; it is in pre-wrap tile coordinates.
+ *   every later waypoint has afterWrap = true — it is already in post-wrap
+ *     tile coordinates and must NOT be shifted when the player wraps.
+ * ok is false (reason 'inside', 'outside-band', 'no-wrap', 'seam-blocked',
+ * 'landing-blocked' or 'unreachable') when the click is not a loop click or
+ * the seam cannot be crossed; the caller then falls back to planWalkPath.
+ */
+export function planStationLoop(world, start, click, state, options = {}) {
+  const fail = (reason) => ({ ok: false, loop: false, path: [], goal: null, portalIndex: -1, wrapDx: 0, dir: 0, reason });
+  if (!world || typeof world.isWalkable !== 'function' || !finitePoint(start) || !finitePoint(click)) return fail('invalid');
+  const band = options.band || STATION_LOOP;
+  const layoutX = Number.isFinite(options.layoutX) ? options.layoutX : 0;
+  const layoutZ = Number.isFinite(options.layoutZ) ? options.layoutZ : 0;
+  const edge = Number.isFinite(options.edge) && options.edge > 0 ? options.edge : STATION_LOOP_EDGE;
+  const inset = Number.isFinite(options.inset) && options.inset >= 0 ? options.inset : STATION_LOOP_INSET;
+  const portalOut = Number.isFinite(options.portal) && options.portal > 0 ? options.portal : STATION_LOOP_PORTAL;
+  const sx = start.x - layoutX, sz = start.z - layoutZ;
+  const cx = click.x - layoutX, cz = click.z - layoutZ;
+  if (![sx, sz, cx, cz].every(Number.isFinite)) return fail('invalid');
+  if (sz < band.minZ - 0.02 || sz > band.maxZ + 0.02) return fail('outside-band');
+  if (cz < band.minZ - 0.05 || cz > band.maxZ + 0.05) return fail('outside-band');
+  let dir = 0;
+  if (cx >= band.maxX - edge) dir = 1;
+  else if (cx <= band.minX + edge) dir = -1;
+  if (!dir) return fail('inside');
+  const z = Math.max(band.minZ + 0.05, Math.min(band.maxZ - 0.05, cz));
+  const seamX = dir > 0 ? band.maxX : band.minX;
+  const portalX = seamX + dir * portalOut;
+  const landingX = portalX - dir * band.period;
+  const wrapDx = -dir * band.period;
+  // Mirror the click across the seam: the spot the same distance from the far
+  // edge as the click was from the near one (the tile repeats every 43 m).
+  const goalMirror = dir > 0 ? band.minX + (band.maxX - cx) : band.maxX - (cx - band.minX);
+  const goalX = Math.max(band.minX + inset, Math.min(band.maxX - inset, goalMirror));
+  const walkableLocal = (x, zz) => {
+    try { return world.isWalkable(layoutX + x, layoutZ + zz, state) === true; } catch { return false; }
+  };
+  const wrapAt = typeof options.wrap === 'function'
+    ? (ax, az, bx, bz) => { try { return options.wrap(layoutX + ax, layoutZ + az, layoutX + bx, layoutZ + bz); } catch { return null; } }
+    : typeof world.wrapStationMove === 'function'
+      ? (ax, az, bx, bz) => { try { return world.wrapStationMove(layoutX + ax, layoutZ + az, layoutX + bx, layoutZ + bz, state); } catch { return null; } }
+      : (ax, az, bx, bz) => stationLoopWrap(layoutX + ax, layoutZ + az, layoutX + bx, layoutZ + bz, {
+        layoutX, layoutZ, band, canExit: options.canExit,
+        walkable: (wx, wz) => { try { return world.isWalkable(wx, wz, state) === true; } catch { return false; } },
+      });
+  // The crossing itself must wrap: no open connector road past the edge and a
+  // free landing spot.
+  if (!wrapAt(seamX - dir * 0.01, z, seamX + dir * 0.02, z)) return fail('no-wrap');
+  // Every spot a crossing step could land on (the overshoot is at most PORTAL)
+  // has to be walkable, as does the portal waypoint's shifted position.
+  for (let k = 0; k < 4; k += 1) {
+    if (!walkableLocal(seamX - dir * band.period + dir * (0.005 + k * (portalOut / 4)), z)) return fail('landing-blocked');
+  }
+  if (!walkableLocal(landingX, z) || !walkableLocal(seamX - dir * 0.06, z)) return fail('seam-blocked');
+
+  // Leg 1: from where Purl stands to just inside the seam.
+  const seamTarget = { x: layoutX + seamX - dir * 0.06, z: layoutZ + z };
+  const leg1 = planWalkPath(world, { x: start.x, z: start.z }, seamTarget, state, {
+    ...(options.plan || {}),
+    maxRange: Math.max(Number.isFinite(options.maxRange) ? options.maxRange : STATION_LOOP_MAX_RANGE, 4),
+  });
+  if (!leg1.ok) return fail(leg1.reason || 'unreachable');
+  if (Math.hypot(leg1.goal.x - seamTarget.x, leg1.goal.z - seamTarget.z) > 0.1) return fail('unreachable');
+
+  // Leg 2: from where the crossing lands to the mirrored spot at the far end.
+  const landing = { x: layoutX + landingX, z: layoutZ + z };
+  const wanted = { x: layoutX + goalX, z: layoutZ + z };
+  const leg2 = planWalkPath(world, landing, wanted, state, { ...(options.plan || {}) });
+  const goal = leg2.ok ? { x: leg2.goal.x, z: leg2.goal.z } : { x: landing.x, z: landing.z };
+
+  const path = leg1.path.map((p) => ({ x: p.x, z: p.z }));
+  const portalIndex = path.length;
+  path.push({ x: layoutX + portalX, z: layoutZ + z, portal: true });
+  if (leg2.ok) for (const p of leg2.path) path.push({ x: p.x, z: p.z, afterWrap: true });
+  const last = path[path.length - 1];
+  if (Math.hypot(last.x - goal.x, last.z - goal.z) > 0.06) path.push({ x: goal.x, z: goal.z, afterWrap: true });
+  return { ok: true, loop: true, path, goal, portalIndex, wrapDx, dir, reason: null };
+}
+
+// ---------------------------------------------------------------------------
+// One movement step with collision. Pure: only needs world.isWalkable and
+// (optionally) world.wrapStationMove.
+//
+//   resolveStep(world, from, to, state, options?) -> {
+//     x, z, wrapDx, moved, blocked, wrapped, slid, depenetrated
+//   }
+//
+// The desired step is from -> to. The resolver returns the position actually
+// reached: the full step when it is free; otherwise a slide along the obstacle
+// (axis-separated, then a sideways edge around the face, then a shorter step so
+// Purl closes the gap without grinding); and when the current spot is itself
+// inside a blocker it walks out to the nearest walkable point instead of
+// freezing. wrapDx is non-zero when the step crossed the Last Platform seam
+// (the returned x already includes the wrap; subtract wrapDx for the walked
+// distance, exactly as the renderer does).
+export const STEP_SLIP = 0.045;
+export const STEP_DEPENETRATE_RADIUS = 1.6;
+
+function nearestWalkable(canWalk, x, z, maxRadius) {
+  for (let r = 0.12; r <= maxRadius + 1e-9; r += 0.12) {
+    let best = null;
+    let bestD = Infinity;
+    for (let i = 0; i < 16; i += 1) {
+      const a = (i / 16) * Math.PI * 2;
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (!canWalk(px, pz)) continue;
+      // Prefer the direction closest to a grid axis so the exit is tidy.
+      const d = Math.abs(Math.cos(a)) * Math.abs(Math.sin(a));
+      if (d < bestD) { bestD = d; best = { x: px, z: pz }; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+export function resolveStep(world, from, to, state, options = {}) {
+  const hold = (extra = {}) => ({
+    x: from.x, z: from.z, wrapDx: 0, moved: 0, blocked: false, wrapped: false, slid: false, depenetrated: false, ...extra,
+  });
+  if (!finitePoint(from) || !finitePoint(to)) return hold({ blocked: true });
+  if (!world || typeof world.isWalkable !== 'function') return hold({ blocked: true });
+  const canWalk = (x, z) => {
+    try { return world.isWalkable(x, z, state) === true; } catch { return false; }
+  };
+  const dx = to.x - from.x, dz = to.z - from.z;
+  const stepLen = Math.hypot(dx, dz);
+  if (stepLen < 1e-9) return hold();
+
+  // 1) Standing inside a blocker (knockback, a prop that moved, a wrapped
+  //    landing): walk out toward the nearest free spot rather than freezing.
+  if (!canWalk(from.x, from.z)) {
+    const radius = Number.isFinite(options.depenetrateRadius) ? options.depenetrateRadius : STEP_DEPENETRATE_RADIUS;
+    const esc = nearestWalkable(canWalk, from.x, from.z, radius);
+    if (!esc) return hold({ blocked: true });
+    const ex = esc.x - from.x, ez = esc.z - from.z;
+    const ed = Math.hypot(ex, ez) || 1;
+    // Small escapes pop out in a frame or two; longer ones are walked.
+    const reach = Math.min(0.32, Math.max(stepLen * 2, 0.12));
+    const k = Math.min(1, reach / ed);
+    const nx = from.x + ex * k, nz = from.z + ez * k;
+    if (k >= 1 && !canWalk(nx, nz)) return hold({ blocked: true });
+    return {
+      x: nx, z: nz, wrapDx: 0, moved: Math.min(ed, reach), blocked: true,
+      wrapped: false, slid: false, depenetrated: true,
+    };
+  }
+
+  // 2) The Last Platform seam.
+  if (typeof world.wrapStationMove === 'function') {
+    let wrap = null;
+    try { wrap = world.wrapStationMove(from.x, from.z, to.x, to.z, state); } catch { wrap = null; }
+    if (wrap && Number.isFinite(wrap.x) && Number.isFinite(wrap.dx) && canWalk(wrap.x, to.z)) {
+      return {
+        x: wrap.x, z: to.z, wrapDx: wrap.dx, moved: Math.hypot(wrap.x - wrap.dx - from.x, to.z - from.z),
+        blocked: false, wrapped: true, slid: false, depenetrated: false,
+      };
+    }
+  }
+
+  // 3) The full step.
+  if (canWalk(to.x, to.z)) {
+    return { x: to.x, z: to.z, wrapDx: 0, moved: stepLen, blocked: false, wrapped: false, slid: false, depenetrated: false };
+  }
+
+  // 4) Axis-separated slide: keep whichever component still fits (try the
+  //    larger component first so a shallow push glides along the wall).
+  const ax = Math.abs(dx), az = Math.abs(dz);
+  const slides = [];
+  if (ax > 1e-6) slides.push([dx, 0, ax]);
+  if (az > 1e-6) slides.push([0, dz, az]);
+  slides.sort((a, b) => b[2] - a[2]);
+  for (const [mx, mz, len] of slides) {
+    const nx = from.x + mx, nz = from.z + mz;
+    if (canWalk(nx, nz)) {
+      return { x: nx, z: nz, wrapDx: 0, moved: len, blocked: true, wrapped: false, slid: true, depenetrated: false };
+    }
+  }
+
+  // 5) Head-on: edge sideways along the obstacle's face instead of stopping
+  //    dead. Both tangents are tried, then a slightly longer nudge.
+  for (const mag of [STEP_SLIP, STEP_SLIP * 2]) {
+    for (const sign of [1, -1]) {
+      const px = (-dz / stepLen) * sign * mag, pz = (dx / stepLen) * sign * mag;
+      if (canWalk(from.x + px, from.z + pz)) {
+        return { x: from.x + px, z: from.z + pz, wrapDx: 0, moved: mag, blocked: true, wrapped: false, slid: true, depenetrated: false };
+      }
+    }
+  }
+
+  // 6) Boxed in (narrow gap or corner): close part of the gap so Purl stops
+  //    flush with the object rather than a full step away.
+  for (const k of [0.5, 0.25]) {
+    if (canWalk(from.x + dx * k, from.z + dz * k)) {
+      return { x: from.x + dx * k, z: from.z + dz * k, wrapDx: 0, moved: stepLen * k, blocked: true, wrapped: false, slid: false, depenetrated: false };
+    }
+  }
+  return hold({ blocked: true });
+}

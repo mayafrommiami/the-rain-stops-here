@@ -193,6 +193,12 @@ function transformModule(id, src) {
     } else if ((m = text.match(/^export\s+const\s+([A-Za-z_$][\w$]*)/))) {
       exports.push([m[1], m[1]]);
       pushCode(text.replace(/^export\s+/, ''));
+    } else if ((m = text.match(/^export\s+default\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/))) {
+      exports.push(['default', m[1]]);
+      pushCode(text.replace(/^export\s+default\s+/, ''));
+    } else if ((m = text.match(/^export\s+default\s+class\s+([A-Za-z_$][\w$]*)/))) {
+      exports.push(['default', m[1]]);
+      pushCode(text.replace(/^export\s+default\s+/, ''));
     } else if ((m = text.match(/^export\s+default\s+([A-Za-z_$][\w$]*)\s*;?$/))) {
       exports.push(['default', m[1]]);
     } else if ((m = text.match(/^export\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]\s*;?$/))) {
