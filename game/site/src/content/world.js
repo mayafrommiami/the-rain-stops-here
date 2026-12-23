@@ -11,23 +11,23 @@ export const SEASONS = ['Mist', 'Surge', 'Ember', 'Glass'];
 export const MODES = {
   hearth: {
     name: 'Hearth', aggression: 0.22, damage: 0.4, drops: 1.45, hunger: 0.45,
-    warningLead: 1.7, loss: 0, fatal: false, blurb: 'A patient valley. Predators are curious; storms ask you to move.',
+    warningLead: 1.7, loss: 0, fatal: false, blurb: 'A patient valley. Curious predators; storms ask you to move.',
   },
   wanderer: {
     name: 'Wanderer', aggression: 1, damage: 1, drops: 1, hunger: 1,
-    warningLead: 1, loss: 0.2, fatal: false, blurb: 'The intended journey. Honest danger, generous recovery and the nearest dry shelter.',
+    warningLead: 1, loss: 0.2, fatal: false, blurb: 'The intended journey. Honest danger, generous recovery.',
   },
   wild: {
     name: 'Wild', aggression: 1.38, damage: 1.4, drops: 0.8, hunger: 1.35,
-    warningLead: 0.9, loss: 0.35, fatal: false, blurb: 'Scarcer shelter, bolder animals and smaller margins. Rescue remains.',
+    warningLead: 0.9, loss: 0.35, fatal: false, blurb: 'Barely any shelter, bolder animals, smaller margins. Rescue stays.',
   },
   custom: {
     name: 'Custom', aggression: 1, damage: 1, drops: 1, hunger: 1,
-    warningLead: 1, loss: 0.2, fatal: false, blurb: 'Tune risk, time, losses and assists prospectively.',
+    warningLead: 1, loss: 0.2, fatal: false, blurb: 'Tune risk, time, losses and assists.',
   },
   oneWay: {
     name: 'One-Way Ticket', aggression: 1.7, damage: 1.8, drops: 0.7, hunger: 1.6,
-    warningLead: 1, loss: 0.4, fatal: true, blurb: 'One life. No respawn or rewind. Accessibility and presentation stay open.',
+    warningLead: 1, loss: 0.4, fatal: true, blurb: 'One life. No respawn or rewind. Comfort options stay open.',
   },
 };
 
@@ -41,7 +41,7 @@ export const REGIONS = {
     id: 'station', name: 'The Last Platform', chapter: 1, dayMinutes: 22,
     palette: ['#D99164', '#464262', '#568064', '#B1BEB0', '#FFD286', '#9C392E'],
     tagline: 'Something to come back to',
-    blurb: 'A bench, a cup, a broken roof and a red flag facing an empty bank.',
+    blurb: 'A bench, a cup, a broken roof and a red flag.',
     bounds: { minX: -20, maxX: 22, minZ: -8, maxZ: 11 },
     hub: true,
   },
@@ -49,49 +49,49 @@ export const REGIONS = {
     id: 'ward', name: 'The Drowned Ward', chapter: 2, dayMinutes: 17,
     palette: ['#61C9C4', '#243854', '#198880', '#91C9C8', '#FCB16C', '#EE5128'],
     tagline: 'An unanswered call',
-    blurb: 'Orange curtain above blue water. A bell rings inside.',
+    blurb: 'Blue water, an orange curtain, a bell.',
     bounds: { minX: -22, maxX: 22, minZ: -10, maxZ: 11 },
   },
   canopy: {
     id: 'canopy', name: 'The Saffron Canopy', chapter: 3, dayMinutes: 14,
     palette: ['#E3CF46', '#532C75', '#A8B632', '#C2AA97', '#FFED91', '#853CA6'],
     tagline: 'The wrong way up',
-    blurb: 'A living bridge, a violet underside, and small feet moving under the bark.',
+    blurb: 'A living bridge and small feet under the bark.',
     bounds: { minX: -22, maxX: 22, minZ: -11, maxZ: 11 },
   },
   lungworks: {
     id: 'lungworks', name: 'The Lungworks', chapter: 4, dayMinutes: 18,
     palette: ['#6A559D', '#241E47', '#82994A', '#817294', '#FFDD51', '#F2AE31'],
     tagline: 'The children yearn for the mines',
-    blurb: 'Pressure moves through the rock. Three small vanes show when it will exhale.',
+    blurb: 'Pressure in the rock. Three vanes show it breathe.',
     bounds: { minX: -22, maxX: 22, minZ: -11, maxZ: 11 },
   },
   salt: {
     id: 'salt', name: 'The Salt Cathedral', chapter: 5, dayMinutes: 24,
     palette: ['#F7DBCE', '#304766', '#669F99', '#E0C8C6', '#FFF1BE', '#15567A'],
     tagline: 'Measurements for an absent body',
-    blurb: 'A dry pool, an impossible ladder, and a swimmer made of fired tiles.',
+    blurb: 'A dry pool, a tilted ladder, a tiled swimmer.',
     bounds: { minX: -22, maxX: 22, minZ: -11, maxZ: 11 },
   },
   orchard: {
     id: 'orchard', name: 'The Red Orchard', chapter: 6, dayMinutes: 12,
     palette: ['#DE5743', '#64263D', '#54B184', '#CA887A', '#FFDB82', '#8EF3C6'],
     tagline: 'A fruit with no future',
-    blurb: 'Trees grow downward from trestles. One white bloom waits in the archive.',
+    blurb: 'Trees grow downward. A white bloom waits.',
     bounds: { minX: -22, maxX: 22, minZ: -11, maxZ: 11 },
   },
   engine: {
     id: 'engine', name: 'The Weather Engine', chapter: 7, dayMinutes: 18,
     palette: ['#394281', '#11152F', '#417E86', '#635F98', '#FFE5A2', '#FF9A27'],
     tagline: 'A storm seen from inside',
-    blurb: 'The whole water budget hangs above the valley. Two levers stand too far apart.',
+    blurb: 'The valley’s water hangs above. Two levers apart.',
     bounds: { minX: -24, maxX: 24, minZ: -12, maxZ: 12 },
   },
   sound: {
     id: 'sound', name: 'The Outer Sound', chapter: 'frontier', dayMinutes: 18,
     palette: ['#194DA7', '#102950', '#417E86', '#624F56', '#FFDA91', '#F77435'],
     tagline: 'Three orange curtains under a cobalt sea',
-    blurb: 'A glass skiff, a drifting mooring, and leaf fish turning as one surface.',
+    blurb: 'A glass skiff, a mooring and leaf fish.',
     bounds: { minX: -24, maxX: 24, minZ: -13, maxZ: 13 },
     frontier: true,
   },
@@ -99,7 +99,7 @@ export const REGIONS = {
     id: 'northIce', name: 'Lantern Pack', chapter: 'frontier', dayMinutes: 18,
     palette: ['#403978', '#B9BDFA', '#5F7481', '#7C769D', '#FFA465', '#C4ECB8'],
     tagline: 'Where the air will be',
-    blurb: 'Violet ice, a fixed survey mast and paired divers watching breathing leads.',
+    blurb: 'Violet ice, a survey mast, paired divers.',
     bounds: { minX: -24, maxX: 24, minZ: -12, maxZ: 12 },
     frontier: true,
   },
@@ -107,7 +107,7 @@ export const REGIONS = {
     id: 'southCoast', name: 'Ember Coast', chapter: 'frontier', dayMinutes: 18,
     palette: ['#182D37', '#B8F4DD', '#417E86', '#735650', '#FFE1A3', '#EC523A'],
     tagline: 'How to bring food home',
-    blurb: 'A red-crested colony crosses a slick channel. Two groups wait for a parent to return.',
+    blurb: 'A red-crested colony crosses a slick channel.',
     bounds: { minX: -24, maxX: 24, minZ: -13, maxZ: 13 },
     frontier: true,
   },
@@ -299,7 +299,7 @@ export const RESIDENTS = {
   ilex: {
     id: 'ilex', name: 'Ilex', role: 'keeper of the warm ledger',
     pronouns: 'they', home: 'station',
-    silhouette: 'Squat three-legged ceramic shell, a long winding repair arm and one warm tile.',
+    silhouette: 'Squat three-legged shell, a long repair arm, one warm tile.',
     wants: 'A workshop where tools stay where put.',
     fear: 'Being the only one who can repair a crucial machine.',
     likes: 'Hot beans, chalk and apprentice-made things with imperfect joints.',
@@ -313,7 +313,7 @@ export const RESIDENTS = {
   fen: {
     id: 'fen', name: 'Fen', role: 'who investigates small absences',
     pronouns: 'they', home: 'ward',
-    silhouette: 'Three blue-green kites stitched around a floating round ear with a small lantern.',
+    silhouette: 'Three blue-green kites around a floating round ear.',
     wants: 'Predictable deep water and a dry ledge near a warm household.',
     fear: 'Being enclosed for safety.',
     likes: 'Counting people by their pebbles; a way out on every side.',
@@ -322,7 +322,7 @@ export const RESIDENTS = {
   sedge: {
     id: 'sedge', name: 'Sedge', role: 'nursery mechanic',
     pronouns: 'they', home: 'orchard',
-    silhouette: 'Tall wire-thin body, six short forearms, translucent shoulder hood, tray under the chin.',
+    silhouette: 'Tall and thin, six short forearms, tray under the chin.',
     wants: 'To keep one drawer of possibility open.',
     fear: 'That care cannot be engineered into permanence.',
     likes: 'Pepper cakes, bad guesses and soil saved from every house.',
@@ -335,7 +335,7 @@ export const RESIDENTS = {
   spindle: {
     id: 'spindle', name: 'Spindle', role: 'apprentice at a trade that ended',
     pronouns: 'they', home: 'moving',
-    silhouette: 'Small courier leaning into every corner, riding a fan of stiff green feathers.',
+    silhouette: 'A small courier on a fan of stiff green feathers.',
     wants: 'To deliver an invitation issued before their birth.',
     fear: 'That nobody needs a courier on a railway.',
     likes: 'Cold dumplings, longer routes and a copied key for every door.',
@@ -354,13 +354,13 @@ export const RESIDENTS = {
     likes: 'Lemons, river glass and being contradicted with evidence.',
     lines: [
       'If that dough rises before the spoons go in, bring your laundry down.',
-      "See how high the shells are stained? That's where the water was when I was small.",
+      "See the stained shells? The water came this high when I was small.",
     ],
   },
   oru: {
     id: 'oru', name: 'Oru', role: 'the far listener',
     pronouns: 'it', home: 'far-bank',
-    silhouette: 'A mobile colony of light-sensitive filaments that answers shadow with a delayed loop.',
+    silhouette: 'A colony of filaments that answers shadow with a delay.',
     wants: 'To become a reliable part of another creature’s surroundings.',
     fear: 'Brine between itself and what it has learned.',
     likes: 'Keeping one patch of shade in the same relative place all afternoon.',
@@ -371,7 +371,7 @@ export const RESIDENTS = {
   brazier: {
     id: 'brazier', name: 'Brazier', role: 'kettle automaton, anxious host',
     pronouns: 'he', home: 'station-kettle',
-    silhouette: 'A squat copper kettle on three little legs, a long pipe arm that ends in a lantern, one lid that rattles when he is nervous.',
+    silhouette: 'A squat copper kettle on three legs, a pipe arm ending in a lantern.',
     wants: 'To pour something warm for everybody at once.',
     fear: 'Being left off the guest list.',
     likes: 'Coal, polished brass and being told the tea is ready.',
@@ -380,7 +380,7 @@ export const RESIDENTS = {
   sallow: {
     id: 'sallow', name: 'Sallow', role: 'leaf-mantled butler',
     pronouns: 'they', home: 'canopy-report',
-    silhouette: 'Tall and thin as a reed, a cloak of layered pale leaves with wisteria hanging from the shoulders, a tray with a teapot held at chin height.',
+    silhouette: 'Tall as a reed, a cloak of pale leaves and a tray with a teapot.',
     wants: 'One proper ceremony, with two cups and no interruptions.',
     fear: 'An evening that happens without being poured.',
     likes: 'Keemun, folded napkins and a fresh page in the visitors’ book.',
@@ -389,7 +389,7 @@ export const RESIDENTS = {
   winds: {
     id: 'winds', name: 'The Loose Winds', role: 'three kites with sticky fingers',
     pronouns: 'they', home: 'sound-mooring',
-    silhouette: 'Three small paper-wing kites stitched around a round ear, a luminous bell hanging between them, trailing beads of light.',
+    silhouette: 'Three paper-wing kites around a round ear, a bell between them.',
     wants: 'Whatever is shiny, for a while, and then to give it back.',
     fear: 'A shelf with nothing on it worth borrowing.',
     likes: 'Glazed washers, ribbons and being chased in good humour.',
@@ -398,7 +398,7 @@ export const RESIDENTS = {
   trundle: {
     id: 'trundle', name: 'The Trundle', role: 'three beetle-ball porters, one job',
     pronouns: 'they', home: 'ward-tray',
-    silhouette: 'Three round shell-backed porters roped in a row, moss on their shoulders, one striped windsock on a pole above them.',
+    silhouette: 'Three round porters roped in a row, a striped windsock above.',
     wants: 'One trip, signed and paid, and nobody standing in the road.',
     fear: 'A hill with no top and a manifest with no signature.',
     likes: 'Rope, round things and a job that ends before supper.',
@@ -473,51 +473,51 @@ export const STORY_THREADS = {
   I: {
     id: 'I', name: 'The Stationkeeper', color: '#b95a3f',
     scenes: [
-      { id: 'I1', title: 'The salute', region: 'station', anchor: 'flag', hint: 'Be on the platform when the clock reaches 18:12. Raise, observe or decline.' },
-      { id: 'I2', title: 'Something my hands know', region: 'ward', anchor: 'liftDial', hint: 'Heat the kettle, then align the three marks on the Ward lift; let the free hand find the pin.' },
-      { id: 'I3', title: 'Two sets of feet', region: 'station', anchor: 'benchTest', hint: 'Bring a salt-negative or mine rubbing to the station teaching bench; then try a delayed return.' },
-      { id: 'I4', title: 'The closed gate', region: 'station', anchor: 'drawer', hint: 'Open the diagram drawer revealed by I3 and line up the cast with the gate drawing.' },
-      { id: 'I5', title: 'Inspection', region: 'engine', anchor: 'summit', hint: 'Bring a public service and four other threads to the Weather Engine summit.' },
+      { id: 'I1', title: 'The salute', region: 'station', anchor: 'flag', hint: 'Be on the platform at 18:12. Raise, watch or decline.' },
+      { id: 'I2', title: 'Something my hands know', region: 'ward', anchor: 'liftDial', hint: 'Heat the kettle, then set the three Ward lift marks.' },
+      { id: 'I3', title: 'Two sets of feet', region: 'station', anchor: 'benchTest', hint: 'Bring a salt-negative or rubbing to the teaching bench.' },
+      { id: 'I4', title: 'The closed gate', region: 'station', anchor: 'drawer', hint: 'Open the diagram drawer, then match the cast to the gate.' },
+      { id: 'I5', title: 'Inspection', region: 'engine', anchor: 'summit', hint: 'Bring a public service and four threads to the Engine.' },
     ],
   },
   II: {
     id: 'II', name: 'The Empty Houses', color: '#2a8c8b',
     scenes: [
-      { id: 'II1', title: 'A telephone below water', region: 'ward', anchor: 'bell', hint: 'Find the ringing hydraulic box in the Drowned Ward and answer its three impacts.' },
+      { id: 'II1', title: 'A telephone below water', region: 'ward', anchor: 'bell', hint: 'Ring the hydraulic box in the Ward. Answer three knocks.' },
       { id: 'II2', title: 'The room with four doors', region: 'ward', anchor: 'ledge', hint: 'Prepare a landing Fen can enter and leave freely.' },
-      { id: 'II3', title: 'The count', region: 'ward', anchor: 'stones', hint: 'Watch Fen count the crossing pebbles and decide what to do with the stone left for you.' },
-      { id: 'II4', title: 'Three bowls too many', region: 'station', anchor: 'shelter', hint: 'After Home, host a roof supper or ferry picnic and choose what survives the storm.' },
-      { id: 'II5', title: 'Who gets a key', region: 'lungworks', anchor: 'table', hint: 'Recover the survey drum and set the right of entry at the assembly table.' },
+      { id: 'II3', title: 'The count', region: 'ward', anchor: 'stones', hint: 'Watch Fen count the pebbles, then choose for the last stone.' },
+      { id: 'II4', title: 'Three bowls too many', region: 'station', anchor: 'shelter', hint: 'Host a roof supper or picnic. Choose what survives the storm.' },
+      { id: 'II5', title: 'Who gets a key', region: 'lungworks', anchor: 'table', hint: 'Recover the survey drum and set entry at the table.' },
     ],
   },
   III: {
     id: 'III', name: 'The Great Migration', color: '#caa53c',
     scenes: [
       { id: 'III1', title: 'A hill walks away', region: 'canopy', anchor: 'prints', hint: 'Match the footprints in compressed moss to a leaf tracing of the Bridle.' },
-      { id: 'III2', title: 'The wrong fence', region: 'canopy', anchor: 'fence', hint: 'Test a way past the old boundary fence without hurting the parents.' },
-      { id: 'III3', title: 'The east span', region: 'canopy', anchor: 'winch', hint: 'Use the model and winch to test one migration plan before the front.' },
-      { id: 'III4', title: 'The procession', region: 'canopy', anchor: 'shelter', hint: 'Wait under the canopy refuge for the announced crossing.' },
-      { id: 'III5', title: "The visitors' book", region: 'canopy', anchor: 'report', hint: 'Count the crossing and leave the drawn map with its real footprints and spaces.' },
+      { id: 'III2', title: 'The wrong fence', region: 'canopy', anchor: 'fence', hint: 'Find a way past the fence without hurting the parents.' },
+      { id: 'III3', title: 'The east span', region: 'canopy', anchor: 'winch', hint: 'Test one migration plan with the model and winch.' },
+      { id: 'III4', title: 'The procession', region: 'canopy', anchor: 'shelter', hint: 'Wait in the canopy refuge for the crossing.' },
+      { id: 'III5', title: "The visitors' book", region: 'canopy', anchor: 'report', hint: 'Count the crossing and leave your drawn map.' },
     ],
   },
   IV: {
     id: 'IV', name: 'The Seed Archive', color: '#cb5e7d',
     scenes: [
-      { id: 'IV1', title: 'A library arranged by mouths', region: 'orchard', anchor: 'casts', hint: 'Fit the three feeding casts and recover the intact Last Bell bulb.' },
-      { id: 'IV2', title: 'A better spring', region: 'orchard', anchor: 'tuner', hint: 'Set the damper, filtered water and dark shutter; tune the pump, then rest through its 24-hour interval.' },
-      { id: 'IV3', title: 'Three good ideas', region: 'orchard', anchor: 'bench', hint: 'Try any two of brush, living moth and preserved slide at the field bench.' },
-      { id: 'IV4', title: 'The spare drawer', region: 'orchard', anchor: 'drawers', hint: 'Open the archive drawers that seem to have no end.' },
-      { id: 'IV5', title: 'An ordinary morning', region: 'orchard', anchor: 'stand', hint: 'Decide how to care for the living Last Bell, its record, or the garden around it.' },
+      { id: 'IV1', title: 'A library arranged by mouths', region: 'orchard', anchor: 'casts', hint: 'Fit three feeding casts; recover the Last Bell bulb.' },
+      { id: 'IV2', title: 'A better spring', region: 'orchard', anchor: 'tuner', hint: 'Set damper, water and shutter; tune the pump; rest 24 hours.' },
+      { id: 'IV3', title: 'Three good ideas', region: 'orchard', anchor: 'bench', hint: 'Try two of brush, moth and slide at the field bench.' },
+      { id: 'IV4', title: 'The spare drawer', region: 'orchard', anchor: 'drawers', hint: 'Open the archive drawers.' },
+      { id: 'IV5', title: 'An ordinary morning', region: 'orchard', anchor: 'stand', hint: 'Decide what to do with the Last Bell, its record or its garden.' },
     ],
   },
   V: {
     id: 'V', name: 'The Last Departure', color: '#5f66a8',
     scenes: [
-      { id: 'V1', title: 'The light is late', region: 'station', anchor: 'kitchenLamp', hint: 'Compare the kitchen lantern with the far bank, opening and closing the pieced shutter.' },
-      { id: 'V2', title: 'Return postage', region: 'station', anchor: 'calibration', hint: 'Align the brass aperture with both rail gauges, then carry the vane into the Invariant.' },
-      { id: 'V3', title: 'A place in the shade', region: 'engine', anchor: 'oru', hint: 'After calibration, teach Oru a pattern by repeating it three times, or choose to watch quietly.' },
-      { id: 'V4', title: 'A chair across the river', region: 'engine', anchor: 'chair', hint: 'Reach the far gallery, set the envelope down and choose how the aperture will operate.' },
-      { id: 'V5', title: 'The line is yours', region: 'engine', anchor: 'summit', hint: 'Complete the other four threads, then decide what happens on the last evening.' },
+      { id: 'V1', title: 'The light is late', region: 'station', anchor: 'kitchenLamp', hint: 'Compare the kitchen lantern with the far bank.' },
+      { id: 'V2', title: 'Return postage', region: 'station', anchor: 'calibration', hint: 'Align the aperture with both gauges, then take the vane to the Invariant.' },
+      { id: 'V3', title: 'A place in the shade', region: 'engine', anchor: 'oru', hint: 'Teach Oru a pattern three times, or watch quietly.' },
+      { id: 'V4', title: 'A chair across the river', region: 'engine', anchor: 'chair', hint: 'Set the envelope at the far gallery, then choose the aperture.' },
+      { id: 'V5', title: 'The line is yours', region: 'engine', anchor: 'summit', hint: 'Finish the other four threads. Then decide the last evening.' },
     ],
   },
 };
@@ -525,7 +525,7 @@ export const STORY_THREADS = {
 export const OPTIONAL_QUESTS = {
   sound: {
     name: 'Three orange curtains', region: 'sound', steps: ['Stand at the glass mooring', 'Observe the feeding fans', 'Choose to protect the kelp or shelter juveniles'],
-    reward: 'Ribbon broth or a glass casting of a tiny fin; first-sighting record persists.',
+    reward: 'Ribbon broth or a glass fin casting. The record stays.',
   },
   northIce: {
     name: 'Where the air will be', region: 'northIce', steps: ['Read the moving ice from the fixed mast', 'Swing the old marker clear of the lead', 'Guide the paired divers to a safe opening'],
@@ -538,18 +538,18 @@ export const OPTIONAL_QUESTS = {
 };
 
 export const SMALL_STORIES = [
-  { id: 'pin_repair', name: 'A repair the size of a pin', place: 'Home', line: 'Plug the hole in the table or set a cup under it and turn the drop into a game.', action: 'Fit a pin-sized wooden plug', result: 'A cup catches one bright drop, then a second. Ilex brings a smaller spoon.' },
+  { id: 'pin_repair', name: 'A repair the size of a pin', place: 'Home', line: 'Plug the hole, or catch the drip in a cup.', action: 'Fit a pin-sized wooden plug', result: 'A cup catches one bright drop, then a second. Ilex brings a smaller spoon.' },
   { id: 'beetle_breakfast', name: 'Three breakfasts', place: 'Home', line: 'Follow the first pancake to a line of beetles waiting in the gutter.', action: 'Set a little griddle outside', result: 'The cuff beetles carry their breakfast away in a patient procession.' },
   { id: 'sleepless', name: 'Sleepless', place: 'Home', line: 'A loose bolt on the roof clicks when the wind moves it.', action: 'Fit an adjustable clicking leaf', result: 'Fen pushes the leaf back and forth until the rhythm nearly matches sleep.' },
   { id: 'eel_theater', name: 'A theater for eels', place: 'Water', line: 'One white cinema screen still catches whatever light the shutters send.', action: 'Project a play on the old screen', result: 'Silver spectators gather at intermission and stay for the second showing.' },
-  { id: 'coat_check', name: 'The coat check', place: 'Water', line: 'Numbered weights hang above the water, waiting for pots that drifted away.', action: 'Match the scratches to a floating pot', result: 'Old lentils have germinated inside. Spindle says the fee is paid for good behaviour.' },
-  { id: 'songs_rent', name: 'Rent paid in songs', place: 'Water', line: 'A hollow mast sings when the tide finds its holes.', action: 'Drill one new side hole', result: 'A small diver plays the new note. The old note answers from the empty household.' },
+  { id: 'coat_check', name: 'The coat check', place: 'Water', line: 'Numbered weights hang above the water, waiting for pots that drifted away.', action: 'Match the scratches to a floating pot', result: 'Old lentils have sprouted. Spindle says the fee is paid.' },
+  { id: 'songs_rent', name: 'Rent paid in songs', place: 'Water', line: 'A hollow mast sings when the tide finds its holes.', action: 'Drill one new side hole', result: 'A diver plays the new note. The old one answers.' },
   { id: 'second_moon', name: 'The second moon', place: 'Field', line: 'A shimmering globe follows the lantern. It is a moth’s empty moulting sac.', action: 'Carry the empty silk home', result: 'The sac becomes a pale shade over the kitchen dish.' },
   { id: 'yesterday', name: 'An animal called Yesterday', place: 'Field', line: 'A pollen-marked mapmaker retraces the longest walk of the day before.', action: 'Plant three route markers', result: 'It tests the markers, then draws the new spring across its back.' },
   { id: 'six_boots', name: 'Six good boots', place: 'Field', line: 'Six hollow boot shells wait at the seam for a tunnelling animal.', action: 'Fit the shells at the tunnel mouth', result: 'The next mine shift begins at a gentler rhythm.' },
   { id: 'lifeguard', name: 'Lifeguard', place: 'Late', line: 'An empty seat overlooks the dry Salt pool.', action: 'Lower the tall seat for visitors', result: 'Rill takes up the watch with one dish of water and one very small swimmer.' },
   { id: 'guest_book', name: 'The guest book', place: 'Late', line: 'Travellers press their prints into soft pages of clay.', action: 'Press your own print', result: 'A later visitor leaves a careful blank space beside your mark.' },
-  { id: 'unnamed_fruit', name: 'A thing without a name', place: 'Late', line: 'Sedge offers a fruit grown from a seed caught in a tile joint.', action: 'Taste it and give it a private name', result: 'You write a local nickname in the journal only. You can give it another name next year.' },
+  { id: 'unnamed_fruit', name: 'A thing without a name', place: 'Late', line: 'Sedge offers a fruit grown from a seed caught in a tile joint.', action: 'Taste it and give it a private name', result: 'A local nickname, kept in the journal. Rename it next year.' },
 ];
 
 export const FILM_SLOTS = [
@@ -601,7 +601,7 @@ export const VOICE_CUES = {
     start: 55, end: 57.5, frames: [1320, 1380], action: 'bowl_repair', maxFrames: 60,
   },
   shells: {
-    id: 'shells', speaker: 'Rill', event: 'III1.shells', line: "See how high the shells are stained? That's where the water was when I was small.",
+    id: 'shells', speaker: 'Rill', event: 'III1.shells', line: "See the stained shells? The water came this high when I was small.",
     start: 92, end: 99.5, frames: [2208, 2388], action: 'match_footprints', maxFrames: 180,
   },
   drawer: {

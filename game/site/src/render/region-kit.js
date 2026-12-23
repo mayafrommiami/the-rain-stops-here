@@ -364,31 +364,113 @@ function addWindow(ctx, x, y, z, w, h, o = {}) {
 }
 
 function addTextPlaque(ctx, text, x, y, z, w = 2.4, o = {}) {
-  // Generated texture label; friendly readable diegetic signage.
+  // Generated texture label; friendly readable diegetic signage. Painted like
+  // a little station board: a warm parchment face with paper grain, an oxide
+  // and gold double frame with corner rosettes, a sprout print either side of
+  // the lettering and a gold underline flourish.
   const parent = o.parent ?? ctx.root;
   let map = null;
   if (typeof document !== 'undefined') {
+    const W = 768, H = 240;
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 160;
+    canvas.width = W;
+    canvas.height = H;
     const c = canvas.getContext('2d');
-    c.fillStyle = o.bg ?? '#22283c';
-    c.fillRect(0, 0, 512, 160);
-    c.strokeStyle = o.edge ?? '#e2ac52';
-    c.lineWidth = 10;
-    c.strokeRect(8, 8, 496, 144);
-    c.fillStyle = o.fg ?? '#fff0c6';
+    const bg = o.bg ?? '#22283c';
+    const edge = o.edge ?? '#e2ac52';
+    const fg = o.fg ?? '#fff0c6';
+    const mix = (hex, to, amt) => {
+      const h = String(hex).replace('#', '');
+      const n = h.length === 3 ? h.split('').map((ch) => ch + ch).join('') : h.padEnd(6, '0').slice(0, 6);
+      const t = String(to).replace('#', '');
+      const tn = t.length === 3 ? t.split('').map((ch) => ch + ch).join('') : t.padEnd(6, '0').slice(0, 6);
+      const ch = (i) => Math.round(parseInt(n.slice(i, i + 2), 16) * (1 - amt) + parseInt(tn.slice(i, i + 2), 16) * amt);
+      return `rgb(${ch(0)},${ch(2)},${ch(4)})`;
+    };
+    const round = (rx, ry, rw, rh, r) => {
+      c.beginPath();
+      if (typeof c.roundRect === 'function') c.roundRect(rx, ry, rw, rh, r);
+      else c.rect(rx, ry, rw, rh);
+    };
+    // Parchment face, lighter at the top, with a soft grain.
+    const grad = c.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, mix(bg, '#ffffff', 0.16));
+    grad.addColorStop(0.55, bg);
+    grad.addColorStop(1, mix(bg, '#2a1c12', 0.14));
+    c.fillStyle = grad;
+    round(6, 6, W - 12, H - 12, 16);
+    c.fill();
+    for (let i = 0; i < 520; i += 1) {
+      const gx = 12 + ctx.rand() * (W - 24), gy = 12 + ctx.rand() * (H - 24);
+      c.fillStyle = ctx.rand() > 0.5 ? 'rgba(255,250,236,0.28)' : 'rgba(84,58,40,0.10)';
+      c.fillRect(gx, gy, 1 + ctx.rand() * 2, 1 + ctx.rand() * 1.5);
+    }
+    // Painted frame: an oxide band outside, a gold rule inside, a hairline in.
+    c.strokeStyle = edge;
+    c.lineWidth = 7;
+    round(12, 12, W - 24, H - 24, 12);
+    c.stroke();
+    c.strokeStyle = '#d8a445';
+    c.lineWidth = 2.6;
+    round(23, 23, W - 46, H - 46, 8);
+    c.stroke();
+    c.strokeStyle = 'rgba(70,44,28,0.32)';
+    c.lineWidth = 1.2;
+    round(30, 30, W - 60, H - 60, 6);
+    c.stroke();
+    // Corner rosettes: a gold bead with a darker heart and two little leaves.
+    for (const [rx, ry] of [[44, 44], [W - 44, 44], [44, H - 44], [W - 44, H - 44]]) {
+      c.fillStyle = '#d8a445';
+      c.beginPath(); c.arc(rx, ry, 8.5, 0, TAU); c.fill();
+      c.fillStyle = edge;
+      c.beginPath(); c.arc(rx, ry, 3.4, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(216,164,69,0.75)';
+      c.beginPath(); c.ellipse(rx + (rx < W / 2 ? 12 : -12), ry, 7, 2.6, rx < W / 2 ? -0.5 : 0.5, 0, TAU); c.fill();
+    }
+    // Twin-lobed sprout print either side of the lettering (the tile border motive).
+    for (const sx of [92, W - 92]) {
+      c.save();
+      c.translate(sx, 118);
+      c.fillStyle = '#c4503a';
+      c.beginPath(); c.ellipse(-10, 2, 10.5, 12.5, -0.5, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(10, 2, 10.5, 12.5, 0.5, 0, TAU); c.fill();
+      c.fillStyle = bg;
+      c.beginPath(); c.arc(0, 3, 4.2, 0, TAU); c.fill();
+      c.strokeStyle = '#6f8a45';
+      c.lineWidth = 3;
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 15); c.quadraticCurveTo(2, 26, 0, 36); c.stroke();
+      c.fillStyle = '#6f8a45';
+      c.beginPath(); c.ellipse(-8, 30, 7, 3, -0.5, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(8, 30, 7, 3, 0.5, 0, TAU); c.fill();
+      c.restore();
+    }
+    // Lettering: chunky storybook face, a pale light edge then the ink.
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    let size = o.fontSize ?? 64;
-    const face = o.font ?? '"Chalkboard SE", "Marker Felt", Georgia, serif';
+    const face = o.font ?? '"Chewy", "Fredoka", "DM Sans", Georgia, cursive';
+    let size = o.fontSize ?? 92;
+    if ('letterSpacing' in c) c.letterSpacing = '3px';
     c.font = `700 ${size}px ${face}`;
     // Shrink long labels instead of letting them run off the plaque.
-    while (size > 18 && c.measureText(text).width > 462) {
+    while (size > 18 && c.measureText(text).width > 520) {
       size -= 2;
       c.font = `700 ${size}px ${face}`;
     }
-    c.fillText(text, 256, 84);
+    c.fillStyle = 'rgba(255,250,236,0.72)';
+    c.fillText(text, W / 2 + 2.5, 118 + 3.5);
+    c.fillStyle = fg;
+    c.fillText(text, W / 2, 118);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    // Gold underline flourish with a centre diamond.
+    c.strokeStyle = '#c99437';
+    c.lineWidth = 3.2;
+    c.lineCap = 'round';
+    c.beginPath(); c.moveTo(178, 176); c.quadraticCurveTo(W / 2, 194, W - 178, 176); c.stroke();
+    for (const sx of [160, W - 160]) { c.beginPath(); c.arc(sx, 172, 3.6, 0, TAU); c.fillStyle = '#c99437'; c.fill(); }
+    c.save();
+    c.translate(W / 2, 184); c.rotate(Math.PI / 4); c.fillStyle = edge; c.fillRect(-4.5, -4.5, 9, 9);
+    c.restore();
     map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
@@ -1241,7 +1323,7 @@ function stationBlock(ctx) {
   ctx.box(3.86, 1.42, 0.12, m.woodDark, -1.6, 3.68, 2.80, { parent: nameSign });
   ctx.box(3.66, 1.24, 0.05, m.wood, -1.6, 3.68, 2.875, { parent: nameSign, cast: false });
   for (const sx of [-1.87, 1.87]) for (const sy of [3.04, 4.32]) ctx.box(0.1, 0.1, 0.17, m.brass, -1.6 + sx, sy, 2.85, { parent: nameSign, cast: false });
-  addTextPlaque(ctx, 'THE LAST PLATFORM', -1.6, 3.68, 2.905, 3.4, { parent: nameSign, bg: '#263047', edge: '#e2ac52', fg: '#ffe4a7', fontSize: 58 });
+  addTextPlaque(ctx, 'THE LAST PLATFORM', -1.6, 3.68, 2.905, 3.4, { parent: nameSign, bg: '#f1dfb2', edge: '#8e4028', fg: '#26324e', fontSize: 92 });
   // Route board on the west half of the platform, clear of the Lantern Ice
   // Road lane (x = -15 +- 1.76 when that route opens).
   const board = ctx.group('Route board', -11.6, 0.56, 3.25);

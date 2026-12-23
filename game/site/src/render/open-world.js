@@ -324,6 +324,14 @@ export class OpenWorld {
       copy.position.copy(node.position);
       copy.quaternion.copy(node.quaternion);
       copy.scale.copy(node.scale);
+      // A copied lantern keeps its lamp tag (with the shared glass material
+      // and light reference) so the lighting accents give the echo lamps the
+      // same halos and pools as the real ones.
+      if (node.userData && node.userData.kind === 'lamp') {
+        copy.userData.kind = 'lamp';
+        copy.userData.glass = node.userData.glass || null;
+        copy.userData.light = node.userData.light || null;
+      }
       if (copy.isMesh) {
         copy.castShadow = false;      // the real tile already casts these shadows
         copy.receiveShadow = node.receiveShadow;
@@ -667,36 +675,14 @@ export class OpenWorld {
     return trees;
   }
 
+  // Closed routes used to show two posts and a red barrier bar with a red lamp
+  // across the mouth of the road. On the station those bars lay right beside
+  // the spawn and read as stray red beams on the tiles (and their posts stood
+  // inside the walkable lane), so a closed route now simply has no road yet:
+  // the gate object stays (updateAccess still toggles it) but carries nothing.
   makeGate(conn) {
     const group = new THREE.Group();
     group.name = `Route gate:${conn.id}`;
-    const a = conn.points[0], b = conn.points[1];
-    const dx = b[0] - a[0], dz = b[1] - a[1];
-    const len = Math.hypot(dx, dz) || 1;
-    const nx = -dz / len, nz = dx / len;
-    const gateT = Math.min(2.2, len * 0.35);
-    const cx = a[0] + dx / len * gateT;
-    const cz = a[1] + dz / len * gateT;
-    const cy = a[2] + (b[2] - a[2]) * (gateT / len);
-    const baseMat = new THREE.MeshStandardMaterial({ color: '#3a3441', roughness: 0.68, metalness: 0.3 });
-    const redMat = new THREE.MeshStandardMaterial({ color: '#e13f32', emissive: '#ae271f', emissiveIntensity: 0.6, roughness: 0.45 });
-    for (const s of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.55, 0.24), baseMat);
-      post.position.set(cx + nx * s * conn.width * 0.52, cy + 0.77, cz + nz * s * conn.width * 0.52);
-      post.rotation.y = Math.atan2(dx, dz);
-      post.castShadow = true;
-      group.add(post);
-    }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(conn.width * 1.04, 0.18, 0.2), redMat);
-    bar.position.set(cx, cy + 0.85, cz);
-    bar.rotation.y = Math.atan2(dx, dz);
-    bar.castShadow = true;
-    group.add(bar);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), redMat.clone());
-    lamp.position.set(cx, cy + 1.55, cz);
-    group.add(lamp);
-    group.userData.bar = bar;
-    group.userData.lamp = lamp;
     return group;
   }
 

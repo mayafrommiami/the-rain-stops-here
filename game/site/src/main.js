@@ -407,7 +407,7 @@ class RainApp {
         kicker: 'FILM ROOM • CURTAINS CLOSED',
         title: 'No living film exists on this device yet',
         tabs: '',
-        content: `<div class="empty-state"><strong>The film is made from a real journey</strong><p>Reach a closing evening in any local journey. Then this room can screen, replay and export that exact cut — never a stock substitute.</p></div>`,
+        content: `<div class="empty-state"><strong>Your film comes from a real journey</strong><p>Finish any journey to screen, replay and export its cut here.</p></div>`,
         footer: `<button class="btn btn-primary" data-panel-action="close">Back to ticket desk</button>`,
       });
       return;
@@ -913,7 +913,7 @@ class RainApp {
     this.syncRendererState(true);
     emit(state, 'ordinary_recovery', { lost });
     this.scheduleSave(50);
-    this.ui.toast(`Purl wakes under the bench, safe. Left at the edge: ${Object.keys(lost).length ? Object.keys(lost).join(', ') : 'nothing important'}.`, 'warn', 5200);
+    this.ui.toast(`Purl wakes safe under the bench. Lost at the edge: ${Object.keys(lost).length ? Object.keys(lost).join(', ') : 'nothing important'}.`, 'warn', 5200);
   }
 
   stepInvariant(dt) {
@@ -958,7 +958,7 @@ class RainApp {
     this.clearMoveTarget();
     this.contextSignature = '';
     this.updateHud(true);
-    this.ui.toast('The Invariant. Outside time is frozen; the chamber keeps its own 60 Hz minute.', 'info', 4200);
+    this.ui.toast('The Invariant. Outside time is frozen.', 'info', 3200);
     this.scheduleSave(100);
   }
 
@@ -987,15 +987,15 @@ class RainApp {
     if (this.ui.isDialogueOpen()) return;
     const state = this.state;
     const choices = [
-      { id: 'trace', label: state.invariant.tactileTrace ? 'Compare the pressure sound again' : 'Take the tactile trace under the sill', detail: 'A raised pattern marks sixty warm pulses and one return.' },
-      { id: 'compare', label: 'Compare the pressure sound to the station tick', detail: 'They hold the same interval, one breath apart.' },
-      { id: 'wait', label: 'Stay for the next turnover', detail: 'Keep watching the chamber. No prize attaches to an hour of waiting.' },
-      { id: 'leave', label: 'Step back out through the clear portal', detail: 'Your stored phase resumes if you return to this room from a save.' },
+      { id: 'trace', label: state.invariant.tactileTrace ? 'Take the trace again' : 'Take the tactile trace' },
+      { id: 'compare', label: 'Compare to the station tick' },
+      { id: 'wait', label: 'Wait a turnover' },
+      { id: 'leave', label: 'Step back' },
     ];
-    const pick = await this.ui.showDialogue({ speaker: 'The Invariant', text: 'The second hand is almost vertical. Choose what to compare, or simply watch.', choices });
+    const pick = await this.ui.showDialogue({ speaker: 'The Invariant', text: 'The second hand is almost vertical. Compare, watch or leave.', choices });
     if (pick === 'trace' || pick === 'compare') this.runCommand({ type: 'invariant', action: pick === 'compare' ? 'compare_tick' : 'tactile_trace' });
     else if (pick === 'leave') this.leaveInvariant();
-    else if (pick === 'wait') this.ui.toast('The room keeps moving at exactly sixty steps per second.', 'info');
+    else if (pick === 'wait') this.ui.toast('Sixty steps a second. Nothing changes.', 'info');
   }
 
   openSignalPrompt() {
@@ -1006,11 +1006,11 @@ class RainApp {
     this.flushInput();
     this.ui.showDialogue({
       speaker: '18:12 • The Last Platform',
-      text: 'The clock reaches the old minute. A red swallowtail waits at the socket. The far bank is quiet. What does Purl do?',
+      text: '18:12. The flag waits at the socket.',
       choices: [
-        { id: 'raise', label: 'Raise the flag', detail: 'Lift the pole and watch the empty third of the frame.' },
-        { id: 'observe', label: 'Watch without lifting it', detail: 'Let a hand hover beside the cloth.' },
-        { id: 'decline', label: 'Leave the flag folded tonight', detail: 'The evening passes. Refusal is a real answer and still writes the scene.' },
+        { id: 'raise', label: 'Raise the flag' },
+        { id: 'observe', label: 'Watch' },
+        { id: 'decline', label: 'Leave it folded' },
       ],
     }).then(async (choice) => {
       this.signalPromptOpen = false;
@@ -1023,20 +1023,18 @@ class RainApp {
     this.flushInput();
     const canPass = Boolean(this.state.engine.graduationNear);
     const ev = eveningStatus(this.state);
-    const companyBits = [];
-    if (ev.guestCount) companyBits.push(`${ev.guestCount} of ${ev.guestTotal} guests are here, ${ev.lanternCount} of 4 lanterns lit`);
-    else companyBits.push('the corner lanterns are still dark');
-    if (ev.wordsChoice) companyBits.push(`the flag will carry ${ev.wordsChoice}`);
-    if (ev.teaShared) companyBits.push('the tea is poured');
-    const company = `${companyBits.join(', ')}. ${ev.guestCount ? '' : 'Guests around the valley answer to Inspect (C) — or the flag can go up without them. '}`.trim();
+    const company = ev.guestCount
+      ? `${ev.guestCount}/${ev.guestTotal} guests, ${ev.lanternCount}/4 lanterns lit.`
+      : 'No guests yet.';
+    const latch = this.state.engine.inspectionClear ? 'Latch ready.' : 'Latch closed.';
     const pick = await this.ui.showDialogue({
-      speaker: 'The last evening • 18:12',
-      text: `The route is inspected. Water policy: ${this.state.engine.waterPolicy}. Service: ${this.state.engine.service}. The red latch is ${this.state.engine.inspectionClear ? 'clear to release only after a qualified reply' : 'still closed'}. ${company} What does the red flag do?`,
+      speaker: '18:12 • The Last Evening',
+      text: `${company} ${latch} What does Purl do?`,
       choices: [
-        { id: 'raise', label: 'Raise the flag', detail: 'A real reply will only count if the witness, lens and inspection all qualify.' },
-        { id: 'pass', label: 'Pass the pole to a trained keeper', detail: canPass ? 'One physical flag moves into another pair of hands.' : 'Requires a trained near keeper from the School of repairs.', disabled: !canPass },
-        { id: 'rest', label: 'Sit on the bench and let the evening arrive', detail: 'No signal leaves the platform. Purl retires from automatic duty.' },
-        { id: 'prepare', label: 'Prepare the evening first', detail: 'Light the corner lanterns, choose the flag’s words, pour Sallow’s tea. The flag will wait.' },
+        { id: 'raise', label: 'Raise the flag' },
+        { id: 'pass', label: 'Pass the pole', detail: canPass ? '' : 'Needs a trained keeper', disabled: !canPass },
+        { id: 'rest', label: 'Let the evening arrive' },
+        { id: 'prepare', label: 'Prepare first' },
       ],
     });
     if (pick === 'prepare') {
@@ -1229,7 +1227,7 @@ class RainApp {
       if (ctx.action === 'harvest') {
         this.runCommand({ type: 'harvest', plotId: ctx.plotId }).then((res) => {
           if (res?.ok) {
-            this.ui.toast(`Harvested ${CROPS[res.cropId]?.name || res.cropId} × ${res.yield}${res.comfortBonus ? ' • well tended' : ''}`, 'info');
+            this.ui.toast(`${CROPS[res.cropId]?.name || res.cropId} × ${res.yield}${res.comfortBonus ? ' • well tended' : ''}`, 'info');
             this.audio.sfx?.('harvest');
           }
         });
@@ -1257,7 +1255,7 @@ class RainApp {
       this.runCommand({ type: 'interact', anchor: ctx.anchorId, choice: ctx.action });
       return;
     }
-    this.ui.toast('Walk closer to a glint, a tool or a person. Tap the ground to move there.', 'info', 2600);
+    this.ui.toast('Walk closer to something first.', 'info', 2600);
   }
 
   async inspectNearby() {
@@ -1271,11 +1269,11 @@ class RainApp {
       const plot = this.state.plots.find((p) => p.id === ctx.plotId);
       if (!plot) return;
       const choices = [];
-      if (plot.plant?.growth >= 1) choices.push({ id: 'harvest', label: 'Harvest this square', detail: 'Take the ripe crop.' });
-      if (this.state.player.water > 0) choices.push({ id: 'water', label: 'Water this square', detail: 'Spend one charge and add 0.34 moisture.' });
-      if (!plot.plant && this.selectedSeed()) choices.push({ id: 'plant', label: `Plant ${CROPS[this.selectedSeed()].name}`, detail: 'Use one seed from the selected packet.' });
-      choices.push({ id: 'journal_garden', label: 'Open the garden ledger', detail: 'Change seed, inspect moisture and next-hour prediction.' });
-      choices.push({ id: 'cancel', label: 'Step back', detail: '' });
+      if (plot.plant?.growth >= 1) choices.push({ id: 'harvest', label: 'Harvest' });
+      if (this.state.player.water > 0) choices.push({ id: 'water', label: 'Water' });
+      if (!plot.plant && this.selectedSeed()) choices.push({ id: 'plant', label: `Plant ${CROPS[this.selectedSeed()].name}` });
+      choices.push({ id: 'journal_garden', label: 'Open garden' });
+      choices.push({ id: 'cancel', label: 'Step back' });
       const pick = await this.ui.showDialogue({ speaker: 'Garden square', text: ctx.label, choices });
       if (pick === 'journal_garden') this.openJournal('garden');
       else if (pick && pick !== 'cancel') {
@@ -1294,16 +1292,16 @@ class RainApp {
       // Guests of the last evening, the tea errand and the morning rounds.
       const extra = eveningChoices(this.state, ctx.anchorRegion || this.state.player.region, ctx.anchorId);
       if (extra.length) options.push(...extra);
-      const choices = options.map((o) => ({ id: o.id, label: o.label, detail: o.enabled ? o.detail : o.reason, disabled: !o.enabled }));
-      choices.push({ id: 'cancel', label: 'Step back', detail: '' });
-      const pick = await this.ui.showDialogue({ speaker: this.renderer.anchor(ctx.anchorRegion, ctx.anchorId)?.label || 'Look closer', text: 'Choose what to do here. Nothing moves while you read.', choices });
+      const choices = options.map((o) => (o.enabled ? { id: o.id, label: o.label } : { id: o.id, label: o.label, detail: o.reason, disabled: true }));
+      choices.push({ id: 'cancel', label: 'Step back' });
+      const pick = await this.ui.showDialogue({ speaker: this.renderer.anchor(ctx.anchorRegion, ctx.anchorId)?.label || 'Look closer', text: 'What will Purl do?', choices });
       if (pick && pick !== 'cancel') {
         if (String(pick).startsWith('eg_')) this.runEvening(ctx.anchorRegion || this.state.player.region, ctx.anchorId, pick);
         else this.runCommand({ type: 'interact', anchor: ctx.anchorId, choice: pick });
       }
       return;
     }
-    this.ui.toast('Nothing is within arm’s reach. Move closer to an object or person.', 'info', 2300);
+    this.ui.toast('Nothing in reach. Move closer.', 'info', 2300);
   }
 
   evade() {
@@ -1651,15 +1649,15 @@ class RainApp {
     const summary = { ...endingSummary(this.state), ...eveningEndingCard(this.state) };
     const ev = eveningStatus(this.state);
     const morningHint = ev.morningCount >= ev.morningTotal
-      ? 'The morning rounds are all walked.'
-      : `The morning after is open: ${ev.morningCount}/${ev.morningTotal} rounds — visit the guests and walk the long road.`;
+      ? 'Morning rounds done.'
+      : `Morning after: ${ev.morningCount}/${ev.morningTotal} rounds.`;
     const pick = await this.ui.showDialogue({
       speaker: 'The Last Platform • after',
-      text: `${summary.actionLine} ${summary.replyLine} ${summary.serviceLine} ${summary.policyLine} ${summary.card} ${morningHint}`,
+      text: `${summary.actionLine} ${summary.card} ${morningHint}`,
       choices: [
-        { id: 'watch', label: 'Watch the living film now', detail: `350 seconds • ${summary.filmSubtitle} • clean frame, optional captions.` },
-        { id: 'credit', label: 'Choose the film credit first', detail: 'Anonymous is already selected. A local name or handle is optional.' },
-        { id: 'later', label: 'Return to open play for now', detail: 'The film stays saved in the journal and film room.' },
+        { id: 'watch', label: 'Watch the film', detail: '350 seconds.' },
+        { id: 'credit', label: 'Film credit' },
+        { id: 'later', label: 'Back to the platform' },
       ],
     });
     if (pick === 'watch') this.openFilm({ returnView: 'play' });
@@ -1668,7 +1666,7 @@ class RainApp {
       this.creditDraftMode = this.state.film.credit.mode;
       this.ui.openPanel(renderCreditPanel(this.state));
     } else if (pick === 'later') {
-      this.ui.toast('The Film room is in the journal, and after the first screening open play continues.', 'info', 4200);
+      this.ui.toast('The film waits in the journal.', 'info', 3200);
     }
   }
 
@@ -1773,7 +1771,7 @@ class RainApp {
     }
     if (this.state.player.region === region) {
       this.closePanel();
-      this.ui.toast('You are already in that district. The action ring will show the local verb.', 'info', 3000);
+      this.ui.toast('You are already here.', 'info', 2000);
       return;
     }
     await this.travelFromPanel(region);
@@ -1798,7 +1796,7 @@ class RainApp {
 
   async equipWheelTool(tool) {
     if (!this.state.tools.owned.includes(tool)) {
-      this.ui.toast('That tool is not in the kit yet. Keep looking for its real shape in the valley.', 'warn', 3000);
+      this.ui.toast('That tool is not in the kit yet.', 'warn', 2600);
       return;
     }
     this.wheelPreview = null;
@@ -1813,7 +1811,7 @@ class RainApp {
     if (!this.state || this.view !== 'play') return;
     if (!this.openingAllows('build')) return;
     if (this.state.home.phase < 2) {
-      this.ui.toast('Home opens after a shared meal, two fertile squares and one repaired route. The plan drawer is waiting.', 'info', 4000);
+      this.ui.toast('Home opens after a meal, two fertile squares and a repaired route.', 'info', 4000);
       this.openJournal('home');
       return;
     }
@@ -1850,7 +1848,7 @@ class RainApp {
       this.clearMoveTarget();
       this.buildMode = { planId, x, z, rotation: 0 };
       this.updateBuildGhost();
-      this.ui.toast(`${plan.name}: hover or tap ground to move the ghost • R rotates • E / Place confirms • Esc cancels`, 'info', 4500);
+      this.ui.toast(`${plan.name} • R rotate • E place • Esc cancel`, 'info', 3600);
       return;
     }
     if (action === 'rotate') {
@@ -1874,7 +1872,7 @@ class RainApp {
       const mode = { ...this.buildMode };
       this.exitBuildMode();
       const result = await this.runCommand({ type: 'build', planId: mode.planId, x: mode.x, z: mode.z, rotation: mode.rotation });
-      if (result?.ok) this.ui.toast(`${BUILDINGS[mode.planId].name} placed. Undo is available before another placement.`, 'info');
+      if (result?.ok) this.ui.toast(`${BUILDINGS[mode.planId].name} placed.`, 'info');
     }
   }
 
@@ -2003,7 +2001,7 @@ class RainApp {
       const res = await this.runCommand({ type: 'set_credit', mode, text });
       if (res.ok) {
         this.closePanel();
-        this.ui.toast('Credit changed. The edit ID and every credit-bearing frame were rebuilt; old previews are invalid.', 'info', 4200);
+        this.ui.toast('Credit changed. The edit was rebuilt.', 'info', 3200);
       }
       return;
     }
@@ -2052,7 +2050,7 @@ class RainApp {
         this.panelKind = null;
         this.qaMode = false;
         await this.enterPlay(imported, { fromSave: false });
-        this.ui.toast('Imported as a fresh ordinary journey. Existing slots and achievements were preserved.', 'info', 4200);
+        this.ui.toast('Imported as a new journey.', 'info', 3200);
       } catch (error) {
         this.ui.toast(`Import failed: ${error.message}`, 'warn', 4200);
       }
@@ -2085,7 +2083,7 @@ class RainApp {
   async cookFromPanel(recipeId) {
     const r = await this.runCommand({ type: 'cook', recipeId });
     if (r.ok) {
-      this.ui.toast(`${RECIPES[recipeId].name} is ready. Serve it from the kitchen ledger or shelter table.`, 'info', 3200);
+      this.ui.toast(`${RECIPES[recipeId].name} is ready.`, 'info', 3200);
       if (this.panelKind === 'journal' && this.journalTab === 'recipes') this.ui.renderPanel(renderJournal(this, 'recipes'));
     }
   }
@@ -2130,7 +2128,7 @@ class RainApp {
     const cell = generateValidatedCell(state.seed, cursor.cx, cursor.cz);
     const open = cell.openEdges?.[dir] || (Array.isArray(cell.openEdges) && cell.openEdges.includes(dir));
     if (!open) {
-      this.ui.toast('That edge is closed in the shared port contract. Choose an open edge or return to anchor.', 'warn', 3200);
+      this.ui.toast('That edge is closed.', 'warn', 2600);
       return;
     }
     const cx = cursor.cx + delta[0], cz = cursor.cz + delta[1];
@@ -2163,7 +2161,7 @@ class RainApp {
     const earned = evaluateAchievements(state);
     await this.handleResult({ ok: true, events: [...events, ...earned.events], achievements: earned.newly });
     this.closePanel();
-    this.ui.toast(`Returned to the dry anchor. Best ring ${state.frontier.bestRing}; ${state.frontier.grammarsSeen.length}/9 room grammars recorded.`, 'info', 4200);
+    this.ui.toast(`Back at the anchor. Best ring ${state.frontier.bestRing}.`, 'info', 3200);
     this.scheduleSave(80);
   }
 
@@ -2546,7 +2544,7 @@ class RainApp {
     const wet = cells.slice(0, this.state.player.water);
     const el = this.ui.el['row-preview'];
     el.hidden = false;
-    el.textContent = `Row: ${wet.length} pour${wet.length === 1 ? '' : 's'} → square${wet.length === 1 ? '' : 's'} ${wet.map((id) => Number(id.split('.').pop())).join(' → ')} • release on the bed to commit, pull away to cancel`;
+    el.textContent = `Row: ${wet.length} pour${wet.length === 1 ? '' : 's'} → square ${wet.map((id) => Number(id.split('.').pop())).join(' → ')} • release to pour`;
   }
 
   clearMoveTarget() {
@@ -2784,10 +2782,10 @@ class RainApp {
       if (res.ok) {
         this.scheduleSave(80);
         this.showAchievementToasts(res.achievements || []);
-        if (res.events?.length) this.ui.toast('Full local screening recorded. Brass ticket 69 is eligible when its frame appears.', 'achievement', 4600);
+        if (res.events?.length) this.ui.toast('Full screening recorded.', 'achievement', 3600);
       }
     } else {
-      this.ui.toast('Preview ended. Seeking does not count as an uninterrupted first screening; press replay to watch from 00:00.', 'info', 4600);
+      this.ui.toast('Preview ended. Press replay to watch it whole.', 'info', 3600);
     }
     if (this.filmSideKind === 'export') await this.refreshExportSide('Capture finished and package files are current.');
   }
@@ -2841,7 +2839,7 @@ class RainApp {
   closeFilm() {
     if (!this.filmOpen) return;
     if (this.recording) {
-      this.ui.toast('Stop the real-time capture — it finishes at 05:50 or cannot be closed mid-record.', 'warn', 3600);
+      this.ui.toast('Capturing: finishes at 05:50.', 'info', 2600);
       return;
     }
     this.closeFilmAudio();
@@ -2968,8 +2966,8 @@ class RainApp {
         this.ui.el['film-title'].textContent = this.filmEdit.subtitle;
         this.unlockFilmAudioAtZero();
         await this.openFilmSide('credit');
-        document.getElementById('film-credit-status').textContent = `Rebuilt: ${this.filmEdit.id} • ${this.filmEdit.credit}. Old previews and partial exports are invalid.`;
-        this.ui.toast('Edit rebuilt with the new credit. Old partial exports were invalidated.', 'info', 4200);
+        document.getElementById('film-credit-status').textContent = `Rebuilt: ${this.filmEdit.id} • ${this.filmEdit.credit}.`;
+        this.ui.toast('Edit rebuilt.', 'info', 3200);
       } else {
         this.ui.toast(res.reason || 'Credit could not be saved.', 'warn');
       }
@@ -2997,7 +2995,7 @@ class RainApp {
     const name = 'The-Rain-Stops-Here-recipe.json';
     downloadText(name, JSON.stringify(recipe, null, 2), 'application/json');
     this.recordExport('recipe', name, JSON.stringify(recipe).length);
-    this.ui.toast('Portable recipe downloaded. It contains no save, lease or machine path.', 'info', 3600);
+    this.ui.toast('Recipe downloaded.', 'info', 3200);
   }
 
   downloadPackageFiles() {
@@ -3014,7 +3012,7 @@ class RainApp {
       downloadText(name, text, name.endsWith('.vtt') ? 'text/vtt' : 'text/plain');
     }
     this.recordExport('text-package', Object.keys(files).join(','), Object.values(files).join('').length);
-    this.ui.toast('Title, description, credits and both caption files downloaded. Every description ends with #TheRainStopsHere.', 'info', 4200);
+    this.ui.toast('Title, description and captions downloaded.', 'info', 3200);
   }
 
   async downloadThumbnail() {
@@ -3052,7 +3050,7 @@ The reference edit is ${this.filmEdit.id}, ${this.filmEdit.duration}s, ${this.fi
     if (this.recording) return;
     const caps = this.exportCapabilities();
     if (!caps.mediaRecorder || !caps.captureStream) {
-      this.ui.toast('This browser cannot capture moving video here. Use clean stills + portable recipe + local FFmpeg.', 'warn', 5200);
+      this.ui.toast('No video capture here. Use stills, recipe and FFmpeg.', 'warn', 4400);
       return;
     }
     try {
@@ -3096,7 +3094,7 @@ The reference edit is ${this.filmEdit.id}, ${this.filmEdit.duration}s, ${this.fi
         const status = document.getElementById('film-export-status');
         if (status) status.textContent = 'Recording real-time clean capture… keep this tab open for 05:50.';
       }
-      this.ui.toast('Clean capture started. It runs in real time for 350 seconds; do not seek, hide or close.', 'warn', 5200);
+      this.ui.toast('Capturing for 350 seconds. Do not hide or close.', 'warn', 4400);
     } catch (error) {
       this.recording = false;
       this.ui.toast(`Recorder could not start: ${error.message}. Use package files + local FFmpeg instead.`, 'warn', 5200);
@@ -3188,11 +3186,11 @@ The reference edit is ${this.filmEdit.id}, ${this.filmEdit.duration}s, ${this.fi
         this.audio.sfx?.('save');
         changed = true;
       } else if (event.type === 'home_phase_2') {
-        this.ui.toast('Home opens. Paths, guest beds, irrigation and low walls can now be planned.', 'achievement', 4400);
+        this.ui.toast('Home opens: paths, beds and irrigation.', 'achievement', 4400);
         this.audio.sfx?.('chime');
         changed = true;
       } else if (event.type === 'home_phase_3') {
-        this.ui.toast('Civilization opens. Three linked terraces can become a real settlement.', 'achievement', 4400);
+        this.ui.toast('Three terraces can become a settlement.', 'achievement', 4400);
         this.audio.sfx?.('chime');
         changed = true;
       } else if (event.type === 'story_completed') {

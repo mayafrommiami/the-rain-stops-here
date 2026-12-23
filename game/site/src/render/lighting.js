@@ -257,40 +257,65 @@ class Lighting {
     const tmp = new THREE.Vector3();
     const seen = new Set();
 
-    group.traverse((o) => {
-      if (o.userData && o.userData.kind === 'lamp') {
-        let glass = null;
-        o.traverse((c) => { if (!glass && c.isMesh && c.material && c.material === o.userData.glass) glass = c; });
-        if (glass) glass.getWorldPosition(tmp);
-        else {
-          o.getWorldPosition(tmp);
-          tmp.y += o.children.length ? 0.1 : 0;
+    // Accents for the district's own group; on the Last Platform also for the
+    // echo copies 43 m either side of the seam, so the warm halos and pools
+    // stay in view when the camera crosses the seam. Each echo gets its own
+    // child group that follows that echo's visibility.
+    let host = accents;
+    let echoRef = null;
+    const echoHosts = [];
+    const scan = (root) => {
+      root.traverse((o) => {
+        if (o.userData && o.userData.kind === 'lamp') {
+          let glass = null;
+          o.traverse((c) => { if (!glass && c.isMesh && c.material && c.material === o.userData.glass) glass = c; });
+          if (glass) glass.getWorldPosition(tmp);
+          else {
+            o.getWorldPosition(tmp);
+            tmp.y += o.children.length ? 0.1 : 0;
+          }
+          let color = 0xffd286;
+          if (glass?.material?.emissive && (glass.material.emissive.r + glass.material.emissive.g + glass.material.emissive.b) > 0.1) color = glass.material.emissive.getHex();
+          else if (o.userData.light?.color) color = o.userData.light.color.getHex();
+          lamps.push({
+            host, echo: echoRef,
+            x: tmp.x, y: tmp.y, z: tmp.z,
+            color: new THREE.Color(color),
+            phase: Math.abs(o.position.x * 1.7 + o.position.z * 2.3) % 6.283,
+            lit: Boolean(o.userData.light),
+          });
+          // Remember the glass material so its meshes are not counted as beads.
+          if (glass?.material) seen.add(glass.material);
+          return;
         }
-        let color = 0xffd286;
-        if (glass?.material?.emissive && (glass.material.emissive.r + glass.material.emissive.g + glass.material.emissive.b) > 0.1) color = glass.material.emissive.getHex();
-        else if (o.userData.light?.color) color = o.userData.light.color.getHex();
-        lamps.push({
-          x: tmp.x, y: tmp.y, z: tmp.z,
-          color: new THREE.Color(color),
-          phase: Math.abs(o.position.x * 1.7 + o.position.z * 2.3) % 6.283,
-          lit: Boolean(o.userData.light),
-        });
-        // Remember the glass material so its meshes are not counted as beads.
-        if (glass?.material) seen.add(glass.material);
-        return;
-      }
-      if (o.isMesh && o.material && o.material.isMeshStandardMaterial && o.material.emissive && o.material.emissiveIntensity >= 1.9) {
-        const mat = o.material;
-        // Lamp glass is already covered by the halo sprite; every other bright
-        // bead (fairy bulbs, crystals, gauges) joins the Points glow cloud.
-        if (seen.has(mat)) return;
-        if (beads.length >= 140) return;
-        o.getWorldPosition(tmp);
-        beads.push({ x: tmp.x, y: tmp.y, z: tmp.z, color: mat.emissive.clone() });
-      }
-    });
+        if (o.isMesh && o.material && o.material.isMeshStandardMaterial && o.material.emissive && o.material.emissiveIntensity >= 1.9) {
+          const mat = o.material;
+          // Lamp glass is already covered by the halo sprite; every other bright
+          // bead (fairy bulbs, crystals, gauges) joins the Points glow cloud.
+          if (seen.has(mat)) return;
+          if (beads.filter((b) => b.host === host).length >= 140) return;
+          o.getWorldPosition(tmp);
+          beads.push({ host, x: tmp.x, y: tmp.y, z: tmp.z, color: mat.emissive.clone() });
+        }
+      });
+    };
+    scan(group);
+    const echoes = region.id === 'station' && Array.isArray(gr.world?.stationEcho) ? gr.world.stationEcho : [];
+    for (const echo of echoes) {
+      if (!echo) continue;
+      echo.updateMatrixWorld(true);
+      const echoHost = new THREE.Group();
+      echoHost.name = 'Echo accents';
+      accents.add(echoHost);
+      echoHosts.push({ echo, group: echoHost });
+      host = echoHost;
+      echoRef = echo;
+      scan(echo);
+    }
+    host = accents;
+    echoRef = null;
 
-    const data = { lamps: [], beadsMat: null, shafts: [] };
+    const data = { lamps: [], beadsMat: null, beadMats: [], shafts: [], echoHosts };
     if (!this.poolGeo) this.poolGeo = new THREE.PlaneGeometry(1, 1);
 
     // Halo sprites + ground light pools for each lantern.
@@ -303,7 +328,7 @@ class Lighting {
       halo.position.set(lamp.x, lamp.y, lamp.z);
       halo.scale.setScalar((lamp.lit ? 2.1 : 1.6) * q);
       halo.renderOrder = 6;
-      accents.add(halo);
+      lamp.host.add(halo);
 
       const poolMat = new THREE.MeshBasicMaterial({
         map: tex, color: lamp.color.clone(), transparent: true, opacity: 0,
@@ -315,13 +340,17 @@ class Lighting {
       pool.position.set(lamp.x, surfaceY + 0.05, lamp.z);
       pool.scale.set(3.6 * q, 2.4 * q, 1);
       pool.renderOrder = 4;
-      accents.add(pool);
-      data.lamps.push({ halo, pool, haloMat, poolMat, phase: lamp.phase, lit: lamp.lit, color: lamp.color });
+      lamp.host.add(pool);
+      data.lamps.push({ halo, pool, haloMat, poolMat, phase: lamp.phase, lit: lamp.lit, color: lamp.color, echo: lamp.echo || null });
     }
 
-    // One Points cloud for every other bright bead in the district.
-    if (beads.length) {
-      const list = beads.slice(0, 140);
+    // One Points cloud for every other bright bead, per host (the district and
+    // each station echo), so echo beads share the echo's visibility.
+    const beadHosts = [accents, ...echoHosts.map((e) => e.group)];
+    const beadBatches = beadHosts.map((h) => ({ host: h, list: beads.filter((b) => b.host === h).slice(0, 140) }));
+    for (const batch of beadBatches) {
+      const list = batch.list;
+      if (!list.length) continue;
       const pos = new Float32Array(list.length * 3);
       const col = new Float32Array(list.length * 3);
       for (let i = 0; i < list.length; i += 1) {
@@ -338,8 +367,9 @@ class Lighting {
       const points = new THREE.Points(geo, mat);
       points.frustumCulled = false;
       points.renderOrder = 6;
-      accents.add(points);
-      data.beadsMat = mat;
+      batch.host.add(points);
+      data.beadMats.push(mat);
+      if (!data.beadsMat) data.beadsMat = mat;
     }
 
     // Mist shafts: soft additive smudges drifting high over the far side.
@@ -535,7 +565,8 @@ class Lighting {
         const hs = (d.lit ? 2.1 : 1.6) * (0.94 + 0.08 * pulse) * (0.9 + 0.1 * lampK);
         d.halo.scale.setScalar(hs);
       }
-      if (data.beadsMat) data.beadsMat.opacity = clamp(0.22 + 0.62 * lampK, 0, 0.9) * (0.9 + 0.1 * Math.sin(time * 2.1));
+      for (const bm of data.beadMats && data.beadMats.length ? data.beadMats : (data.beadsMat ? [data.beadsMat] : [])) bm.opacity = clamp(0.22 + 0.62 * lampK, 0, 0.9) * (0.9 + 0.1 * Math.sin(time * 2.1));
+      if (data.echoHosts) for (const e of data.echoHosts) e.group.visible = e.echo.visible !== false;
       const shaftK = 0.022 + 0.042 * clamp(c.cool + 0.35 * c.sev + 0.3 * (1 - c.sunEl), 0, 1);
       this.shaftCol.copy(c.fogCol).lerp(c.skyGlow, 0.3);
       for (const s of data.shafts) {

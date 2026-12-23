@@ -11,9 +11,9 @@ function esc(value) {
 
 function clearanceText(state) {
   const s = state.engine;
-  if (s.inspectionClear === true) return 'Last test passed: supports clear the high-water mark and a dry route remains. Retest after changing water or service.';
-  if (s.inspectionClear === false) return 'Last test failed. Repair the span, open the tested gate, or choose the ferry.';
-  return 'Test the current service and water policy against the high-water preview.';
+  if (s.inspectionClear === true) return 'Route passes. Retest if you change it.';
+  if (s.inspectionClear === false) return 'Route blocked. Repair the span, test the gate, or take the ferry.';
+  return 'Test this service and water choice against the high water.';
 }
 
 function companyBlock(state, st) {
@@ -22,8 +22,8 @@ function companyBlock(state, st) {
       ? '<span title="lantern lit" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + g.color + ';box-shadow:0 0 6px ' + g.color + ';margin-right:6px"></span>'
       : '<span title="lantern dark" style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.35);margin-right:6px"></span>';
     const status = st.after
-      ? (st.morning.find((m) => m.id === g.id)?.done ? 'Visited this morning.' : 'Waiting for a morning visit.')
-      : g.came ? (g.lit ? 'Here. Lantern lit.' : 'Here. Lantern waiting.') : 'Not yet — ' + g.where + '.';
+      ? (st.morning.find((m) => m.id === g.id)?.done ? 'Visited.' : 'Morning visit open.')
+      : g.came ? (g.lit ? 'Here • lit' : 'Here • dark') : 'Away';
     return `<div class="route-item">${lantern}<strong>${esc(g.name)} • ${esc(g.role)}</strong>${esc(status)}</div>`;
   }).join('');
 
@@ -37,19 +37,19 @@ function companyBlock(state, st) {
     </section>`;
   }
 
-  const words = EVENING_WORDS.map((w) => `<button class="seed-btn ${st.words === w.id ? 'selected' : ''}" data-summit="words:${w.id}" ${st.begun ? '' : 'disabled'}><strong>${esc(w.label)}</strong>${st.words === w.id ? 'Chosen for the flag.' : 'Will be tied into the flag’s hem.'}</button>`).join('');
+  const words = EVENING_WORDS.map((w) => `<button class="seed-btn ${st.words === w.id ? 'selected' : ''}" data-summit="words:${w.id}" ${st.begun ? '' : 'disabled'}><strong>${esc(w.label)}</strong>${st.words === w.id ? 'Chosen' : ''}</button>`).join('');
   return `<section class="journal-section">
     <h3>The Company <small>${st.guestCount}/${st.guestTotal} guests • ${st.lanternCount}/4 lanterns</small></h3>
     <div class="route-list">${rows}</div>
     ${st.begun
       ? `<div class="seed-grid" style="margin-top:8px">
-          <button class="seed-btn" data-summit="gaze"><strong>Look at who came</strong>Who is here, and who is still missing.</button>
-          <button class="seed-btn" data-summit="lanterns" ${st.canLight ? '' : 'disabled'}><strong>Light the corner lanterns</strong>${st.canLight ? 'One corner for each guest, and one for Purl.' : 'Nothing left to light.'}</button>
-          <button class="seed-btn ${st.teaShared ? 'selected' : ''}" data-summit="tea" ${st.canTea ? '' : 'disabled'}><strong>Share Sallow’s tea</strong>${st.teaShared ? 'The cups are empty.' : st.canTea ? 'Two cups before the flag.' : 'Needs Sallow and the tea caddy.'}</button>
+          <button class="seed-btn" data-summit="gaze"><strong>Look at who came</strong></button>
+          <button class="seed-btn" data-summit="lanterns" ${st.canLight ? '' : 'disabled'}><strong>Light the lanterns</strong>${st.canLight ? '' : 'None left'}</button>
+          <button class="seed-btn ${st.teaShared ? 'selected' : ''}" data-summit="tea" ${st.canTea ? '' : 'disabled'}><strong>Share tea</strong>${st.teaShared ? 'Done' : st.canTea ? '' : 'Needs Sallow & caddy'}</button>
         </div>
         <p class="field-note" style="margin-top:8px">What the flag will say</p>
         <div class="seed-grid">${words}</div>`
-      : `<p class="field-note" style="margin-top:6px">Guests answer to Inspect (C) at their places around the valley. Nothing waits on them — the evening can still go ahead without a single lantern.</p>`}
+      : `<p class="field-note" style="margin-top:6px">Find guests with Inspect (C). They are optional.</p>`}
   </section>`;
 }
 
@@ -59,19 +59,19 @@ export function renderLastEveningPanel(app) {
   const st = eveningStatus(s);
   const clearance = s.engine.service ? clearanceText(s) : 'Choose a service first.';
   const witnessOptions = [
-    `<button class="seed-btn ${s.engine.witness === 'none' ? 'selected' : ''}" data-summit="witness:none"><strong>No far witness</strong>Keep the latch red and the signal unanswered.</button>`,
-    `<button class="seed-btn ${s.engine.witness === 'oru' ? 'selected' : ''}" data-summit="witness:oru"><strong>Oru</strong>Needs a learned pattern, clear-lens practice and a lens or manual shutter.</button>`,
-    `<button class="seed-btn ${s.engine.witness === 'graduate' ? 'selected' : ''}" data-summit="witness:graduate"><strong>Trained far inspector</strong>Needs two graduates and a clear inspection.</button>`,
+    `<button class="seed-btn ${s.engine.witness === 'none' ? 'selected' : ''}" data-summit="witness:none"><strong>No far witness</strong></button>`,
+    `<button class="seed-btn ${s.engine.witness === 'oru' ? 'selected' : ''}" data-summit="witness:oru"><strong>Oru</strong>Needs practice</button>`,
+    `<button class="seed-btn ${s.engine.witness === 'graduate' ? 'selected' : ''}" data-summit="witness:graduate"><strong>Far inspector</strong>Needs two graduates</button>`,
   ].join('');
   const serviceOptions = [
-    ['elevated', 'Elevated service', 'Permanent raised span above the herd route.'],
-    ['seasonal', 'Seasonal service', 'A tested gate opens only in a clear interval.'],
-    ['ferry', 'Closed railway + ferry', 'No train tonight; the ferry carries households.'],
+    ['elevated', 'Elevated service', 'Permanent raised span.'],
+    ['seasonal', 'Seasonal service', 'Gate in a clear interval.'],
+    ['ferry', 'Ferry only', 'No train; ferry runs.'],
   ].map(([id, n, d]) => `<button class="seed-btn ${s.engine.service === id ? 'selected' : ''}" data-summit="service:${id}"><strong>${n}</strong>${d}</button>`).join('');
   const waterOptions = [
-    ['sky', 'Lift the sky', 'High basin holds storms; low pools clear.'],
-    ['stairs', 'Give back the stairs', 'Lower Ward floods; homes move to terraces.'],
-    ['rain', 'Follow the rain', 'Moving reservoirs and rotating routes.'],
+    ['sky', 'Lift the sky', 'Basin holds storms.'],
+    ['stairs', 'Give back the stairs', 'Lower Ward floods.'],
+    ['rain', 'Follow the rain', 'Reservoirs follow rain.'],
   ].map(([id, n, d]) => `<button class="seed-btn ${s.engine.waterPolicy === id ? 'selected' : ''}" data-summit="water:${id}"><strong>${n}</strong>${d}</button>`).join('');
 
   const checklistRows = [
@@ -86,16 +86,16 @@ export function renderLastEveningPanel(app) {
   ].map(([label, done]) => `<div class="progress-item ${done ? 'done' : ''}"><span class="num">${done ? '✓' : '·'}</span><span>${label}</span><small>${done ? 'ready' : 'open'}</small></div>`).join('');
 
   const notice = st.after
-    ? `The last evening is written. The morning is open: ${st.morningCount}/${st.morningTotal} rounds walked. ${esc(st.summary.eveningLine)}`
-    : `${c.invitation.ready ? 'The five threads meet here.' : esc(c.invitation.reason)}${c.pending.length ? ` First finish: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' The last evening has begun — the flag is waiting at the Last Platform; Inspect (C) beside it brings these beats back any time.' : ''}`;
+    ? `Evening written. Morning: ${st.morningCount}/${st.morningTotal} rounds.`
+    : `${c.invitation.ready ? 'All five threads meet here.' : esc(c.invitation.reason)}${c.pending.length ? ` First: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' Flag waiting at the Last Platform.' : ''}`;
 
   const beginButton = st.begun || st.after
     ? `<span class="fact-stamp">${st.after ? 'evening written' : 'evening begun'}</span>`
     : `<button class="btn btn-primary" data-summit="begin" ${c.readyToBegin ? '' : 'disabled'} style="margin-top:12px">Begin the last evening</button>`;
 
   return {
-    kicker: 'WEATHER ENGINE • THE LAST EVENING',
-    title: 'The last evening',
+    kicker: 'WEATHER ENGINE • LAST EVENING',
+    title: 'Last evening',
     tabs: '',
     content: `<div class="notice">${notice}</div>
       <div class="journal-grid two-equal">
@@ -109,7 +109,6 @@ export function renderLastEveningPanel(app) {
         <section class="journal-section">
           <h3>2 • Far witness</h3>
           <div class="seed-grid">${witnessOptions}</div>
-          <p class="field-note">A wave is not clearance, and a rig cannot stand in for an inspector.</p>
         </section>
         <section class="journal-section">
           <h3>3 • Water</h3>
@@ -118,12 +117,11 @@ export function renderLastEveningPanel(app) {
         </section>
         <section class="journal-section">
           <h3>Checklist</h3>
-          <p class="field-note">Nothing is committed until you begin. You can still travel, inspect and change any answer.</p>
           <div class="progress-list">${checklistRows}</div>
           ${beginButton}
         </section>
         ${companyBlock(s, st)}
       </div>`,
-    footer: `<span class="fact-stamp">${st.after ? 'the morning after' : c.readyToBegin ? (st.begun ? 'the flag is waiting' : 'all answers set') : 'open items remain'}</span><button class="btn btn-small" data-panel-action="close">Return to the Engine</button>`,
+    footer: `<span class="fact-stamp">${st.after ? 'the morning after' : c.readyToBegin ? (st.begun ? 'the flag is waiting' : 'all answers set') : 'open items remain'}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }

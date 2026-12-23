@@ -247,12 +247,12 @@ function makeTextCardTexture(kind, edit) {
     brushBackground(ctx, w, h, kind === 'title' ? '#14213d' : '#16233e', '#243752');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#e2ac52';
-    ctx.font = '700 26px "Noteworthy", "Chalkboard SE", sans-serif';
+    ctx.font = '700 26px "DM Sans", "Fredoka", sans-serif';
     ctx.letterSpacing = '6px';
     if (kind === 'title') {
       ctx.fillText('A LIVING FILM • THIRTY-SIX FIXED BREATHS', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '500 154px "Trattatello", "Chalkboard SE", Georgia, serif';
+      ctx.font = '400 154px "Chewy", "Fredoka", Georgia, cursive';
       ctx.fillText('The Rain', 90, h - 254);
       ctx.fillText('Stops Here', 132, h - 112);
       ctx.fillStyle = '#e64632'; ctx.fillRect(104, h - 86, 430, 12);
@@ -260,16 +260,16 @@ function makeTextCardTexture(kind, edit) {
     } else if (kind === 'credit') {
       ctx.fillText('CREDIT', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '500 76px "Trattatello", "Chalkboard SE", Georgia, serif';
+      ctx.font = '400 76px "Chewy", "Fredoka", Georgia, cursive';
       const line = edit.credit || 'An anonymous expedition.';
       wrapCanvasText(ctx, line, 96, 310, w - 192, 96);
       ctx.fillStyle = '#e2ac52'; ctx.fillRect(96, 515, 250, 8);
     } else if (kind === 'maker') {
       ctx.fillText('GAME & MAKER CREDIT', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '500 86px "Trattatello", "Chalkboard SE", Georgia, serif';
+      ctx.font = '400 86px "Chewy", "Fredoka", Georgia, cursive';
       ctx.fillText('The Rain Stops Here', 92, 292);
-      ctx.font = '500 32px "Noteworthy", "Chalkboard SE", sans-serif';
+      ctx.font = '500 32px "DM Sans", "Fredoka", sans-serif';
       ctx.fillStyle = '#d5ded6';
       wrapCanvasText(ctx, 'Original procedural world, character, film imagery and score', 98, 370, w - 196, 44);
       ctx.fillText('Three.js 0.180.0 • MIT', 98, 456);
@@ -278,11 +278,11 @@ function makeTextCardTexture(kind, edit) {
     } else {
       ctx.fillText('ONE LOCAL EXPEDITION', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '500 94px "Trattatello", "Chalkboard SE", Georgia, serif';
+      ctx.font = '400 94px "Chewy", "Fredoka", Georgia, cursive';
       ctx.fillText(edit.subtitle || 'What We Watered', 94, 304);
       ctx.fillStyle = '#e2ac52';
       ctx.fillRect(96, 350, 420, 8);
-      ctx.font = '600 28px "Noteworthy", "Chalkboard SE", sans-serif';
+      ctx.font = '600 28px "DM Sans", "Fredoka", sans-serif';
       ctx.fillText('THE LAST PLATFORM • 18:12', 98, 418);
       drawStitchedFlower(ctx, w - 148, h - 140, 68, true);
     }
@@ -761,13 +761,13 @@ export class FilmStage {
     const grad = ctx.createLinearGradient(0, 0, 1600, 0);
     grad.addColorStop(0, 'rgba(9,16,35,.88)'); grad.addColorStop(.58, 'rgba(9,16,35,.2)'); grad.addColorStop(1, 'rgba(9,16,35,.04)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 2400);
-    ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "Noteworthy", "Chalkboard SE", sans-serif'; ctx.letterSpacing = '6px';
+    ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "DM Sans", "Fredoka", sans-serif'; ctx.letterSpacing = '6px';
     ctx.fillText(treatment === 'someone-home' ? 'SOMEONE IS HOME' : treatment === 'last-bloom' ? 'THE LAST BLOOM' : 'STILL ON DUTY', 112, 240);
-    ctx.font = '500 168px "Trattatello", "Chalkboard SE", Georgia, serif'; ctx.fillStyle = '#f7e8c8';
+    ctx.font = '400 168px "Chewy", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#f7e8c8';
     ctx.fillText('The Rain', 100, 1700); ctx.fillText('Stops Here', 150, 1860);
     ctx.fillStyle = '#e64632'; ctx.fillRect(118, 1900, 520, 18);
-    ctx.font = '600 40px "Noteworthy", "Chalkboard SE", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
-    ctx.font = '500 30px "Trattatello", "Chalkboard SE", Georgia, serif'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
+    ctx.font = '600 40px "DM Sans", "Fredoka", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
+    ctx.font = '400 30px "Chewy", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
     ctx.restore();
     return c.toDataURL('image/png');
   }
@@ -780,10 +780,10 @@ export class FilmStage {
     const grad = ctx.createLinearGradient(0, 0, 1280, 0);
     grad.addColorStop(0, 'rgba(8,15,33,.86)'); grad.addColorStop(.7, 'rgba(8,15,33,.1)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1280, 720);
-    ctx.fillStyle = '#f7e8c8'; ctx.font = '500 88px "Trattatello", "Chalkboard SE", Georgia, serif';
+    ctx.fillStyle = '#f7e8c8'; ctx.font = '400 88px "Chewy", "Fredoka", Georgia, cursive';
     ctx.fillText('The Rain', 64, 460); ctx.fillText('Stops Here', 82, 550);
     ctx.fillStyle = '#e64632'; ctx.fillRect(70, 574, 310, 10);
-    ctx.font = '700 22px "Noteworthy", "Chalkboard SE", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);
+    ctx.font = '700 22px "DM Sans", "Fredoka", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);
     return c.toDataURL('image/png');
   }
 

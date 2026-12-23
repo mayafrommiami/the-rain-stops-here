@@ -176,20 +176,20 @@ export function firstActivePublicService(state) {
 
 export function endingInvitationStatus(state) {
   const missing = [];
-  if ((state.story.I.cursor || 0) < 4) missing.push('finish The Stationkeeper’s closed gate');
-  if ((state.story.II.cursor || 0) < 4) missing.push('share a home meal (Three bowls too many)');
-  if ((state.story.III.cursor || 0) < 4) missing.push('record the procession (The Great Migration)');
-  if ((state.story.IV.cursor || 0) < 5) missing.push('choose the Last Bell’s ordinary morning');
-  if ((state.story.V.cursor || 0) < 4) missing.push('set the invitation down across the river');
-  if (!firstActivePublicService(state)) missing.push('keep one public service active');
-  if (state.calendar.signalPending) missing.push('resolve the current 18:12 signal');
+  if ((state.story.I.cursor || 0) < 4) missing.push('The closed gate');
+  if ((state.story.II.cursor || 0) < 4) missing.push('Three bowls too many');
+  if ((state.story.III.cursor || 0) < 4) missing.push('The procession');
+  if ((state.story.IV.cursor || 0) < 5) missing.push('An ordinary morning');
+  if ((state.story.V.cursor || 0) < 4) missing.push('A chair across the river');
+  if (!firstActivePublicService(state)) missing.push('a public service');
+  if (state.calendar.signalPending) missing.push('the 18:12 signal');
   let reason = missing.length ? `Still needed: ${missing.join('; ')}.` : 'The summit invitation is open.';
   // Once the invitation is open, the Last Evening Company is the other thing
   // worth saying out loud — four guests around the valley can still be won.
   if (!missing.length && state.evening && !state.engine?.finalCommitted) {
     const came = EVENING_GUESTS.filter((g) => state.evening.guests?.[g.id]).length;
-    if (came === 0) reason += ' Four guests of the last evening can still be invited — Inspect (C) at the kettle room, the Canopy visitors’ book, the Sound mooring and the Ward rope tray.';
-    else if (came < EVENING_GUESTS.length) reason += ` ${came} of ${EVENING_GUESTS.length} guests are coming; the rest are still around the valley.`;
+    if (came === 0) reason += ' Four guests can still be invited — Inspect (C) around the valley.';
+    else if (came < EVENING_GUESTS.length) reason += ` ${came}/${EVENING_GUESTS.length} guests are coming.`;
     else reason += ' Everyone is here for the last evening.';
   }
   return {
@@ -202,8 +202,8 @@ export function endingInvitationStatus(state) {
 export function summitChecklist(state) {
   const invitation = endingInvitationStatus(state);
   const pending = [];
-  if ((state.story.II.cursor || 0) < 5) pending.push('II5: set the right of entry at the assembly table');
-  if ((state.story.III.cursor || 0) < 5) pending.push('III5: accept the migration count or rear-guard report');
+  if ((state.story.II.cursor || 0) < 5) pending.push('II5: right of entry');
+  if ((state.story.III.cursor || 0) < 5) pending.push('III5: migration report');
   const water = state.engine.waterPolicy;
   const service = state.engine.service;
   const clear = state.engine.inspectionClear;
@@ -329,23 +329,23 @@ export function chooseFilmSubtitle(state) {
 export function endingSummary(state) {
   const e = state.engine;
   const replies = {
-    oru: 'Oru answers from the far bank with a corrected loop.',
-    graduate: 'The trained far inspector raises the object they carried.',
+    oru: 'Oru answers from the far bank.',
+    graduate: 'The far inspector raises what they carried.',
     none: 'No reply crosses the cutting.',
   };
   const actions = {
     raise: 'Purl raises the flag.', pass: 'Purl passes the flag to a trained keeper.',
-    rest: 'Purl sits on the bench and lets the evening arrive.',
+    rest: 'Purl sits and lets the evening arrive.',
   };
   const policies = {
-    sky: 'The high basin holds the storm while filters keep the lower pools clean.',
-    stairs: 'The lower Ward gives its stairs back to the water; terraces become home.',
-    rain: 'The reservoir follows the rain and couriers take the long way.',
+    sky: 'High basin holds the storm; lower pools run clean.',
+    stairs: 'The lower Ward takes the water; terraces become home.',
+    rain: 'The reservoir follows the rain.',
   };
   const services = {
-    elevated: 'An elevated railway serves only after a clear inspection.',
-    seasonal: 'A seasonal gate opens only in the tested safe interval.',
-    ferry: 'The railway remains closed; the ferry stays busy.',
+    elevated: 'An elevated railway serves after a clear inspection.',
+    seasonal: 'A seasonal gate opens in the tested interval.',
+    ferry: 'The railway stays closed; the ferry runs.',
   };
   const current = {
     action: e.finalAction,

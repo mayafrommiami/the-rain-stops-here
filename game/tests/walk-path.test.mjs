@@ -401,6 +401,24 @@ test('resolveStep: slides along walls and edges sideways instead of stopping dea
   assert.ok(out.x < 0.5 && out.z < 0.5, 'can always walk back out of the corner');
 });
 
+test('resolveStep: holding a direction walks around a wide pillar instead of wedging in a corner pocket', () => {
+  // A pillar (x -3..-1, z -1..1) with a low blocker under its south side — like
+  // the first canopy pillar and the wisteria arbour beside it on the platform.
+  // Pressing straight west used to slip south into the pocket, bounce between
+  // the pillar and the low blocker, and never get past.
+  const world = makeStepWorld({ walls: [{ minX: -3, maxX: -1, minZ: -1, maxZ: 1 }, { minX: -6, maxX: -0.9, minZ: -1.6, maxZ: -0.5 }] });
+  let p = { x: -0.96, z: 0.0 };
+  let firstSlid = false;
+  for (let i = 0; i < 260; i += 1) {
+    const r = resolveStep(world, p, { x: p.x - 0.04, z: p.z }, {});
+    assert.equal(world.isWalkable(r.x, r.z), true, 'never ends inside a blocker');
+    if (i === 0) firstSlid = r.slid === true;
+    p = { x: r.x, z: r.z };
+  }
+  assert.equal(firstSlid, true, 'the blocked step slides sideways');
+  assert.ok(p.x < -3.2, `walks around the pillar and keeps going west (x=${p.x.toFixed(2)}, z=${p.z.toFixed(2)})`);
+});
+
 test('resolveStep: a point inside a blocker walks out to the nearest free spot', () => {
   const world = makeStepWorld({ walls: [{ minX: 1, maxX: 3, minZ: -2, maxZ: 2 }] });
   let p = { x: 1.4, z: 0.1 }; // inside the wall

@@ -437,6 +437,9 @@ export function planStationLoop(world, start, click, state, options = {}) {
 // distance, exactly as the renderer does).
 export const STEP_SLIP = 0.045;
 export const STEP_DEPENETRATE_RADIUS = 1.6;
+// Spacing of the along-the-face clearance probe used when a head-on step is
+// blocked (see resolveStep step 5).
+export const STEP_SLIDE_PROBE = 0.09;
 
 function nearestWalkable(canWalk, x, z, maxRadius) {
   for (let r = 0.12; r <= maxRadius + 1e-9; r += 0.12) {
@@ -518,11 +521,45 @@ export function resolveStep(world, from, to, state, options = {}) {
     }
   }
 
-  // 5) Head-on: edge sideways along the obstacle's face instead of stopping
-  //    dead. Both tangents are tried, then a slightly longer nudge.
+  // 5) Head-on: slide along the blocking face instead of stopping dead.
+  //    A pure-axis press leaves nothing for the axis slide to keep, and the
+  //    old fixed ±0.045 / ±0.09 nudges either stayed inside the blocker's
+  //    padded shadow (a pillar) or bounced back and forth between two
+  //    blockers in a narrow pocket. Instead, a small fan of heading-relative
+  //    slides is offered and the side with the longer clear run along the
+  //    face wins (ties go to the first), so holding a direction walks Purl
+  //    steadily around the obstacle and past it.
+  const ux = dx / stepLen, uz = dz / stepLen;
+  const slideRun = (vx, vz) => {
+    let run = 0;
+    for (let k = 1; k <= 18; k += 1) {
+      if (!canWalk(from.x + vx * stepLen + vx * STEP_SLIDE_PROBE * k, from.z + vz * stepLen + vz * STEP_SLIDE_PROBE * k)) break;
+      run += 1;
+    }
+    return run;
+  };
+  const trySlideFan = (angles) => {
+    let best = null, bestRun = -1;
+    for (const ang of angles) {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const vx = ux * ca - uz * sa, vz = ux * sa + uz * ca;
+      const nx = from.x + vx * stepLen, nz = from.z + vz * stepLen;
+      if (!canWalk(nx, nz)) continue;
+      const run = slideRun(vx, vz);
+      if (run > bestRun) { best = { x: nx, z: nz }; bestRun = run; }
+    }
+    return best;
+  };
+  // Pure sideways first (±90°), then sideways with a small step back off the
+  // face (±120°) when the boundary itself is what blocks the sideways move.
+  const slide = trySlideFan([Math.PI / 2, -Math.PI / 2]) || trySlideFan([(Math.PI * 2) / 3, -(Math.PI * 2) / 3]);
+  if (slide) {
+    return { x: slide.x, z: slide.z, wrapDx: 0, moved: stepLen, blocked: true, wrapped: false, slid: true, depenetrated: false };
+  }
+  // Tiny fixed slips remain as a last resort for very small steps.
   for (const mag of [STEP_SLIP, STEP_SLIP * 2]) {
     for (const sign of [1, -1]) {
-      const px = (-dz / stepLen) * sign * mag, pz = (dx / stepLen) * sign * mag;
+      const px = -uz * sign * mag, pz = ux * sign * mag;
       if (canWalk(from.x + px, from.z + pz)) {
         return { x: from.x + px, z: from.z + pz, wrapDx: 0, moved: mag, blocked: true, wrapped: false, slid: true, depenetrated: false };
       }

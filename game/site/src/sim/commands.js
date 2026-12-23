@@ -107,12 +107,12 @@ export function availableInteractions(state, region, anchor) {
     } else if (a === 'cup') {
       if (!s.cupTaken) add('cup_pick', 'Pick up the cracked cup', 'It holds roof water. The six-handed plant stays rooted.');
       else if (state.player.carrying === 'cup') {
-        add('cup_plant', 'Carry the cup to the plant', 'Walk to the six-handed plant and pour it there.', false, 'Walk to the six-handed plant beside the cup.');
+        add('cup_plant', 'Carry the cup to the plant', 'Walk to the six-handed plant and pour it there.', false, 'Walk to the plant beside the cup.');
         add('cup_refill', 'Refill the cup at the gutter', state.station.gutterCleared ? 'Roof water is running.' : 'Clear the gutter leaf first.', state.station.gutterCleared, 'Clear the gutter leaf.');
       } else add('cup_inspect', 'Inspect the cup', 'The cracked seam still traps a hair and a bead of water.');
     } else if (a === 'plant') {
       if (!state.plant.firstCause) {
-        if (state.player.carrying === 'cup') add('plant_pour_cup', 'Pour the cup on the six-handed plant', 'The first opening remembers this cause.');
+        if (state.player.carrying === 'cup') add('plant_pour_cup', 'Pour the cup on the plant', 'The first opening remembers this cause.');
         if (s.gutterCleared) add('plant_gutter', 'Let the cleared gutter feed it', 'Water arrives across the roof lip.');
         if (!s.gutterCleared && state.player.carrying !== 'cup') {
           add('plant_inspect', 'Inspect the folded plant', 'Six little hands are closed around an amber light.');
@@ -131,7 +131,7 @@ export function availableInteractions(state, region, anchor) {
       if (!s.gearNutFound && !s.gutterLeafCleared) add('hatch_knock', 'Knock on the pressure hatch', 'Something answers from inside the wall.');
       if (s.gearNutFound && !s.drawerOpened) add('drawer_open', 'Open the catch tray', 'The geared nut fell into its outside tray.');
       if (state.story.I.cursor === 3 && state.station.benchDrawerOpen && !s.gateCastSolved) {
-        add('cast_examine', 'Line the cast up with the gate drawing', 'One face has a thumb latch. The other never had one.');
+        add('cast_examine', 'Match cast to gate drawing', 'One face has a thumb latch. The other never had one.');
       }
       if (s.drawerOpened && s.gateCastSolved) add('drawer_inspect', 'Inspect the dry drawer', 'Seeds, chalk and one glazed three-lipped key.');
     } else if (a === 'kettle') {
@@ -140,9 +140,9 @@ export function availableInteractions(state, region, anchor) {
       else add('kettle_meal', 'Share the first bowl', 'Ilex changes the cracked bowl before soup reaches your lap.');
     } else if (a === 'greenhouse') {
       if (s.paneChoice === 'none') {
-        add('pane_greenhouse', 'Use Ilex’s pane on the greenhouse', 'The borrowed cloth becomes the lift dial.');
+        add('pane_greenhouse', 'Fit Ilex’s pane to greenhouse', 'The borrowed cloth becomes the lift dial.');
         add('pane_lift', 'Use the pane on the Ward lift', 'A cloth flap patches the greenhouse.');
-        add('pane_cloth', 'Patch the greenhouse with loan cloth', 'The offered pane stays with you.');
+        add('pane_cloth', 'Patch the greenhouse with cloth', 'The offered pane stays with you.');
       } else add('greenhouse_inspect', 'Inspect the patched glass', 'Warm leaves move behind the mended pane.');
     } else if (a === 'shelter' || a === 'bench') {
       if (!state.home.named && s.firstEveningResolved) add('shelter_name', 'Name the shelter', 'A dry bench has become a place to return to.');
@@ -153,109 +153,109 @@ export function availableInteractions(state, region, anchor) {
       if (state.story.I.cursor === 2) add('bench_open', 'Set up the two-contact test', state.clues.drawings.some((d) => d === 'negative' || d === 'rubbing') ? 'One pole, one distant socket and an adjustable delay.' : 'Bring a Salt negative or mine rubbing first.', state.clues.drawings.some((d) => d === 'negative' || d === 'rubbing'), 'Find the drawing in Salt or Lungworks.');
       else add('bench_inspect', 'Inspect the teaching bench', 'Two footprints, a taught cord and a small pawl drawer.');
     } else if (a === 'kitchenLamp') {
-      if (!s.blinkCompared) add('lamp_compare', 'Compare the lantern and far bank', 'Open and close the pieced shutter three times.');
+      if (!s.blinkCompared) add('lamp_compare', 'Compare lantern and far bank', 'Open and close the pieced shutter three times.');
       else add('lamp_inspect', 'Look at the far bank again', 'One light returns without a reflection.');
     } else if (a === 'calibration') {
-      if (state.story.V.cursor === 1 && !state.clues.apertureAligned) add('gauge_align', 'Align the brass aperture with both gauges', 'One straight cut, one curling approach.');
+      if (state.story.V.cursor === 1 && !state.clues.apertureAligned) add('gauge_align', 'Align aperture with both gauges', 'One straight cut, one curling approach.');
       else if (state.clues.apertureAligned && !state.invariant.completed) add('invariant_enter', 'Enter the Invariant', 'The room with the unchanging minute.');
       else if (state.invariant.completed && !state.clues.calibration.tuned) add('vane_tune', 'Tune the exterior supports', 'Hold two cycles against the minute on the calibration vane.');
       else add('calibration_inspect', 'Inspect the calibrated vane', 'Its mark is filled and two mechanisms now disagree by less than a breath.');
     } else if (a === 'mapBoard') {
       add('open_map', 'Open the route board', 'Live leads, reachable departures and three real steps.');
-      add('shop_open', 'Visit the seed library & trade counter', 'Seeds, repair materials, a labor pulley and a patient seed bench.');
+      add('shop_open', 'Visit the seed counter', 'Seeds, repair materials, a labor pulley and a patient seed bench.');
       if (state.story.V.cursor >= 4) {
-        add('frontier_open', 'Open the frontier survey ledger', 'Walk generated 50 m cells, mark their real grammars and return from ring eight.');
+        add('frontier_open', 'Open the frontier ledger', 'Walk generated 50 m cells, mark their real grammars and return from ring eight.');
         add('small_stories_open', 'Open the small detours board', 'Eight seeded neighbourhood situations for the days between threads.');
       }
     } else if (a === 'ferry' || a === 'wardGate' || a === 'canopyGate') {
       add('open_map', 'Open the travel map', 'Choose an unlocked district.');
     } else if (a === 'beds') {
-      add('beds_inspect', 'Inspect the four starter squares', 'Furrows are already cut. Plant with a seed; water with the can.');
+      add('beds_inspect', 'Inspect starter squares', 'Furrows are already cut. Plant with a seed; water with the can.');
     } else if (a === 'ward') {
       add('open_map', 'Open the travel map');
     }
   } else if (region === 'ward') {
     if (a === 'bell') {
       if (state.story.II.cursor === 0) {
-        add('bell_shutter', 'Answer from the high arcade and open the low shutter', 'The safe high route keeps Fen an exit.');
+        add('bell_shutter', 'Arcade call; open low shutter', 'The safe high route keeps Fen an exit.');
         add('bell_tray', 'Launch the rope tray', 'Three impacts pull bubbles through the pipe.');
-        add('bell_arcade', 'Follow the upper arcade and uncover the cistern', 'Take the long way while Fen keeps moving.');
+        add('bell_arcade', 'Upper arcade: find cistern', 'Take the long way while Fen keeps moving.');
       } else add('bell_inspect', 'Touch the chipped glass tongue', 'The bell repeats the same interval with one missing chip.');
     } else if (a === 'ledge') {
       if (state.story.II.cursor === 1) {
         add('ledge_landing', 'Prepare a low-water landing', 'Fen can enter and leave from three sides.');
-        add('ledge_window', 'Raise the sill and offer a visiting ledge', 'A visiting arrangement is complete in itself.');
-        add('ledge_outdoor', 'Offer the outside water landing', 'Fen keeps a dry ledge within reach.');
-        add('ledge_visitor', 'Leave Fen a traveling arrangement', 'A guest can choose a different bed later.');
+        add('ledge_window', 'Raise sill; add visiting ledge', 'A visiting arrangement is complete in itself.');
+        add('ledge_outdoor', 'Offer an outside landing', 'Fen keeps a dry ledge within reach.');
+        add('ledge_visitor', 'Leave Fen a travel route', 'A guest can choose a different bed later.');
       } else add('ledge_inspect', 'Inspect Fen’s room', 'A lamp, three exits and one object Fen moved in themselves.');
     } else if (a === 'stones') {
       if (state.story.II.cursor === 2) {
-        add('stones_leave', 'Leave the black pebble beside your bed', 'Fen keeps count without asking you to answer.');
-        add('stones_return', 'Return the pebble on coming home', 'Fen sees who picked their stone up.');
+        add('stones_leave', 'Leave the black pebble for Fen', 'Fen keeps count without asking you to answer.');
+        add('stones_return', 'Return the pebble later', 'Fen sees who picked their stone up.');
         add('stones_exchange', 'Offer a second black stone', 'One has a tiny window-like inclusion.');
-        add('stones_acknowledge', 'Touch the stone without exchanging it', 'You understand the count.');
+        add('stones_acknowledge', 'Touch it, no exchange', 'You understand the count.');
       } else {
-        add('stones_count', 'Watch Fen count the ferry again', 'One pebble down. One picked up on return.');
-        add('crab_exchange', 'Trade a glazed shard to a tile crab', 'It returns a borrowed washer.');
+        add('stones_count', 'Watch Fen count again', 'One pebble down. One picked up on return.');
+        add('crab_exchange', 'Trade a shard to the crab', 'It returns a borrowed washer.');
       }
     } else if (a === 'liftDial') {
       if (state.story.I.cursor === 1) {
         add('lift_align', 'Align the three marks', s.kettleHeated ? 'Let your free hand find the painted-over pin.' : 'The lift approach opens after the kettle is warm.', s.kettleHeated, 'Heat the station kettle first.');
       } else add('lift_inspect', 'Inspect the lift dial', 'A cloth dial or borrowed glass turns a second groove.');
     } else if (a === 'tray') {
-      add('ward_gather', 'Gather sand and clay at the sill', 'Two materials recover with the next drift.');
-      add('ward_awl', 'Leave a gravel knock for the velvet awl', 'Watch it investigate away from your path.');
+      add('ward_gather', 'Gather sand and clay', 'Two materials recover with the next drift.');
+      add('ward_awl', 'Leave a gravel knock for the awl', 'Watch it investigate away from your path.');
     } else if (a === 'ferry') {
       add('open_map', 'Open the travel map');
     }
   } else if (region === 'canopy') {
     if (a === 'prints') {
-      if (state.story.III.cursor === 0) add('prints_match', 'Match the footprints to a leaf tracing', 'Largest print: a six-kneed Sailback. Smaller toes follow.');
+      if (state.story.III.cursor === 0) add('prints_match', 'Match prints to a leaf tracing', 'Largest print: a six-kneed Sailback. Smaller toes follow.');
       else add('prints_inspect', 'Inspect the moss impressions', 'Three older layers show where the herd crossed.');
     } else if (a === 'bridle') {
       add('bridle_watch', 'Watch the living bridge', 'Every frond lifts before it moves.');
-      if (state.story.III.cursor >= 1) add('bridle_ride', 'Ask the Bridle to carry you across', 'It taps each false foot, then lowers its back.');
+      if (state.story.III.cursor >= 1) add('bridle_ride', 'Ask the Bridle to carry you', 'It taps each false foot, then lowers its back.');
     } else if (a === 'fence') {
       if (state.story.III.cursor === 1) {
-        add('fence_ramp', 'Weave a ramp over the old fence', 'A leaf boat tests it before the family follows.');
+        add('fence_ramp', 'Weave a ramp over the fence', 'A leaf boat tests it before the family follows.');
         add('fence_panel', 'Lift one fence panel', 'The abandoned pump lies clear.');
-        add('fence_reed', 'Ring a hollow reed to turn the parent', 'No animal has to be hurt.');
+        add('fence_reed', 'Ring a reed to turn the parent', 'No animal has to be hurt.');
         add('fence_wait', 'Wait for falling water', 'One straggler may need a late rescue.');
-        add('fence_rescue', 'Build a low rescue ramp at the refuge', 'A juvenile can follow the sound of boots.');
+        add('fence_rescue', 'Build a low rescue ramp', 'A juvenile can follow the sound of boots.');
       } else add('fence_inspect', 'Inspect the tested route', 'A leaf boat’s dry track still crosses the boundary.');
     } else if (a === 'winch') {
       if (state.story.III.cursor === 2) {
-        add('winch_raised', 'Test and choose a raised permanent span', 'A counterweight lifts the girder above the path.');
-        add('winch_seasonal', 'Test and choose seasonal passage', 'A gate opens only in the clear interval.');
-        add('winch_ferry', 'Restore the wetland and use a hand ferry', 'Reeds carry the family while the rails rest.');
+        add('winch_raised', 'Test a raised permanent span', 'A counterweight lifts the girder above the path.');
+        add('winch_seasonal', 'Test a seasonal passage', 'A gate opens only in the clear interval.');
+        add('winch_ferry', 'Restore wetland; hand ferry', 'Reeds carry the family while the rails rest.');
         add('winch_standBack', 'Stand back from the winch', 'The herd will take its inland bypass.');
       } else add('winch_inspect', 'Inspect the east-span model', 'A small girder lowers when the model piston turns.');
     } else if (a === 'shelter' || a === 'refuge') {
       if (state.story.III.cursor === 3 && state.migration.active) {
-        add('migration_wait', 'Wait under the refuge for the crossing', 'Fast-forward the announced 42-second wave with no idle wait.');
+        add('migration_wait', 'Wait under the refuge', 'Fast-forward the announced 42-second wave with no idle wait.');
       } else add('refuge_inspect', 'Inspect the canopy refuge', 'A dry hollow with a view down to the crossing.');
     } else if (a === 'report') {
       if (state.story.III.cursor === 4) {
-        add('report_count', 'Count the crossing by low notes', 'Leave a map of footprints and true empty spaces.');
-        add('report_return', 'Return a separated animal to the herd', 'Use the rear-guard’s report to close the gap.');
-        add('report_companion', 'Keep an invited juvenile nearby', 'Only if one genuinely chose to follow.');
-        add('report_baskets', 'Leave woven baskets for next season', 'The roof plant flowers where the family rested.');
+        add('report_count', 'Count by low notes', 'Leave a map of footprints and true empty spaces.');
+        add('report_return', 'Return a stray to the herd', 'Use the rear-guard’s report to close the gap.');
+        add('report_companion', 'Keep a juvenile nearby', 'Only if one genuinely chose to follow.');
+        add('report_baskets', 'Leave baskets for next season', 'The roof plant flowers where the family rested.');
       } else add('report_inspect', 'Inspect the visitors’ book', 'Clay pages hold the pressure of many feet.');
     } else if (a === 'rill') {
-      add('rill_weather', 'Ask Rill which way the room breathes', 'A forecast that includes a recipe.');
-      add('moth_shelter', 'Shelter a mirror moth under the lantern', 'Two pale heads flash twice and fold into silver.');
+      add('rill_weather', 'Ask Rill which way it breathes', 'A forecast that includes a recipe.');
+      add('moth_shelter', 'Shelter a moth under the lantern', 'Two pale heads flash twice and fold into silver.');
     }
   } else if (region === 'lungworks') {
     if (a === 'mine' || a === 'vent') {
-      if (!state.lungworks.toolsBorrowed) add('mine_borrow', 'Borrow the pick, light and air bladder', 'No deposit is taken. Return the loaner when finished.');
-      else if (!state.lungworks.oreFractured) add('mine_strike', 'Read the seam and strike its thin side', 'Watch the three warning vanes. A safe strike releases gold dust.');
+      if (!state.lungworks.toolsBorrowed) add('mine_borrow', 'Borrow pick, lamp and bladder', 'No deposit is taken. Return the loaner when finished.');
+      else if (!state.lungworks.oreFractured) add('mine_strike', 'Strike the seam’s thin side', 'Watch the three warning vanes. A safe strike releases gold dust.');
       else {
         add('mine_inspect', 'Inspect the fracture', 'Violet stone, a gold arc and a deposit that is still there.');
-        if (!state.lungworks.bestStrike) add('coin_sky', 'Look up from the hollow chimney', 'The sky is no bigger than a coin.');
+        if (!state.lungworks.bestStrike) add('coin_sky', 'Look up the hollow chimney', 'The sky is no bigger than a coin.');
       }
-      add('vent_cycle_a', 'Turn bypass vane A toward the warm pipe');
-      add('vent_cycle_b', 'Turn bypass vane B toward the warm pipe');
-      add('vent_cycle_c', 'Turn bypass vane C toward the warm pipe');
+      add('vent_cycle_a', 'Turn vane A to the warm pipe');
+      add('vent_cycle_b', 'Turn vane B to the warm pipe');
+      add('vent_cycle_c', 'Turn vane C to the warm pipe');
     } else if (a === 'rubbing') {
       if (state.lungworks.oreFractured) add('take_rubbing', 'Take a marked charcoal rubbing', 'Two contacts, a closed gate and the curved approach.');
       else add('rubbing_inspect', 'Inspect the marked wall seam', 'The ore must break before its inner diagram is visible.');
@@ -264,25 +264,25 @@ export function availableInteractions(state, region, anchor) {
         const ready = state.home.phase >= 2 && (state.story.III.cursor || 0) >= 2 &&
           state.home.utilities.gutter && state.home.utilities.heat;
         add('drum_recover', 'Recover the survey drum', ready ? 'Inside: a collapsible table and reusable plot stencil.' : 'Needs Home, a tested forest route and two working utilities.', ready, 'Complete Home, III2 and both gutter and heat utilities.');
-      } else add('drum_inspect', 'Inspect the recovered survey stencil', 'It snaps to 0.625 m on three linked terraces.');
+      } else add('drum_inspect', 'Inspect the survey stencil', 'It snaps to 0.625 m on three linked terraces.');
     } else if (a === 'table' || a === 'assembly') {
-      if (!state.lungworks.tableRecovered) add('table_recover', 'Open the assembly table from the drum', state.lungworks.drumRecovered ? 'Four loaner braces and reusable plans unfold.' : 'Recover the survey drum first.', state.lungworks.drumRecovered, 'Recover the survey drum.');
+      if (!state.lungworks.tableRecovered) add('table_recover', 'Open the assembly table', state.lungworks.drumRecovered ? 'Four loaner braces and reusable plans unfold.' : 'Recover the survey drum first.', state.lungworks.drumRecovered, 'Recover the survey drum.');
       if (state.home.phase >= 3 && state.story.II.cursor === 4) {
         add('entry_resident', 'Set a resident custody key', 'One dwelling holds the right of entry.');
         add('entry_shared', 'Offer a shared ferry-shelter key', 'No one has to own the doorway.');
-        add('entry_traveling', 'Cut a loop key for traveling custody', 'The key works at any participating household.');
+        add('entry_traveling', 'Cut a traveling loop key', 'The key works at any participating household.');
       }
       if (state.home.phase >= 3 && !state.home.publicService) {
-        add('service_pavilion', 'Lay out the first public pavilion', 'Uses reserved loaner ropes and one brace; dismantling returns them.');
+        add('service_pavilion', 'Lay out a public pavilion', 'Uses reserved loaner ropes and one brace; dismantling returns them.');
       }
     } else if (a === 'heat' || a === 'bypass') {
-      if (!state.home.utilities.heat) add('vent_cycle_a', 'Turn the bypass vanes toward heat', 'Three vanes redirect the pressure sleeve.');
+      if (!state.home.utilities.heat) add('vent_cycle_a', 'Turn vanes toward heat', 'Three vanes redirect the pressure sleeve.');
       else add('heat_inspect', 'Inspect the restored heat line', 'Warm air runs under the station beds and the archive pump.');
     }
   } else if (region === 'salt') {
     if (a === 'mosaic') {
-      if (!state.salt.mosaicComplete) add('mosaic_solve', 'Fit the fired tiles into the deep end', 'A swimmer emerges before anyone has a word for one.');
-      else add('mosaic_inspect', 'Compare the swimmer to the basin', 'The tiles make a human proportion clear at a distance.');
+      if (!state.salt.mosaicComplete) add('mosaic_solve', 'Fit tiles into the deep end', 'A swimmer emerges before anyone has a word for one.');
+      else add('mosaic_inspect', 'Compare swimmer and basin', 'The tiles make a human proportion clear at a distance.');
     } else if (a === 'echo') {
       if (!state.salt.echoSolved) {
         add('echo_left', 'Mark the left arch', 'Its return arrives first.');
@@ -290,28 +290,28 @@ export function availableInteractions(state, region, anchor) {
         add('echo_right', 'Mark the right arch', 'The second echo returns visibly latest.');
       } else add('echo_inspect', 'Listen to the solved arch', 'A shell catches a slow line of brine.');
     } else if (a === 'negative') {
-      if (state.salt.echoSolved && !state.salt.negativeDeveloped) add('negative_develop', 'Develop the glass negative with caught brine', 'A gate, a slit of daylight and one indistinct passenger.');
+      if (state.salt.echoSolved && !state.salt.negativeDeveloped) add('negative_develop', 'Develop the glass negative', 'A gate, a slit of daylight and one indistinct passenger.');
       else if (state.salt.negativeDeveloped) add('negative_inspect', 'Inspect the developed negative', 'The two contacts on the drawing match the station bench.');
       else add('negative_inspect', 'Inspect the undeveloped glass', 'It needs brine from the correct echo arch.');
     } else if (a === 'gallery' || a === 'chair') {
-      if (!state.salt.chairInspected) add('salt_chair', 'Inspect the curved ladder and narrow chair', 'The last rung is too high for a familiar human reach.');
+      if (!state.salt.chairInspected) add('salt_chair', 'Inspect ladder and chair', 'The last rung is too high for a familiar human reach.');
       else add('salt_chair_inspect', 'Inspect the repaired seat', 'Eleven seats: six joined, four along the north row, one turned with a darker foot.');
     } else if (a === 'bench') {
-      add('salt_bench_inspect', 'Inspect the wet scrape at the doorway', 'An outward boot scrape points away from the gate.');
+      add('salt_bench_inspect', 'Inspect the doorway scrape', 'An outward boot scrape points away from the gate.');
     }
   } else if (region === 'orchard') {
     if (a === 'casts') {
       if (state.story.IV.cursor === 0) add('casts_fit', 'Fit another feeding cast', `${state.inventory.archive.casts} of 3 organic hollows matched.`);
-      else add('casts_inspect', 'Inspect the three casts and the patient spoon', 'Three mouths fit. The fourth space has no matching part.');
+      else add('casts_inspect', 'Inspect casts and spoon', 'Three mouths fit. The fourth space has no matching part.');
     } else if (a === 'tuner') {
       if (state.story.IV.cursor === 1)
-        add('tuner_open', 'Set the archive spring', 'Choose a ceramic damper, filtered water, dark shutter and pump pitch, then rest through 24 hours.');
+        add('tuner_open', 'Set the archive spring', 'Damper, water, shutter and pump; then rest 24 hours.');
       else add('tuner_inspect', 'Inspect the grown bloom', 'One long white tongue unrolls far beyond Purl’s arms.');
     } else if (a === 'bench') {
       if (state.story.IV.cursor === 2) {
         add('field_brush', 'Try a dry brush', 'Pollen moves, but no fruit sets.');
-        add('field_moth', 'Offer the flower to a mirror moth', 'Watch how close the living visitor can reach.');
-        add('field_slide', 'Compare the newest pollen slide', 'One incompatible mark repeats in every surviving clone.');
+        add('field_moth', 'Offer the flower to a moth', 'Watch how close the living visitor can reach.');
+        add('field_slide', 'Compare the newest slide', 'One incompatible mark repeats in every surviving clone.');
       } else add('field_bench_inspect', 'Inspect the field bench', 'Brush dust, a preserved slide and a clay impression of a missing curve.');
     } else if (a === 'drawers') {
       if (state.story.IV.cursor === 3) add('drawer_open_archive', 'Open another archive drawer', 'Every receptacle is numbered by the shape of a mouth.');
@@ -319,65 +319,65 @@ export function availableInteractions(state, region, anchor) {
     } else if (a === 'stand' || a === 'bloom' || a === 'sedgespot') {
       if (state.story.IV.cursor === 4) {
         add('bulb_tend', 'Tend the living clone', 'Water the remaining bulb every morning.');
-        add('bulb_press', 'Preserve a pressed record when it finishes', 'Keep the shape, not the living line.');
-        add('bulb_plant', 'Plant a different seed beside the empty stand', 'Let the empty outline become part of a fuller garden.');
+        add('bulb_press', 'Press a record when it blooms', 'Keep the shape, not the living line.');
+        add('bulb_plant', 'Plant a seed by the empty stand', 'Let the empty outline become part of a fuller garden.');
       } else if (state.orchard.disposition) add('stand_visit', 'Return to the stand', 'The choice you made is still visible.');
       else add('stand_inspect', 'Inspect the empty stand', 'A pot, a lamp and a space exactly the size of one bloom.');
     }
   } else if (region === 'engine') {
     if (a === 'model' || a === 'levers') {
-      add('model_open', 'Open the hydraulic valley model', 'Move three basins and preview how much water each choice uses.');
+      add('model_open', 'Open the valley model', 'Move three basins and preview how much water each choice uses.');
       if (state.engine.waterPolicy && !state.engine.lastEveningBegun) add('summit_model_confirm', 'Confirm the edge of the valley', 'Keep this policy ready for the summit.');
     } else if (a === 'oru') {
       if (state.story.V.cursor === 2) {
-        add('oru_pulse', 'Offer Oru a three-pad pattern to repeat', 'Invent intervals with no correct answer. Repeat them once.');
-        add('oru_watch', 'Watch quietly without sending a pattern', 'The grass keeps its own patience.');
+        add('oru_pulse', 'Offer Oru a pattern', 'Invent intervals with no correct answer. Repeat them once.');
+        add('oru_watch', 'Watch quietly', 'The grass keeps its own patience.');
       } else add('oru_watch_visit', 'Watch the far filaments', 'One patch of shadow follows the slow web of roots.');
     } else if (a === 'lens' || a === 'shutter') {
-      add('mode_lens', 'Fit the brass aperture as a clear far lens', 'Oru’s reply can become a qualified inspection.');
-      add('mode_irrigation', 'Redirect the aperture to irrigation', 'The orchard gains water; a side screen can still give a friendly sightline.');
-      add('mode_manual', 'Open and close the far shutters by hand', 'A reliable sightline for each crossing.');
-      if (state.engine.oruPractice === false) add('practice_lens', 'Practice the three-interval response through the lens', 'Needs a learned Oru pattern and a fitted lens.', state.clues.oruLearned && state.engine.lensSet, 'Learn Oru’s pattern and fit the far lens.');
+      add('mode_lens', 'Fit the aperture as a far lens', 'Oru’s reply can become a qualified inspection.');
+      add('mode_irrigation', 'Aperture to irrigation', 'The orchard gains water; a side screen can still give a friendly sightline.');
+      add('mode_manual', 'Manual far shutters', 'A reliable sightline for each crossing.');
+      if (state.engine.oruPractice === false) add('practice_lens', 'Practice through the lens', 'Needs a learned Oru pattern and a fitted lens.', state.clues.oruLearned && state.engine.lensSet, 'Learn Oru’s pattern and fit the far lens.');
       add('raise_screen', 'Raise the side screen', 'Lets Oru see a signal when the aperture waters the orchard.');
     } else if (a === 'chair' || a === 'gallery') {
       if (state.story.V.cursor === 3) {
-        add('gallery_lens', 'Set the envelope down and choose the far lens', null);
-        add('gallery_irrigation', 'Set the envelope down and choose irrigation', null);
-        add('gallery_manual', 'Set the envelope down and choose manual shutters', null);
+        add('gallery_lens', 'Envelope down: far lens', null);
+        add('gallery_irrigation', 'Envelope down: irrigation', null);
+        add('gallery_manual', 'Envelope down: manual shutters', null);
       } else if (state.engine.farChairVisited) {
         add('gallery_inspect', 'Inspect the far chair', 'One arm is newly clean under its mineral layers.');
         add('train_inspectors', 'Train near and far inspectors', state.home.servicesActive.includes('school') ? 'Two graduates test both ends of the practice line.' : 'A School of repairs must be active.', state.home.servicesActive.includes('school'), 'Build and staff the School of repairs.');
-      } else add('gallery_inspect_empty', 'Inspect the unvisited far gallery', 'A counterweighted maintenance lift gives a safe alternate route.');
+      } else add('gallery_inspect_empty', 'Inspect the far gallery', 'A counterweighted maintenance lift gives a safe alternate route.');
     } else if (a === 'summit') {
       if (endingInvitationStatus(state).ready) {
         add('summit_open', 'Open the summit inspection', 'Inspect route, witness, service and water separately.');
-        if (state.engine.lastEveningBegun && !state.engine.finalCommitted) add('return_final_evening', 'Return to the platform for the last evening');
+        if (state.engine.lastEveningBegun && !state.engine.finalCommitted) add('return_final_evening', 'Return for the last evening');
       } else {
-        add('summit_preview', 'Inspect what the summit still needs', endingInvitationStatus(state).reason);
+        add('summit_preview', 'Inspect the summit checklist', endingInvitationStatus(state).reason);
       }
     } else if (a === 'invariantApproach') {
-      add('invariant_enter', 'Follow the painted rail interval', state.clues.apertureAligned ? 'The chamber is open.' : 'Align the invitation aperture at the station calibration vane first.', state.clues.apertureAligned, 'Align the two gauges at the station calibration anchor.');
+      add('invariant_enter', 'Follow the rail interval', state.clues.apertureAligned ? 'The chamber is open.' : 'Align the invitation aperture at the station calibration vane first.', state.clues.apertureAligned, 'Align the two gauges at the station calibration anchor.');
     }
   } else if (region === 'sound') {
     if (a === 'mooring' || a === 'feeding') {
-      add('sound_moor', 'Moor the glass skiff and look below', 'Leaf fish move as one surface over the waking reef.');
-      add('sound_observe', 'Observe the three-fan feeder in silence', 'Three pleated orange curtains open in order.');
-      add('sound_protect', 'Move the rope clear and protect the kelp bed', 'At home, tomorrow’s ferry brings ribbon broth.');
-      add('sound_shelter', 'Leave the kelp sheltering juveniles and take a casting', 'A guest returns with a glass casting of a tiny fin.');
+      add('sound_moor', 'Moor the skiff and look below', 'Leaf fish move as one surface over the waking reef.');
+      add('sound_observe', 'Watch the feeder in silence', 'Three pleated orange curtains open in order.');
+      add('sound_protect', 'Move the rope; protect the kelp', 'At home, tomorrow’s ferry brings ribbon broth.');
+      add('sound_shelter', 'Leave the kelp; take a casting', 'A guest returns with a glass casting of a tiny fin.');
     } else if (a === 'lead') {
-      add('sound_drift', 'Wait for the tide to carry the jammed mooring free', 'No quick tap is required. The tide releases it.');
+      add('sound_drift', 'Wait for the tide to free it', 'No quick tap is required. The tide releases it.');
     }
   } else if (region === 'northIce') {
     if (a === 'mast' || a === 'panel' || a === 'lead') {
-      add('north_mark', 'Swing the old marker clear of the breathing lead', 'The fixed mast stays; the ice moves around it.');
-      add('north_guide', 'Strike two hollow posts in sequence', 'Guides the paired fan-eared divers along the dark lane.');
-      add('north_bypass', 'Open the wide low-risk bypass by hand', 'The timing assist does the same work with one held contact.');
+      add('north_mark', 'Swing the marker clear', 'The fixed mast stays; the ice moves around it.');
+      add('north_guide', 'Strike both posts in order', 'Guides the paired fan-eared divers along the dark lane.');
+      add('north_bypass', 'Open the low-risk bypass', 'The timing assist does the same work with one held contact.');
     }
   } else if (region === 'southCoast') {
     if (a === 'rookery' || a === 'panel') {
-      add('south_breakwind', 'Turn the torn panel into a windbreak', 'Two groups of short upright divers keep the slick channel calm.');
+      add('south_breakwind', 'Turn the panel into a windbreak', 'Two groups of short upright divers keep the slick channel calm.');
       add('south_tunnel', 'Open the low service tunnel', 'The colony can move without crossing the wind-torn panel.');
-      add('south_watch', 'Watch the first returning parent find its chick', 'The empty path slowly fills between the two groups.');
+      add('south_watch', 'Watch the parent find its chick', 'The empty path slowly fills between the two groups.');
     }
   }
   return list;
@@ -549,13 +549,13 @@ function handleInteract(state, anchor, choice, payload, context) {
   if (region === 'station') {
     if (anchor === 'flag') {
       if (choice === 'flag_inspect') {
-        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'One red fiber has caught in the pole socket. The stitched flower is missing a petal.' } });
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A red fiber is caught in the pole socket. One petal is missing.' } });
       }
       if (choice === 'flag_repair') {
         state.station.flagRepaired = true;
         state.station.flagThreadColor = 'red';
         const ev = emit(state, 'flag_repaired', { color: 'red' });
-        return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The new thread takes its color from the cloth. One petal is whole; the old seam is still visible.' } });
+        return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'New thread, same color. The petal is whole; the seam still shows.' } });
       }
       if (['salute_raise', 'salute_observe', 'salute_decline'].includes(choice)) {
         return resolveSignal(state, choice.replace('salute_', ''));
@@ -570,7 +570,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         state.inventory.items.cup = 0;
         state.player.carrying = 'cup';
         const ev = emit(state, 'cup_picked', {});
-        return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The cup leaves its ring in the roof dust. The six-handed plant stays rooted beside it.' } });
+        return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The cup leaves its ring in the dust. The plant stays rooted.' } });
       }
       if (choice === 'cup_refill') {
         state.player.carrying = 'cup';
@@ -583,7 +583,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A hair is trapped in the old glued seam. The water is very clear.' } });
       }
       if (choice === 'plant_inspect') {
-        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Six folded leaves make a small fist around an amber light. Rain gathers in the gutter above.' } });
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Six leaves close around an amber light. Rain gathers above.' } });
       }
     }
     if (anchor === 'plant') {
@@ -592,7 +592,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         const r = applyRainToPlant(state, 'gutter');
         const events = r.events.map((e) => emit(state, e.type, e));
         return finishResult(state, true, events, {
-          dialogue: { speaker: null, text: 'The cleared gutter tips. Water crosses the roof lip and opens all six leaves at once.' },
+          dialogue: { speaker: null, text: 'The gutter tips. Water crosses the roof and opens all six leaves.' },
         });
       }
       if (choice === 'plant_care') {
@@ -621,7 +621,7 @@ function handleInteract(state, anchor, choice, payload, context) {
           r.events.forEach((e) => evs.push(emit(state, e.type, e)));
         }
         return finishResult(state, true, evs, {
-          dialogue: { speaker: null, text: 'The leaf pulls free. A brass nut drops, rings once and rolls into the pressure-hatch tray. Water starts across the roof.' },
+          dialogue: { speaker: null, text: 'The leaf pulls free. A brass nut rolls into the hatch tray. Water runs.' },
         });
       }
       if (choice === 'can_refill_gutter') {
@@ -649,7 +649,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         addItem(state, 'spoon', 1);
         const ev = emit(state, 'drawer_opened', {});
         return finishResult(state, true, [ev], {
-          dialogue: { speaker: null, text: 'Inside: four warm beans in a packet (already in the seed drawer), a spoon, chalk, a loan cloth and a three-lipped glazed key.' },
+          dialogue: { speaker: null, text: 'Inside: a seed packet, a spoon, chalk, a loan cloth and a glazed key.' },
           openPanel: 'seeds',
         });
       }
@@ -657,7 +657,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         return openInteractionPanel(state, anchor, 'cast_examine', opts);
       }
       if (choice === 'drawer_inspect') {
-        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The drawer is shallow and dry. One slot is cut to the shape of a hand that never had to curl.' } });
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The drawer is dry. One slot is cut for a hand that never had to curl.' } });
       }
     }
     if (anchor === 'kettle') {
@@ -668,7 +668,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         state.home.utilities.gutter = state.station.gutterCleared;
         const ev = emit(state, 'pipe_fitted', { helper: context.helper || 'groove', requestLine: 'One end, please.' });
         return finishResult(state, true, [ev], {
-          dialogue: { speaker: 'Ilex', text: 'One end, please. … The groove catches it. I thought the noise was the roof. Were you here yesterday?' },
+          dialogue: { speaker: 'Ilex', text: 'One end, please. The groove catches it. Were you here yesterday?' },
         });
       }
       if (choice === 'kettle_heat') {
@@ -683,7 +683,7 @@ function handleInteract(state, anchor, choice, payload, context) {
           ...unlockRegion(state, 'canopy', 'kettle hand tow'),
         ];
         return finishResult(state, true, evs, {
-          dialogue: { speaker: 'Ilex', text: 'Well. Here today. The lift answers now, and the hand tow will carry you under the canopy.' },
+          dialogue: { speaker: 'Ilex', text: 'Here today. The lift answers now. Ward and Canopy are open.' },
         });
       }
       if (choice === 'kettle_meal') return openInteractionPanel(state, anchor, 'kettle_meal', opts);
@@ -711,7 +711,7 @@ function handleInteract(state, anchor, choice, payload, context) {
           evs.push(emit(state, 'pane_cloth', {}));
         }
         return finishResult(state, true, evs, {
-          dialogue: { speaker: null, text: choice === 'pane_greenhouse' ? 'Ilex peers through the empty pane’s old frame. A torn cloth patches the lift dial; the greenhouse keeps the glass.' : choice === 'pane_lift' ? 'The Ward lift gains a clean dial. A cloth flap moves softly across the greenhouse opening.' : 'Ilex tucks the offered pane away for later. Cloth closes both openings for now.' },
+          dialogue: { speaker: null, text: choice === 'pane_greenhouse' ? 'Ilex fits the old pane to the lift dial. The greenhouse keeps the glass.' : choice === 'pane_lift' ? 'The lift gets a clean dial. Cloth closes the greenhouse opening.' : 'Ilex tucks the offered pane away for later. Cloth closes both openings for now.' },
         });
       }
       if (choice === 'greenhouse_inspect') {
@@ -722,11 +722,11 @@ function handleInteract(state, anchor, choice, payload, context) {
       if (choice === 'shelter_name') return openInteractionPanel(state, anchor, 'shelter_name', opts);
       if (choice === 'supper_begin') return openInteractionPanel(state, anchor, 'supper_begin', opts);
       if (choice === 'shelter_rest') return doSleep(state);
-      if (choice === 'bench_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The nook under the bench is just wide enough for a small keeper, a cup and a flag.' } });
+      if (choice === 'bench_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The nook under the bench fits a small keeper, a cup and a flag.' } });
     }
     if (anchor === 'benchTest') {
       if (choice === 'bench_open') return openInteractionPanel(state, anchor, 'bench_open', opts);
-      if (choice === 'bench_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A loop of cord, a weighted pawl and two footprints. The open drawer waits below.' } });
+      if (choice === 'bench_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A cord loop, a weighted pawl, two footprints. The drawer waits below.' } });
     }
     if (anchor === 'kitchenLamp') {
       if (choice === 'lamp_compare') {
@@ -736,7 +736,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         if (state.story.V.cursor === 0) {
           const done = complete(state, 'V1', 'compared', { glints: [0, 0, 1] });
           return finishResult(state, true, [ev, ...(done.events || [])], {
-            dialogue: { speaker: 'Spindle', text: 'Two match. One lags. One answers when the room is dark. This envelope was addressed to the person on duty — after the old one.' },
+            dialogue: { speaker: 'Spindle', text: 'Two match. One lags. One answers in the dark. This letter was for the next keeper.' },
             inventoryNotice: 'Received: an unfinished brass invitation',
           });
         }
@@ -748,13 +748,13 @@ function handleInteract(state, anchor, choice, payload, context) {
       if (choice === 'gauge_align') return openInteractionPanel(state, anchor, 'gauge_align', opts);
       if (choice === 'invariant_enter') return { ok: true, enterInvariant: true, events: [] };
       if (choice === 'vane_tune') return tuneCalibrationVane(state);
-      if (choice === 'calibration_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The filled mark catches light. Two supports disagree, wait, and settle into the same interval.' } });
+      if (choice === 'calibration_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The supports disagree, wait, then settle into one interval.' } });
     }
     if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
     if (choice === 'shop_open') return { ok: true, openPanel: 'shop', events: [] };
     if (choice === 'frontier_open') return { ok: true, openPanel: 'frontier', events: [] };
     if (choice === 'small_stories_open') return { ok: true, openPanel: 'small_stories', events: [] };
-    if (choice === 'beds_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Four squares are already furrowed. Choose a seed for the dry drawer, then plant with Use.' } });
+    if (choice === 'beds_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Four furrowed squares. Pick a seed and plant with Use.' } });
   }
 
   // Drowned Ward
@@ -770,7 +770,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'II1', method, { method });
       const ev = emit(state, 'bell_three_impacts', { method });
       return finishResult(state, true, [ev, ...(done.events || [])], {
-        dialogue: { speaker: 'Fen', text: 'Fen pulls one neighbor’s belongings ahead of the water. The offered route leaves three ways out.' },
+        dialogue: { speaker: 'Fen', text: 'Fen hauls a neighbor’s things uphill. All three ways out stay open.' },
       });
     }
     if (anchor === 'ledge' && state.story.II.cursor === 1) {
@@ -782,7 +782,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'II2', arrangement, { arrangement });
       const ev = emit(state, 'four_doors', { arrangement });
       return finishResult(state, true, [ev, ...(done.events || [])], {
-        dialogue: { speaker: null, text: arrangement === 'visitor' ? 'Fen steps in and straight back out to the water, then brings one bright shell to the dry ledge.' : 'Fen tries each way out, then moves a lamp in and a cracked pot out.' },
+        dialogue: { speaker: null, text: arrangement === 'visitor' ? 'Fen tests the dry ledge, then brings a bright shell back.' : 'Fen tries each way out, then moves a lamp in and a cracked pot out.' },
       });
     }
     if (anchor === 'stones' && state.story.II.cursor === 2) {
@@ -793,7 +793,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'II3', action, { pebbleAction: action });
       const ev = emit(state, 'stone_count', { pebbleAction: action });
       return finishResult(state, true, [ev, ...(done.events || [])], {
-        dialogue: { speaker: null, text: action === 'exchange' ? 'Fen holds both black stones in the water. Their reflected ripples meet in one dark seam.' : action === 'acknowledge' ? 'Fen dips once without asking you to pick it up.' : 'One black stone stays by the water, counting the gap until you come back.' },
+        dialogue: { speaker: null, text: action === 'exchange' ? 'Fen holds both black stones. Their ripples meet in one dark seam.' : action === 'acknowledge' ? 'Fen dips once without asking you to pick it up.' : 'One black stone stays by the water, counting the gap until you come back.' },
       });
     }
     if (anchor === 'liftDial' && state.story.I.cursor === 1) {
@@ -805,7 +805,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'I2', 'aligned', { pin: true });
       const ev = emit(state, 'lift_pin', {});
       return finishResult(state, true, [ev, ...(done.events || [])], {
-        dialogue: { speaker: 'Spindle', text: 'That part’s been painted over longer than my family’s had keys. … Your hand found it without looking.' },
+        dialogue: { speaker: 'Spindle', text: 'Painted over longer than we’ve held keys. You found it anyway.' },
       });
     }
     if (anchor === 'tray' && choice === 'ward_gather') {
@@ -814,7 +814,7 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (anchor === 'tray' && choice === 'ward_awl') {
       const ev = emit(state, 'weighted_knock', {});
-      return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'A loose tile rings under three pebbles. The velvet awl freezes, turns toward the knock and steps off your path.' } });
+      return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'A loose tile rings. The velvet awl turns toward it and steps aside.' } });
     }
     if (anchor === 'stones' && choice === 'stones_count') {
       return finishResult(state, true, [emit(state, 'stone_count_watched', {})], { dialogue: { speaker: null, text: 'One stone down for each passenger. On return, each hand finds its own pebble.' } });
@@ -823,7 +823,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       if (!hasItem(state, 'glazed_shard')) addItem(state, 'glazed_shard', 1);
       removeItem(state, 'glazed_shard', 1);
       state.inventory.washers += 2;
-      return finishResult(state, true, [emit(state, 'crab_exchange', {})], { dialogue: { speaker: null, text: 'The tile crab sets down a stolen washer for the glazed shard and leaves one shell tapped politely.' } });
+      return finishResult(state, true, [emit(state, 'crab_exchange', {})], { dialogue: { speaker: null, text: 'The crab swaps a stolen washer for the shard and taps a shell.' } });
     }
     if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Blue water moves light across the soffit. Something answers the wall.' } });
@@ -841,11 +841,11 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'III1', 'matched', { prints: 3 });
       const evs = [emit(state, 'bridle_lifts', {}), emit(state, 'shell_stain_observed', {})];
       return finishResult(state, true, [...evs, ...(done.events || [])], {
-        dialogue: { speaker: 'Rill', text: 'See how high the shells are stained? That’s where the water was when I was small. The largest prints are a Bridle’s.' },
+        dialogue: { speaker: 'Rill', text: 'See the stained shells? The water reached that high when I was small.' },
       });
     }
     if (anchor === 'bridle' && choice === 'bridle_ride') {
-      return finishResult(state, true, [emit(state, 'sailback_ride', {})], { dialogue: { speaker: null, text: 'The living bridge taps every frond, lowers its back and carries you across in one slow redistribution of weight.' } });
+      return finishResult(state, true, [emit(state, 'sailback_ride', {})], { dialogue: { speaker: null, text: 'The living bridge lowers its back and carries you across.' } });
     }
     if (anchor === 'fence' && state.story.III.cursor === 1) {
       const fenceChoice = choice.replace('fence_', '');
@@ -855,7 +855,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       if (fenceChoice !== 'wait') evs.push(emit(state, 'family_through', { fenceChoice }));
       const done = complete(state, 'III2', fenceChoice, { fenceChoice });
       return finishResult(state, true, [...evs, ...(done.events || [])], {
-        dialogue: { speaker: null, text: fenceChoice === 'rescue' ? 'A leaf boat clears the low rescue ramp. One juvenile hears boots and turns back toward the herd.' : 'A leaf boat rides the tested route without snagging. No parent is hurt.' },
+        dialogue: { speaker: null, text: fenceChoice === 'rescue' ? 'A leaf boat clears the low ramp. One juvenile turns back to the herd.' : 'A leaf boat rides the tested route. No parent is hurt.' },
       });
     }
     if (anchor === 'winch' && state.story.III.cursor === 2) {
@@ -869,14 +869,14 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'III3', plan, { plan });
       const ev = emit(state, 'migration_plan', { plan });
       return finishResult(state, true, [ev, ...(done.events || [])], {
-        dialogue: { speaker: null, text: plan === 'raised' ? 'The model lifts its girder. The real winch answers with the same weight and a clear path beneath.' : plan === 'seasonal' ? 'A small gate closes the model trail outside the clear interval and opens it inside.' : plan === 'ferry' ? 'Reed floats gather in the model channel. The rail line stays empty.' : 'You leave the winch. The model’s family turns inland by itself.' },
+        dialogue: { speaker: null, text: plan === 'raised' ? 'The model lifts its girder. The real winch answers: a clear path beneath.' : plan === 'seasonal' ? 'A small gate closes the model trail outside the clear interval.' : plan === 'ferry' ? 'Reed floats gather in the model channel. The rail line stays empty.' : 'You leave the winch. The model’s family turns inland by itself.' },
       });
     }
     if ((anchor === 'shelter' || anchor === 'refuge') && choice === 'migration_wait') {
       state.player.sheltered = true;
       const remaining = Math.max(0, state.migration.duration - state.migration.progress);
       const tick = tickWorld(state, remaining, { migrationAllowed: true });
-      return finishResult(state, true, tick.events, { dialogue: { speaker: null, text: state.migration.outcome === 'survived' ? 'Bodies move past like a softened train. The last small footstep lingers in the dry shelter.' : state.migration.outcome === 'lateRescue' ? 'The main herd takes the inland pass. One juvenile turns at the sound of boots.' : 'The crossing leaves only empty impressions in the mud.' } });
+      return finishResult(state, true, tick.events, { dialogue: { speaker: null, text: state.migration.outcome === 'survived' ? 'Bodies move past like a soft train. The last small footstep lingers.' : state.migration.outcome === 'lateRescue' ? 'The main herd takes the inland pass. One juvenile turns at the sound of boots.' : 'The crossing leaves only empty impressions in the mud.' } });
     }
     if (anchor === 'report' && state.story.III.cursor === 4) {
       const mode = choice.replace('report_', '');
@@ -891,12 +891,12 @@ function handleInteract(state, anchor, choice, payload, context) {
       if (mode === 'return' || state.migration.outcome === 'lateRescue') evs.push(emit(state, 'rear_guard_return', {}));
       const done = complete(state, 'III5', mode, { mode, outcome: state.migration.outcome });
       return finishResult(state, true, [...evs, ...(done.events || [])], {
-        dialogue: { speaker: null, text: 'The drawn map shows actual footprints, true empty spaces, and a little roof plant flowering where the family rested.' },
+        dialogue: { speaker: null, text: 'The map shows real footprints, empty rooms, and a flower where they rested.' },
       });
     }
     if (anchor === 'rill' && choice === 'rill_weather') {
       state.residents.rill.trust = Math.max(2, state.residents.rill.trust);
-      return finishResult(state, true, [emit(state, 'rill_forecast', {})], { dialogue: { speaker: 'Rill', text: 'If that dough rises before the spoons go in, bring your laundry down. … Over there, by the warm pipe, the room breathes first.' } });
+      return finishResult(state, true, [emit(state, 'rill_forecast', {})], { dialogue: { speaker: 'Rill', text: 'If the dough rises before the spoons go in, bring your laundry down.' } });
     }
     if (anchor === 'rill' && choice === 'moth_shelter') {
       return finishResult(state, true, [emit(state, 'moth_shelter', {})], { dialogue: { speaker: null, text: 'Two silver heads flash twice, fold into one letter and sleep beside the lamp.' } });
@@ -904,7 +904,7 @@ function handleInteract(state, anchor, choice, payload, context) {
     if (anchor === 'bridle' && choice === 'bridle_watch') {
       return finishResult(state, true, [emit(state, 'bridle_watched', {})], { dialogue: { speaker: null, text: 'A ripple of tiny feet crosses the bark before the enormous back lifts.' } });
     }
-    return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Leaf backs turn violet. Somewhere above, a hundred tiny feet take one step together.' } });
+    return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Leaf backs turn violet. Above, a hundred tiny feet step together.' } });
   }
 
   // Lungworks
@@ -915,7 +915,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       state.tools.loaned = [...new Set([...state.tools.loaned, 'pick.lungworks'])];
       state.tools.owned = [...new Set([...state.tools.owned, 'pick', 'hook'])];
       state.tools.discovered = [...new Set([...state.tools.discovered, 'pick', 'hook'])];
-      return finishResult(state, true, [emit(state, 'mine_tools_borrowed', {})], { dialogue: { speaker: null, text: 'A looped pick, a small lamp and a soft air bladder. Keep them until the return bell.' } });
+      return finishResult(state, true, [emit(state, 'mine_tools_borrowed', {})], { dialogue: { speaker: null, text: 'A looped pick, a lamp and an air bladder. Keep them till the bell.' } });
     }
     if (choice === 'mine_strike') {
       const sequence = state.calendar.activeSeconds % 22;
@@ -924,7 +924,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         state.lungworks.ventGustsSurvived += 1;
         const evs = [emit(state, 'mine_gust_warning', { sequence, survived: state.lungworks.ventGustsSurvived })];
         if (state.lungworks.ventGustsSurvived >= 3) evs.push(emit(state, 'three_gust_gates', {}));
-        return finishResult(state, false, evs, { reason: 'Three vanes stand flat: the vent is exhaling. Step into a niche and wait for settling.', dialogue: { speaker: null, text: 'The vanes flatten. Loose gravel lifts sideways. You wait instead of striking.' } });
+        return finishResult(state, false, evs, { reason: 'Vent exhaling: vanes flat. Step into a niche and wait.', dialogue: { speaker: null, text: 'The vanes flatten. Loose gravel lifts sideways. You wait instead of striking.' } });
       }
       state.lungworks.oreStrikes += 1;
       const clean = sequence >= 15 || sequence < 7;
@@ -934,9 +934,9 @@ function handleInteract(state, anchor, choice, payload, context) {
           state.lungworks.bestStrike = clean;
           const evs = [emit(state, 'ore_fractured', { best: clean })];
           if (clean) evs.push(emit(state, 'best_strike', {}));
-          return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The thin side splits. A gold arc runs beyond the contact, dust arrives late, and a wall diagram shows through the fracture.' } });
+          return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The thin side splits. Gold runs past the contact; a diagram glows.' } });
         }
-        return finishResult(state, true, [emit(state, 'ore_strike', { first: true, clean })], { dialogue: { speaker: null, text: 'A pale line turns gold along the seam. The next thin-side contact will break it.' } });
+        return finishResult(state, true, [emit(state, 'ore_strike', { first: true, clean })], { dialogue: { speaker: null, text: 'A pale line turns gold. One more clean strike will break the seam.' } });
       }
       return finishResult(state, true, [emit(state, 'ore_strike_extra', {})]);
     }
@@ -954,20 +954,20 @@ function handleInteract(state, anchor, choice, payload, context) {
     if (choice === 'take_rubbing' && state.lungworks.oreFractured) {
       state.lungworks.rubbingTaken = true;
       if (!state.clues.drawings.includes('rubbing')) state.clues.drawings.push('rubbing');
-      return finishResult(state, true, [emit(state, 'rubbing_taken', {})], { dialogue: { speaker: null, text: 'Charcoal catches two contacts and a curved approach on the back wall. The station test bench will know what to do.' } });
+      return finishResult(state, true, [emit(state, 'rubbing_taken', {})], { dialogue: { speaker: null, text: 'Charcoal rubs two contacts and a curved approach. The bench will know.' } });
     }
     if (choice === 'coin_sky' && state.lungworks.oreFractured) {
-      return finishResult(state, true, [emit(state, 'coin_sky', {})], { dialogue: { speaker: null, text: 'At the shaft floor, the sky is no bigger than a coin. A thin collar of cloud passes across it.' } });
+      return finishResult(state, true, [emit(state, 'coin_sky', {})], { dialogue: { speaker: null, text: 'The sky is no bigger than a coin. A thin cloud crosses it.' } });
     }
     if (choice === 'drum_recover') {
       state.lungworks.drumRecovered = true;
       state.home.surveyDrum = true;
-      return finishResult(state, true, [emit(state, 'survey_drum_recovered', {})], { dialogue: { speaker: null, text: 'A survey drum opens into a collapsible table and a plot stencil. Three terraces are now in reach.' } });
+      return finishResult(state, true, [emit(state, 'survey_drum_recovered', {})], { dialogue: { speaker: null, text: 'A survey drum unfolds into a table and stencil. Three terraces open.' } });
     }
     if (choice === 'table_recover') {
       state.lungworks.tableRecovered = true;
       state.home.assemblyTable = true;
-      return finishResult(state, true, [emit(state, 'assembly_table_ready', {})], { dialogue: { speaker: null, text: 'The assembly table snaps level. A public reserve of four ropes and one brace stays marked as a loan.' } });
+      return finishResult(state, true, [emit(state, 'assembly_table_ready', {})], { dialogue: { speaker: null, text: 'The table snaps level. Four ropes and a brace stay on loan.' } });
     }
     if (choice?.startsWith('entry_') && state.story.II.cursor === 4) {
       const custody = choice.replace('entry_', '');
@@ -975,7 +975,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       const done = complete(state, 'II5', custody, { custody });
       const ev = emit(state, 'entry_rights_set', { custody });
       return finishResult(state, true, [ev, ...(done.events || [])], {
-        dialogue: { speaker: null, text: custody === 'traveling' ? 'You cut a loop key with no teeth. It opens the same right of entry at any participating household.' : custody === 'shared' ? 'The key hangs at the ferry shelter, available to anyone arriving cold.' : 'One resident receives a key they can set on the water and float on a bright invitation offcut.' },
+        dialogue: { speaker: null, text: custody === 'traveling' ? 'You cut a toothless loop key. It opens any participating household.' : custody === 'shared' ? 'The key hangs at the ferry shelter, available to anyone arriving cold.' : 'One resident gets a key that floats on an invitation offcut.' },
       });
     }
     if (choice === 'service_pavilion' && state.home.phase >= 3 && !state.home.publicService) {
@@ -983,7 +983,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       state.home.publicService = 'pavilion';
       state.home.servicesActive = [...new Set([...state.home.servicesActive, 'pavilion'])];
       state.home.loanRegistry.pavilion = { rope: 4, brace: 1, reclaimable: true };
-      return finishResult(state, true, [emit(state, 'public_service', { service: 'pavilion' }), emit(state, 'resident_project', { project: 'pavilion' })], { dialogue: { speaker: null, text: 'Four loaner ropes and one brace lift a roof beside the warm pipe. It seats a traveling household and needs no fixed residents.' } });
+      return finishResult(state, true, [emit(state, 'public_service', { service: 'pavilion' }), emit(state, 'resident_project', { project: 'pavilion' })], { dialogue: { speaker: null, text: 'A roof rises on loan ropes. It seats travelers, no residents needed.' } });
     }
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The Lungworks breathes in. Three small vanes on the wall answer it.' } });
   }
@@ -1001,20 +1001,20 @@ function handleInteract(state, anchor, choice, payload, context) {
       }
       state.salt.echoSolved = true;
       state.clues.echoArch = 'right';
-      return finishResult(state, true, [emit(state, 'echo_arch', { arch: 'right' })], { dialogue: { speaker: null, text: 'The right arch holds its first echo, waits, and returns a second. A shell left beneath catches a bright line of brine.' } });
+      return finishResult(state, true, [emit(state, 'echo_arch', { arch: 'right' })], { dialogue: { speaker: null, text: 'The right arch returns a second echo. A shell beneath catches brine.' } });
     }
     if (choice === 'negative_develop') {
       state.salt.negativeDeveloped = true;
       if (!state.clues.drawings.includes('negative')) state.clues.drawings.push('negative');
       const evs = [emit(state, 'negative_developed', {})];
       evs.push(...unlockRegion(state, 'orchard', 'salt high path'));
-      return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'Falling brine reveals a glass negative: a station gate, a slit of daylight, and one passenger who cannot be named.' } });
+      return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The brine clears a glass negative: a gate, daylight, one unnamed passenger.' } });
     }
     if (choice === 'salt_chair') {
       state.salt.chairInspected = true;
-      return finishResult(state, true, [emit(state, 'chair_eleven', {})], { dialogue: { speaker: null, text: 'Six joined seats front the north wall. Four more stand behind them. One eleventh seat lies sideways, its repaired foot darker than the rest.' } });
+      return finishResult(state, true, [emit(state, 'chair_eleven', {})], { dialogue: { speaker: null, text: 'Ten seats face the north wall. An eleventh lies sideways, foot repaired.' } });
     }
-    return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Salt light crosses the dry pool in one long diagonal. Tiny pink fans turn without wind.' } });
+    return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Salt light crosses the dry pool. Tiny pink fans turn without wind.' } });
   }
 
   // Red Orchard
@@ -1028,10 +1028,10 @@ function handleInteract(state, anchor, choice, payload, context) {
         evs.push(emit(state, 'three_casts', {}));
         const done = complete(state, 'IV1', 'bulb_recovered', { casts: 3 });
         return finishResult(state, true, [...evs, ...(done.events || [])], {
-          dialogue: { speaker: 'Sedge', text: 'That’ll have to be a very patient spoon. … Hold the Last Bell here, where the light used to be.' },
+          dialogue: { speaker: 'Sedge', text: 'A patient spoon, then. Hold the Last Bell here, in the old light.' },
         });
       }
-      return finishResult(state, true, evs, { dialogue: { speaker: null, text: `${state.inventory.archive.casts} of 3 feeding casts fit their hollow stems. The next tray has no matching part.` } });
+      return finishResult(state, true, evs, { dialogue: { speaker: null, text: `${state.inventory.archive.casts} of 3 casts fit. The next tray has no match.` } });
     }
     if (choice === 'tuner_open') return openInteractionPanel(state, anchor, 'tuner_open', opts);
     if (choice?.startsWith('field_')) {
@@ -1043,10 +1043,10 @@ function handleInteract(state, anchor, choice, payload, context) {
           const done = complete(state, 'IV3', state.orchard.fieldTests.join('+'), { tests: [...state.orchard.fieldTests] });
           const infer = emit(state, 'pollination_inferred', { tests: [...state.orchard.fieldTests] });
           return finishResult(state, true, [...evs, infer, ...(done.events || [])], {
-            dialogue: { speaker: null, text: 'The brush carries pollen but sets no fruit. The moth cannot reach the throat. Every surviving slide has the same incompatibility mark: there is no hidden perfect cross.' },
+            dialogue: { speaker: null, text: 'Pollen sets no fruit. The moth can’t reach the throat. No perfect cross exists.' },
           });
         }
-        const line = test === 'brush' ? 'The brush gathers pale dust. The throat does not close around it; the petals simply let it fall.' : test === 'moth' ? 'The mirror moth reaches as far as the lip and no farther. It leaves safely.' : 'The newest pollen mark matches the preserved slide exactly. Every clone shares the incompatibility sign.';
+        const line = test === 'brush' ? 'The brush gathers pale dust. The petals simply let it fall.' : test === 'moth' ? 'The moth reaches the lip and no farther. It leaves safely.' : 'The newest pollen matches the old slide. Every clone fails the same way.';
         return finishResult(state, true, evs, { dialogue: { speaker: null, text: line } });
       }
     }
@@ -1059,7 +1059,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         const line = state.orchard.sedgePresent ? 'I kept thinking I had another drawer.' : 'The hand that opened the first drawer closes the last one very carefully.';
         return finishResult(state, true, [...evs, ...(done.events || [])], { dialogue: { speaker: state.orchard.sedgePresent ? 'Sedge' : null, text: line, silence: true } });
       }
-      return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'One small drawer. Inside: three sterile culture labels with the exact mark of the Last Bell, and nothing living.' } });
+      return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'A small drawer: three sterile labels marked like the Last Bell. Nothing living.' } });
     }
     if (choice?.startsWith('bulb_') && state.story.IV.cursor === 4) {
       const disposition = choice.replace('bulb_', '');
@@ -1070,12 +1070,12 @@ function handleInteract(state, anchor, choice, payload, context) {
       if (disposition === 'press') evs.push(emit(state, 'archive_sprout', { ordinary: true }));
       const done = complete(state, 'IV5', state.orchard.disposition, { disposition: state.orchard.disposition });
       return finishResult(state, true, [...evs, ...(done.events || [])], {
-        dialogue: { speaker: null, text: disposition === 'tend' ? 'You leave the living bulb in its pot. A lamp and a second watering can wait for tomorrow.' : disposition === 'press' ? 'The bloom is pressed flat into paper. The room keeps its silence, and the dried white tongue remains exact.' : 'A new ordinary seed goes into the open square. The Last Bell’s empty outline stays beside it.' },
+        dialogue: { speaker: null, text: disposition === 'tend' ? 'You leave the bulb in its pot. A lamp and can wait for tomorrow.' : disposition === 'press' ? 'The bloom is pressed flat. The room keeps its silence.' : 'An ordinary seed goes in. The Last Bell’s outline stays empty.' },
       });
     }
     if (choice === 'stand_visit') {
       if (state.calendar.day > (state.story.IV.scenes.IV5?.day || state.calendar.day)) {
-        return finishResult(state, true, [emit(state, 'return_to_stand', { disposition: state.orchard.disposition })], { dialogue: { speaker: null, text: 'A morning later, the stand shows the choice plainly. Somebody has kept the left side dark with water.' } });
+        return finishResult(state, true, [emit(state, 'return_to_stand', { disposition: state.orchard.disposition })], { dialogue: { speaker: null, text: 'By morning the stand shows your choice. The left side stayed dark.' } });
       }
       return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The pot and the empty outline remain exactly where you left them.' } });
     }
@@ -1095,7 +1095,7 @@ function handleInteract(state, anchor, choice, payload, context) {
     if (choice === 'oru_watch' && state.story.V.cursor === 2) {
       state.clues.oruWatched = true;
       const done = complete(state, 'V3', 'watched', {});
-      return finishResult(state, true, [emit(state, 'oru_watched', {}), ...(done.events || [])], { dialogue: { speaker: null, text: 'You send nothing. The far filaments keep one patch of shade at the same distance, all the same.' } });
+      return finishResult(state, true, [emit(state, 'oru_watched', {}), ...(done.events || [])], { dialogue: { speaker: null, text: 'You send nothing. The far filaments keep their shade.' } });
     }
     if (choice === 'mode_lens') {
       state.engine.lensSet = true; state.engine.irrigationSet = false; state.engine.manualShutters = false;
@@ -1103,7 +1103,7 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (choice === 'mode_irrigation') {
       state.engine.irrigationSet = true; state.engine.lensSet = false; state.engine.manualShutters = false;
-      return finishResult(state, true, [emit(state, 'aperture_mode', { mode: 'irrigation' })], { dialogue: { speaker: null, text: 'A bright channel turns toward the orchard beds. The lens loses its clear inspection sightline.' } });
+      return finishResult(state, true, [emit(state, 'aperture_mode', { mode: 'irrigation' })], { dialogue: { speaker: null, text: 'A bright channel turns to the orchard. The lens line is lost.' } });
     }
     if (choice === 'mode_manual') {
       state.engine.manualShutters = true; state.engine.lensSet = false; state.engine.irrigationSet = false;
@@ -1111,12 +1111,12 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (choice === 'raise_screen') {
       state.engine.sideScreenRaised = !state.engine.sideScreenRaised;
-      return finishResult(state, true, [emit(state, 'side_screen', { raised: state.engine.sideScreenRaised })], { dialogue: { speaker: null, text: state.engine.sideScreenRaised ? 'The side screen rises, giving Oru a sightline without turning the inspection lens.' : 'The side screen folds down.' } });
+      return finishResult(state, true, [emit(state, 'side_screen', { raised: state.engine.sideScreenRaised })], { dialogue: { speaker: null, text: state.engine.sideScreenRaised ? 'The side screen rises. Oru has a sightline.' : 'The side screen folds down.' } });
     }
     if (choice === 'practice_lens') {
       if (!state.clues.oruLearned || !state.engine.lensSet) return { ok: false, reason: 'The practiced reply needs Oru’s learned pattern and a clear far lens.' };
       state.engine.oruPractice = true;
-      return finishResult(state, true, [emit(state, 'oru_practice', {})], { dialogue: { speaker: null, text: 'You send the learned intervals through the clear lens. The far grass answers once with the same pause.' } });
+      return finishResult(state, true, [emit(state, 'oru_practice', {})], { dialogue: { speaker: null, text: 'The far grass answers once, with the same pause.' } });
     }
     if (choice?.startsWith('gallery_') && state.story.V.cursor === 3) {
       const mode = choice.replace('gallery_', '');
@@ -1132,13 +1132,13 @@ function handleInteract(state, anchor, choice, payload, context) {
       evs.push(...unlockRegion(state, 'northIce', 'calibrated sea route'));
       evs.push(...unlockRegion(state, 'southCoast', 'calibrated land route'));
       return finishResult(state, true, [...evs, ...(done.events || [])], {
-        dialogue: { speaker: null, text: mode === 'lens' ? 'You set the envelope under one foot of the far rocking chair. The brass aperture becomes a clear lens.' : mode === 'irrigation' ? 'The aperture sends its light into orchard irrigation. Raise the side screen before signalling.' : 'You leave the far shutters manual: one unquestionably deliberate opening for every crossing.' },
+        dialogue: { speaker: null, text: mode === 'lens' ? 'The envelope sits under the far rocking chair. The aperture is a clear lens.' : mode === 'irrigation' ? 'The aperture feeds orchard irrigation. Raise the side screen first.' : 'Far shutters stay manual: one deliberate opening per crossing.' },
       });
     }
     if (choice === 'train_inspectors') {
       state.engine.graduationNear = true;
       state.engine.graduationFar = true;
-      return finishResult(state, true, [emit(state, 'inspectors_trained', { near: true, far: true })], { dialogue: { speaker: null, text: 'Two graduates test both ends of the practice line, name a blocked track, and return a flag on a clear test.' } });
+      return finishResult(state, true, [emit(state, 'inspectors_trained', { near: true, far: true })], { dialogue: { speaker: null, text: 'Two graduates pass the practice line and send back a clear flag.' } });
     }
     if (choice === 'summit_preview') {
       return finishResult(state, false, [], { dialogue: { speaker: null, text: endingInvitationStatus(state).reason } });
@@ -1150,30 +1150,30 @@ function handleInteract(state, anchor, choice, payload, context) {
   if (region === 'sound') {
     if (choice === 'sound_moor' || choice === 'sound_observe') {
       state.frontier.soundFirstSeen = true;
-      return finishResult(state, true, [emit(state, 'sound_observed', { choice })], { dialogue: { speaker: null, text: 'Three pleated orange curtains open in order. Behind the last quiet fold, small silver fish move as one surface.' } });
+      return finishResult(state, true, [emit(state, 'sound_observed', { choice })], { dialogue: { speaker: null, text: 'Three orange curtains open. Behind the last fold, silver fish move as one.' } });
     }
     if (choice === 'sound_protect' || choice === 'sound_shelter') {
       state.frontier.soundOutcome = choice === 'sound_protect' ? 'protect_kelp' : 'shelter_juveniles';
       addIngredient(state, choice === 'sound_protect' ? 'kelp' : 'glass_fin', 1);
-      return finishResult(state, true, [emit(state, choice === 'sound_protect' ? 'sound_kelp_protected' : 'sound_juvenile_shelter', {})], { dialogue: { speaker: null, text: choice === 'sound_protect' ? 'The jammed line moves clear. The feeder does not die; the reef wakes a little wider.' : 'Small juveniles hold behind the pleated curtain. A glass casting of one fin comes home with you.' } });
+      return finishResult(state, true, [emit(state, choice === 'sound_protect' ? 'sound_kelp_protected' : 'sound_juvenile_shelter', {})], { dialogue: { speaker: null, text: choice === 'sound_protect' ? 'The line moves clear. The reef wakes a little wider.' : 'The juveniles hide behind the curtain. A glass fin casting comes home.' } });
     }
     if (choice === 'sound_drift') {
       state.frontier.soundOutcome ||= 'drift';
-      return finishResult(state, true, [emit(state, 'sound_drift', {})], { dialogue: { speaker: null, text: 'You wait. The tide carries the jammed mooring free of the animal’s path without a single hurried tap.' } });
+      return finishResult(state, true, [emit(state, 'sound_drift', {})], { dialogue: { speaker: null, text: 'You wait. The tide frees the mooring without a single tap.' } });
     }
   }
   if (region === 'northIce') {
     if (choice === 'north_mark' || choice === 'north_guide' || choice === 'north_bypass') {
       state.frontier.northSafeLead = true;
       state.frontier.northOutcome = choice;
-      return finishResult(state, true, [emit(state, 'north_lead_safe', { method: choice })], { dialogue: { speaker: null, text: 'The old marker swings off the breathing lead. Two fan-eared divers surface in sequence, breathe, and follow the dark lane to open water.' } });
+      return finishResult(state, true, [emit(state, 'north_lead_safe', { method: choice })], { dialogue: { speaker: null, text: 'The marker swings aside. Two fan-eared divers surface and swim out.' } });
     }
   }
   if (region === 'southCoast') {
     if (choice === 'south_breakwind' || choice === 'south_tunnel' || choice === 'south_watch') {
       state.frontier.southPathFilled = true;
       state.frontier.southOutcome = choice;
-      return finishResult(state, true, [emit(state, 'south_return', { method: choice })], { dialogue: { speaker: null, text: 'A red-crested parent calls once. A chick answers from the far huddle. The empty path between the two groups slowly fills.' } });
+      return finishResult(state, true, [emit(state, 'south_return', { method: choice })], { dialogue: { speaker: null, text: 'A parent calls. A chick answers. The path between them fills.' } });
     }
   }
   return finishResult(state, false, [], { reason: 'That action is not available here yet.' });
@@ -1187,7 +1187,7 @@ function pourCupOnPlant(state) {
   const r = applyRainToPlant(state, 'cup');
   const events = r.events.map((e) => emit(state, e.type, e));
   return finishResult(state, true, events, {
-    dialogue: { speaker: null, text: r.first ? 'Warm water falls from the cracked cup. Six folded leaves open like little hands and reveal an amber light.' : 'The plant drinks again. The first opening remains the one you made first.' },
+    dialogue: { speaker: null, text: r.first ? 'Warm water falls from the cup. Six leaves open around an amber light.' : 'The plant drinks again. The first opening remains the one you made first.' },
   });
 }
 
@@ -1208,13 +1208,13 @@ function resolveSignal(state, action) {
   if (firstEvening) {
     const done = complete(state, 'I1', action, { action });
     evs.push(...(done.events || []));
-    const firstLine = action === 'raise' ? 'The flag lifts. The broken rail curls around an empty third. Nothing moves across the cutting.' : action === 'observe' ? 'Purl’s hand hovers beside the pole. The wind worries the loose petal. Nothing answers.' : 'Purl leaves the cloth folded. The evening still passes, and that is allowed.';
+    const firstLine = action === 'raise' ? 'The flag lifts. Nothing moves across the cutting.' : action === 'observe' ? 'Purl’s hand hovers by the pole. Nothing answers.' : 'Purl leaves the cloth folded. The evening passes anyway.';
     return finishResult(state, true, evs, {
       dialogue: { speaker: null, text: `${firstLine} A single red fiber remains caught in the socket.` },
     });
   }
   const line = action === 'raise'
-    ? 'The flag lifts again. The far bank stays quiet, or perhaps this is only a reflection.'
+    ? 'The flag lifts again. The far bank stays quiet.'
     : action === 'observe'
       ? 'Purl watches the old minute pass without lifting the pole.'
       : 'The cloth stays folded. The clock ticks past 18:12 and 18:13.';
@@ -1459,14 +1459,14 @@ function tuneCalibrationVane(state) {
   const done = complete(state, 'V2', 'tuned', {});
   evs.push(...(done.events || []));
   evs.push(...unlockRegion(state, 'engine', 'calibrated route'));
-  return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'Two supports are set to either side of the filled mark. They disagree, wait, and agree. One resident calls the room a clock; another calls time a consequence.' } });
+  return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The two supports agree on the filled mark. The room keeps time.' } });
 }
 
 function invariantCommand(state, action, payload) {
   if (action === 'compare_tick') {
     state.invariant.comparedTick = true;
     const ev = emit(state, 'invariant_tick_compared', { phaseTicks: state.invariant.phaseTicks });
-    return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The pressure sound and the station tick hold the same interval, one breath apart.' } });
+    return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The pressure sound and the station tick share one interval.' } });
   }
   if (action === 'tactile_trace') {
     state.invariant.tactileTrace = true;
@@ -1504,7 +1504,7 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
       state.home.sharedMeals += 1;
       state.residents.ilex.trust = Math.max(2, state.residents.ilex.trust);
       const evs = [emit(state, 'first_kettle_bowl', { speaker: 'Ilex', line: 'Well. Here today.' }), emit(state, 'shared_meal_two', { recipeId: 'warm_broth' })];
-      return finishResult(state, true, evs, { dialogue: { speaker: 'Ilex', text: 'Well. Here today. … The third handle on every pan is for someone who is not here yet.' } });
+      return finishResult(state, true, evs, { dialogue: { speaker: 'Ilex', text: 'Here today. The third handle on every pan is for someone still missing.' } });
     }
     return serveMeal(state, 'warm_broth', 2, 'ilex');
   }
@@ -1524,7 +1524,7 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
     const evs = [emit(state, 'supper_storm', { saved: choice })];
     if (choice !== 'cloth' || state.residents.rill.active) evs.push(emit(state, 'supper_saved', { saved: choice }));
     const done = complete(state, 'II4', choice, { saved: choice });
-    return finishResult(state, true, [...evs, ...(done.events || [])], { dialogue: { speaker: null, text: choice === 'meal' ? 'The cloth tears away, but the bowls stay hot under a lamp. Someone sets a chair beside yours.' : choice === 'invitations' ? 'Paper holds the names dry. The supper cools a little; the room grows louder.' : 'The patched cloth survives and becomes part of the room. The bowls are rescued one by one.' } });
+    return finishResult(state, true, [...evs, ...(done.events || [])], { dialogue: { speaker: null, text: choice === 'meal' ? 'The cloth tears away; the bowls stay hot. A chair is set beside yours.' : choice === 'invitations' ? 'The names stay dry. The supper cools; the room grows louder.' : 'The patched cloth survives. The bowls are rescued one by one.' } });
   }
   if (panel === 'cast_examine') {
     if (state.story.I.cursor !== 3 || !state.station.benchDrawerOpen) return { ok: false, reason: 'Complete the two-contact test first.' };
@@ -1534,7 +1534,7 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
     state.station.uniformChoice = uniformChoice;
     const evs = [emit(state, 'closed_gate_cast', { uniformChoice })];
     const done = complete(state, 'I4', uniformChoice, { uniformChoice });
-    return finishResult(state, true, [...evs, ...(done.events || [])], { dialogue: { speaker: null, text: 'A groove on the outside reaches a thumb latch at Purl’s height. On the inside face the latch was never cut. You try the absent handle twice, then choose what to do with the old uniform.' } });
+    return finishResult(state, true, [...evs, ...(done.events || [])], { dialogue: { speaker: null, text: 'Outside: a thumb latch. Inside: none was ever cut. What becomes of the old uniform?' } });
   }
   if (panel === 'bench_open') {
     return finishResult(state, true, [], { panel: 'bench_delay', available: availableInteractions(state, 'station', 'benchTest') });
@@ -1560,9 +1560,9 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
       evs.push(emit(state, 'bench_drawer_open', { delay }));
       const done = complete(state, 'I3', payload.snag ? 'late' : 'delayed', { delay });
       evs.push(...(done.events || []));
-      return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The pole meets the near contact. After the set interval, a far echo returns. A small drawer under the bench clicks open. A signal can come back too soon; this rig opens a drawing, not a railway.' } });
+      return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The pole touches. A far echo returns. The bench drawer clicks open.' } });
     }
-    return finishResult(state, false, evs, { reason: delay < 0.6 ? 'The reply returns too soon. Lengthen the weight arm or delay the cord to 0.6–1.8 seconds.' : 'The contact missed. Set a 1.0-second delay and try again.', dialogue: { speaker: null, text: 'The pawl clicks without a return. Measure the interval and set it again; there is no dexterity gate.' } });
+    return finishResult(state, false, evs, { reason: delay < 0.6 ? 'Too soon. Aim for 0.6–1.8 seconds.' : 'The contact missed. Set a 1.0-second delay and try again.', dialogue: { speaker: null, text: 'No echo came back. Set the interval and try again.' } });
   }
   if (panel === 'gauge_align') {
     const straight = Boolean(payload.straight);
@@ -1571,7 +1571,7 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
     state.clues.apertureAligned = true;
     state.clues.invariantApproach = true;
     const evs = [emit(state, 'gauge_aligned', {}), ...unlockRegion(state, 'engine', 'envelope approach')];
-    return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The straight route vanishes into the cliff. The curling route follows a painted rail interval up to a small wedge of room. A vane slots out of the invite for calibration.' } });
+    return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The straight road ends at a cliff. The curling rail leads to a room and a vane.' } });
   }
   if (panel === 'tuner_open') {
     const damperOk = payload.damper === 'ceramic-mid';
@@ -1579,7 +1579,7 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
     const darkOk = Boolean(payload.shutterClosed);
     const pitchOk = Number(payload.pitch) >= 0.45 && Number(payload.pitch) <= 0.62;
     if (!(damperOk && waterOk && darkOk && pitchOk)) {
-      return { ok: false, reason: 'Set the ceramic damper to its middle mark, add filtered water, close the shutter for the dark interval, and tune the pump where the leaves lean.' };
+      return { ok: false, reason: 'Set the damper mid, add filtered water, close the shutter, tune the pump.' };
     }
     state.orchard.tuning = {
       damper: 'ceramic-mid', water: true, shutter: true, pitch: Number(payload.pitch),
@@ -1597,7 +1597,7 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
     evs.push(emit(state, 'bloom_open', {}));
     const done = complete(state, 'IV2', 'tuned', { darkHours: 24 });
     evs.push(...(done.events || []));
-    return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'A ceramic damper holds the warmth. Filtered water circles once. The shutter brings a long indoor twilight; one white filament unrolls far beyond Purl’s arms.' } });
+    return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The damper holds warmth. Filtered water circles once. A white filament unfurls.' } });
   }
   if (panel === 'oru_pulse') {
     const watch = payload.choice === 'watch';
@@ -1628,9 +1628,9 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
       state.clues.oruLearned = true;
       const done = complete(state, 'V3', 'learned', { intervals });
       evs.push(emit(state, 'oru_learned', { intervals }), ...(done.events || []));
-      return finishResult(state, true, evs, { panel: 'oru_complete', dialogue: { speaker: null, text: 'The third echo returns with your pause inside it. By the next morning, one patch of shade waits where you walk.' } });
+      return finishResult(state, true, evs, { panel: 'oru_complete', dialogue: { speaker: null, text: 'The third echo returns your pause. By morning, shade waits where you walk.' } });
     }
-    return finishResult(state, true, evs, { panel: 'oru_pulse', dialogue: { speaker: null, text: `Exchange ${state.clues.oruExchanges} of 3. Oru repeats the intervals with an additional pause, as though making room for you.` }, repeatPanel: true });
+    return finishResult(state, true, evs, { panel: 'oru_pulse', dialogue: { speaker: null, text: `Exchange ${state.clues.oruExchanges} of 3. Oru adds a pause to make room for you.` }, repeatPanel: true });
   }
   if (panel === 'model_open') {
     const policy = payload.policy;
@@ -1638,9 +1638,9 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
     state.engine.waterPolicy = policy;
     state.engine.waterPreviewConfirmed = false;
     const previews = {
-      sky: 'High basin holds storm water; the orchard filter stays wet; low pools clear. House and wild minimums are marked before surplus moves.',
-      stairs: 'The lower Ward takes the tide permanently. Stops and belongings rise to terraces; the herd gains a dry hall.',
-      rain: 'The reservoir follows each seasonal front. Walkways and couriers rotate while the platform itself rests still.',
+      sky: 'High basin holds storms; low pools clear; the orchard stays wet.',
+      stairs: 'The lower Ward floods. Homes rise to terraces; the herd gets a dry hall.',
+      rain: 'The reservoir follows the rain. Routes and couriers rotate.',
     };
     return finishResult(state, true, [emit(state, 'water_model_moved', { policy })], { dialogue: { speaker: null, text: previews[policy] } });
   }
@@ -1677,7 +1677,7 @@ function summitPanelAction(state, payload, context) {
       const visible = state.engine.lensSet || state.engine.manualShutters ||
         (state.engine.sideScreenRaised && (state.engine.galleryChoice === 'irrigation' || state.engine.irrigationSet));
       if (!(state.clues.oruLearned && state.engine.oruPractice && visible)) {
-        return { ok: false, reason: 'Oru needs the learned three-interval pattern, a witnessed practice and a sightline (lens, manual shutters or raised side screen).' };
+        return { ok: false, reason: 'Oru needs a learned pattern, a practice and a sightline.' };
       }
     } else if (w === 'graduate') {
       if (!state.engine.graduationFar) return { ok: false, reason: 'No trained far inspector is booked. Train one at the School of repairs.' };
@@ -1700,7 +1700,7 @@ function summitPanelAction(state, payload, context) {
 
 function beginLastEvening(state) {
   const c = summitChecklist(state);
-  if (!c.readyToBegin) return { ok: false, reason: 'Resolve every summit question first: invitation, II5, III5, water, service, witness and clearance.' };
+  if (!c.readyToBegin) return { ok: false, reason: 'Checklist first: invitation, II5, III5, water, service, witness, clearance.' };
   const clearance = evaluateClearance(state, state.engine.service, state.engine.waterPolicy);
   state.engine.inspectionClear = clearance.clear;
   if (!clearance.clear) {
@@ -1720,7 +1720,7 @@ function beginLastEvening(state) {
   state.player.sheltered = true;
   state.calendar.finalEveningDay = (state.calendar.day - 1) + 1;
   return finishResult(state, true, [ev], {
-    dialogue: { speaker: null, text: 'The calendar holds just short of 18:12. The roof, the rail and the empty third wait for your last gesture.' },
+    dialogue: { speaker: null, text: 'Just short of 18:12. The roof, the rail and the empty third are waiting.' },
     travelTo: 'station',
     finalEvening: true,
   });
@@ -1759,7 +1759,7 @@ function finalChoice(state, action) {
     { runId: state.runId, seed: state.seed, reply: result.reply, action, completed: true },
   ];
   return finishResult(state, true, evs, {
-    dialogue: { speaker: null, text: action === 'rest' ? 'Purl sits. No signal leaves the platform, and the evening is still complete.' : action === 'pass' ? 'The flag passes to a trained keeper. Purl steps back from automatic duty.' : result.reply === 'none' ? 'Purl holds the flag through a full breath. Nothing answers, but a lamp comes on behind the bench.' : result.released ? 'The far answer is unmistakable. Only then does the railway latch give one quiet click.' : 'A far gesture answers in friendship. The railway latch remains red.' },
+    dialogue: { speaker: null, text: action === 'rest' ? 'Purl sits. No signal tonight; the evening still counts.' : action === 'pass' ? 'The pole passes to a trained keeper. Purl steps back.' : result.reply === 'none' ? 'Purl holds the flag. No answer, but a lamp comes on behind the bench.' : result.released ? 'The far answer is clear. The railway latch clicks once.' : 'A far gesture answers in friendship. The railway latch remains red.' },
     ending: true,
     filmReady: true,
   });
@@ -1811,7 +1811,7 @@ function handleShop(state, action, payload = {}) {
     if (!crop) return { ok: false, reason: 'Unknown seed packet.' };
     if (crop.story || cropId === 'last_bell') return { ok: false, reason: 'The Last Bell is not for sale and cannot be catalogued like a common seed.' };
     const price = Math.max(1, Math.ceil(crop.seedPrice || 2));
-    if (state.inventory.washers < price) return { ok: false, reason: `A packet of ${crop.name} costs ${price} washers. Try the ten-second pulley shift or sell a harvest.` };
+    if (state.inventory.washers < price) return { ok: false, reason: `A ${crop.name} packet costs ${price} washers. Try the pulley shift.` };
     state.inventory.washers -= price;
     state.inventory.seeds[cropId] = (state.inventory.seeds[cropId] || 0) + 1;
     state.inventory.seedStock[cropId] = (state.inventory.seedStock[cropId] || 0) + 1;
@@ -1839,7 +1839,7 @@ function handleShop(state, action, payload = {}) {
     state.inventory.dryStorage[cropId] = Math.max(0, (state.inventory.dryStorage[cropId] || 0) - 1);
     state.inventory.washers += price;
     return finishResult(state, true, [emit(state, 'produce_sold', { cropId, price })], {
-      inventoryNotice: `Sold one ${CROPS[cropId].name} for ${price} glazed washers. The same trader will not buy it back for more.`,
+      inventoryNotice: `Sold ${CROPS[cropId].name} for ${price} washers.`,
     });
   }
   if (action === 'labor_shift') {
@@ -1865,7 +1865,7 @@ function handleShop(state, action, payload = {}) {
     state.inventory.washers -= 8;
     state.inventory.seeds.bell_pepper = (state.inventory.seeds.bell_pepper || 0) + 1;
     const evs = [emit(state, 'lost_pepper', { cycle: [2, 1], accession: 'lost.pepper.rumor' })];
-    return finishResult(state, true, evs, { inventoryNotice: 'Lost pepper recovered: two lit hours, one dark hour; a bell-pepper seed joins the packet stock.' });
+    return finishResult(state, true, evs, { inventoryNotice: 'Pepper recovered: two lit hours, one dark hour. Seed added.' });
   }
   return { ok: false, reason: 'Unknown trade-counter action.' };
 }
@@ -1875,7 +1875,7 @@ function graftCrops(state, parentA, parentB) {
     return { ok: false, reason: 'Choose two different harvested specimens for the graft bench.' };
   }
   if (parentA === 'last_bell' || parentB === 'last_bell') {
-    return { ok: false, reason: 'No crop crosses with the Last Bell. Its biological constraints override every breeding rule.' };
+    return { ok: false, reason: 'No crop crosses with the Last Bell.' };
   }
   if ((state.inventory.ingredients[parentA] || 0) < 1 || (state.inventory.ingredients[parentB] || 0) < 1) {
     return { ok: false, reason: 'The graft bench needs one specimen from each parent.' };
@@ -1897,7 +1897,7 @@ function graftCrops(state, parentA, parentB) {
   if (special.some(([a, b]) => [a, b].every((x) => [parentA, parentB].includes(x)))) {
     evs.push(emit(state, 'special_graft', record));
   }
-  return finishResult(state, true, evs, { dialogue: { speaker: null, text: `The two specimens knit at the graft mask. One stable ${trait.replace('-', ' ')} seed is ready for the next cycle. Its lineage has two chosen traits, never a third.` } });
+  return finishResult(state, true, evs, { dialogue: { speaker: null, text: `One stable ${trait.replace('-', ' ')} seed is ready. Two chosen traits, never a third.` } });
 }
 
 function handleSmallStory(state, id, payload = {}) {
@@ -1946,7 +1946,7 @@ function nameHome(state, name) {
 
 function recordScreening(state, completed, uninterrupted, elapsed) {
   if (!completed || !uninterrupted || !(elapsed >= 349.5)) {
-    return { ok: false, reason: 'A qualifying screening plays the complete 350-second cut without seeking to the end.' };
+    return { ok: false, reason: 'A full 350-second screening, with no seeking.' };
   }
   if (state.film.fullScreening) return { ok: true, events: [] };
   state.film.fullScreening = true;
