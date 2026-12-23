@@ -1664,7 +1664,17 @@ function addRefugeTent(ctx, x, y, z, colorMat, o = {}) {
   for (const sx of [-w * 0.38, w * 0.38]) {
     ctx.tube([[sx, 0, -d / 2], [sx, h * 0.72, -d * 0.32], [sx, h, 0], [sx, h * 0.72, d * 0.25], [sx, 0, d / 2]], 0.075, ctx.materials.brass, { parent: g, segments: 18 });
   }
-  const roof = ctx.plane(w, d * 1.35, colorMat, 0, h, 0, { parent: g, rot: [-Math.PI / 2, 0, 0], cast: true, sx: 4, sy: 4 });
+  // Two sagging canvas slopes meeting at a ridge beam (no flat sheet roof):
+  // the eaves sit where the arch ribs end, so the tent reads as a tent.
+  const ridgeY = h + 0.14, eaveY = h * 0.72;
+  const run = d / 2 + 0.25, drop = ridgeY - eaveY;
+  const slope = Math.atan2(drop, run);
+  const slopeLen = Math.hypot(run, drop) + 0.16;
+  for (const sd of [1, -1]) {
+    ctx.plane(w + 0.3, slopeLen, colorMat, 0, (ridgeY + eaveY) / 2, sd * run / 2, { parent: g, rot: [-Math.PI / 2 + sd * slope, 0, 0], cast: true, sx: 4, sy: 4 });
+  }
+  ctx.box(w + 0.42, 0.12, 0.14, ctx.materials.woodDark, 0, ridgeY + 0.03, 0, { parent: g });
+  for (const sx of [-w * 0.38, w * 0.38]) ctx.sphere(0.1, ctx.materials.brass, sx, ridgeY + 0.14, 0, { parent: g, seg: 7 });
   ctx.box(w * 0.86, 0.25, 0.15, ctx.materials.wood, 0, 1.0, -d / 2, { parent: g });
   ctx.lamp(0, h - 0.34, 0, { parent: g, style: 'hanging', color: o.color ?? 0xffcf70, light: o.light, intensity: 1.25, distance: 6.5, seed: x + z });
   for (let i = 0; i < 3; i++) ctx.box(2.2, 0.10, 0.26, ctx.materials.wood, 0, 0.48, 0.12 + i * 0.26, { parent: g });
