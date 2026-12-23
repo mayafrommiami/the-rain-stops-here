@@ -268,7 +268,7 @@ export class GameRenderer {
     this.refreshResidents(state);
     this.refreshFarm(state);
     this.refreshStationProps(state);
-    this.baseSpan = this.region.camera?.span || 11.8;
+    this.baseSpan = this.region.camera?.span || 10.1;
     const groundY = this.world.groundHeightAt(state.player.x, state.player.z);
     this.cameraTarget.set(state.player.x + 0.8, groundY + 0.25, state.player.z - 1.1);
     if (!this.cameraReady) {
@@ -851,7 +851,7 @@ export class GameRenderer {
     const lookAheadX = Math.sin(st.player.yaw || 0) * 1.1;
     const lookAheadZ = -Math.cos(st.player.yaw || 0) * 1.1;
     const danger = st.player.exposure > 60 || weatherAt(st).id === 'downpour';
-    const desiredSpan = danger ? Math.max(15.5, this.baseSpan) : this.baseSpan;
+    const desiredSpan = danger ? Math.max(13.3, this.baseSpan * 1.32) : this.baseSpan;
     const groundY = this.world?.groundHeightAt(st.player.x, st.player.z) ?? 0.56;
     this.cameraTarget.y = groundY + 0.26;
     if (dt > 0) {
