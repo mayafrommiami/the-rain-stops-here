@@ -23,8 +23,10 @@ const SHOT_DEFAULTS = {
 const PLANS = {
   'cold-seam': { kind: 'insert', insert: 'seam', cam: [0, 0.06, 4.8], look: [0, -0.02, 0], fov: 31, drift: [0.14, -0.03, -0.42] },
   'bench-hand': {
-    region: 'station', anchor: 'bench', cam: [-4.3, 3.0, 6.1], look: [0.45, 0.55, 0], fov: 35,
-    purl: { at: [-3.55, 2.55], yaw: -1.25 }, drift: [0.7, -0.15, -0.75],
+    // Three-quarter view from the east: the kettle house now stands behind
+    // the bench, so the old south-west camera was inside its walls.
+    region: 'station', anchor: 'bench', cam: [4.0, 2.4, 4.05], look: [0.45, 0.55, 0], fov: 35,
+    purl: { at: [-3.55, 2.55], yaw: -1.25 }, drift: [-0.55, -0.1, -0.45],
   },
   'first-salute': {
     region: 'station', anchor: 'flag', cam: [4.4, 4.4, 8.7], look: [0.1, 0.68, 0], fov: 35,
@@ -59,10 +61,10 @@ const PLANS = {
     residents: [{ id: 'fen', anchor: 'stones', offset: [1.65, 0.55] }], drift: [0.45, -0.08, -0.4],
   },
   'home-accrues': {
-    region: 'station', lookAt: [0.2, 1.3, 4.6], cam: [-10.5, 7.3, 16.2], fov: 34,
+    region: 'station', lookAt: [0.2, 1.3, 4.6], cam: [-8.4, 9.0, 16.2], fov: 34,
     purl: { at: [-1.4, 4.15], yaw: 0.35 },
     residents: [
-      { id: 'ilex', at: [-10.7, 8.4] }, { id: 'fen', at: [9.2, 5.1] }, { id: 'rill', at: [11.8, 6.3] },
+      { id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [9.2, 5.1] }, { id: 'rill', at: [11.8, 6.3] },
     ],
     drift: [1.2, -0.25, -1.4],
   },
@@ -134,15 +136,15 @@ const PLANS = {
     drift: [-1.3, -0.2, -1.45],
   },
   'wide-route': {
-    region: 'station', lookAt: [0.4, 1.28, 3.5], cam: [-9.4, 6.8, 14.8], fov: 34,
+    region: 'station', lookAt: [0.4, 1.28, 3.5], cam: [-6.8, 8.6, 15.2], fov: 34,
     purl: { at: [-1.7, 2.95], yaw: 0.65 },
-    residents: [{ id: 'ilex', at: [-9.9, 8.6] }, { id: 'spindle', at: [-3.5, 3.7] }],
+    residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'spindle', at: [-3.5, 3.7] }],
     drift: [0.95, -0.18, -1.1],
   },
   'last-light': {
     region: 'station', lookAt: [-0.7, 1.35, 3.2], cam: [7.8, 5.9, 13.2], fov: 35, light: 'dusk',
     purl: { at: [-2.6, 2.9], yaw: 0.78 },
-    residents: [{ id: 'ilex', at: [-9.7, 8.4] }, { id: 'fen', at: [8.5, 4.7] }],
+    residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [8.5, 4.7] }],
     drift: [-0.85, -0.12, -1.0],
   },
   'last-gesture': {
@@ -150,7 +152,7 @@ const PLANS = {
     purl: { at: [-2.8, 2.78], yaw: 0.9 }, drift: [-0.68, -0.1, -0.8],
   },
   reply: {
-    region: 'station', anchor: 'flag', cam: [-5.0, 4.4, 9.8], look: [0.65, 0.45, -0.8], fov: 35, light: 'dusk',
+    region: 'station', anchor: 'flag', cam: [-1.0, 3.8, 8.4], look: [0.65, 0.45, -0.8], fov: 35, light: 'dusk',
     purl: { at: [-2.8, 2.78], yaw: 0.9 }, drift: [0.85, -0.1, -0.9],
   },
   latch: {
@@ -504,9 +506,9 @@ export class FilmStage {
       }
       if (coda === 'company') {
         return {
-          region: 'station', lookAt: [-0.4, 1.2, 3.5], cam: [-7.6, 6.0, 13.0], fov: 35, light: 'dusk',
+          region: 'station', lookAt: [-0.4, 1.2, 3.5], cam: [-5.2, 7.6, 13.8], fov: 35, light: 'dusk',
           purl: { at: [-3.2, 3.0], yaw: 0.7 },
-          residents: [{ id: 'ilex', at: [-9.8, 8.5] }, { id: 'fen', at: [7.2, 4.9] }], drift: [0.8, -0.14, -1.0],
+          residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [7.2, 4.9] }], drift: [0.8, -0.14, -0.9],
         };
       }
       return {

@@ -999,10 +999,8 @@ export class GameRenderer {
     const station = state?.player?.region === 'station';
     const camera = this.camera;
     camera.updateMatrixWorld();
-    if (station) {
-      const gy = this.world?.groundHeightAt(state.player.x, state.player.z) ?? 0.56;
-      _occChest.set(state.player.x, gy + 0.62, state.player.z);
-    }
+    const gy = station ? (this.world?.groundHeightAt(state.player.x, state.player.z) ?? 0.56) : 0.56;
+    if (station) _occChest.set(state.player.x, gy + 0.62, state.player.z);
     const step = dt > 0 ? Math.min(1, dt * 9) : 1;
     for (const o of this.occluders) {
       if (station) {
@@ -1013,17 +1011,23 @@ export class GameRenderer {
         o.box.getCenter(_occHit);
         const near = Math.hypot(_occHit.x - state.player.x, _occHit.z - state.player.z) < 13;
         if (near && (o.frame % 2 === 1 || o.frame === 1)) {
-          _occCorner.copy(_occChest).project(camera);
-          _occCaster.setFromCamera({ x: _occCorner.x, y: _occCorner.y }, camera);
-          const reach = _occChest.distanceTo(camera.position);
-          _occCaster.near = 0.5;
-          _occCaster.far = Math.max(1, reach - 0.35);
-          o.blocked = _occCaster.intersectObjects(o.meshes, false).length > 0;
+          // Feet, chest and head are each tested: if any of Purl is behind an
+          // opaque part of the house the whole house softens a little so she
+          // stays easy to follow as she walks behind it.
+          o.blocked = false;
+          for (const lift of [0.25, 0.62, 1.02]) {
+            _occCorner.set(state.player.x, gy + lift, state.player.z).project(camera);
+            _occCaster.setFromCamera({ x: _occCorner.x, y: _occCorner.y }, camera);
+            const reach = Math.hypot(state.player.x - camera.position.x, gy + lift - camera.position.y, state.player.z - camera.position.z);
+            _occCaster.near = 0.5;
+            _occCaster.far = Math.max(1, reach - 0.35);
+            if (_occCaster.intersectObjects(o.meshes, false).length > 0) { o.blocked = true; break; }
+          }
         }
       } else {
         o.blocked = false;
       }
-      const target = o.blocked ? 0.2 : 1;
+      const target = o.blocked ? 0.4 : 1;
       o.fade += (target - o.fade) * step;
       if (Math.abs(o.fade - target) < 0.01) o.fade = target;
       const ghost = o.fade < 0.97;

@@ -2787,7 +2787,7 @@ class RainApp {
     } else {
       this.ui.toast('Preview ended. Press replay to watch it whole.', 'info', 3600);
     }
-    if (this.filmSideKind === 'export') await this.refreshExportSide('Capture finished and package files are current.');
+    if (this.filmSideKind === 'export') await this.refreshExportSide('Capture finished.');
   }
 
   toggleFilmPlay() {
@@ -2877,17 +2877,17 @@ class RainApp {
     side.hidden = false;
     if (kind === 'credit') {
       const credit = this.state.film.credit;
-      side.innerHTML = `<h3>How would you be remembered?</h3>
-        <p>The event ledger never changes. Anonymous is the default. A named credit is local until export; changing either rebuilds the edit ID, credit frames, captions and metadata.</p>
-        <label for="film-credit-mode">Film credit</label>
+      side.innerHTML = `<h3>Film credit</h3>
+        <p>Anonymous by default. A name stays on this device; changing it rebuilds the edit.</p>
+        <label for="film-credit-mode">Credit</label>
         <select id="film-credit-mode" data-film-credit-mode="1">
           <option value="anonymous" ${credit.mode === 'anonymous' ? 'selected' : ''}>Anonymously</option>
           <option value="named" ${credit.mode === 'named' ? 'selected' : ''}>My name or handle</option>
         </select>
-        <label for="film-credit-text">Local display credit</label>
+        <label for="film-credit-text">Name or handle</label>
         <input id="film-credit-text" type="text" maxlength="64" value="${esc(credit.text)}" ${credit.mode === 'named' ? '' : 'disabled'}>
-        <div class="btn-row"><button class="btn btn-primary btn-small" data-film-action="credit-save">Save & rebuild edit</button><button class="btn btn-small" data-film-action="side-close">Back</button></div>
-        <p class="status-line" id="film-credit-status">Current edit: ${this.filmEdit.id} • ${esc(this.filmEdit.credit)}</p>`;
+        <div class="btn-row"><button class="btn btn-primary btn-small" data-film-action="credit-save">Save credit</button><button class="btn btn-small" data-film-action="side-close">Back</button></div>
+        <p class="status-line" id="film-credit-status">Edit ${this.filmEdit.id} • ${esc(this.filmEdit.credit)}</p>`;
       this.creditDraftMode = credit.mode;
     } else if (kind === 'export') {
       await this.refreshExportSide();
@@ -2900,28 +2900,27 @@ class RainApp {
     if (input) input.disabled = this.creditDraftMode !== 'named';
   }
 
-  async refreshExportSide(status = 'Capabilities were measured in this browser just now.') {
+  async refreshExportSide(status = 'Ready.') {
     const side = this.ui.el['film-side'];
     side.hidden = false;
     const caps = this.exportCapabilities();
-    side.innerHTML = `<h3>Export a verified package</h3>
-      <p>This is the true capability screen. The browser can write clean stills, metadata, captions and a portable recipe. A full moving picture is recorded in real time only when the codecs below are supported; otherwise a local FFmpeg helper builds the finished MP4 from the recipe.</p>
+    side.innerHTML = `<h3>Export the film</h3>
+      <p>Stills, captions and a recipe save straight away. The moving film records in real time.</p>
       <div class="export-options">
         <div class="export-option"><span>MediaRecorder WebM + audio</span><b style="color:${caps.mediaRecorder ? '#8fe0c0' : '#ffaa95'}">${caps.mediaRecorder ? 'supported' : 'unavailable'}</b></div>
         <div class="export-option"><span>Canvas capture stream</span><b style="color:${caps.captureStream ? '#8fe0c0' : '#ffaa95'}">${caps.captureStream ? 'supported' : 'unavailable'}</b></div>
         <div class="export-option"><span>Local folder writer</span><b style="color:${caps.directory ? '#8fe0c0' : '#ffaa95'}">${caps.directory ? 'supported' : 'unavailable'}</b></div>
       </div>
       <div class="btn-row">
-        <button class="btn btn-primary btn-small" data-film-action="export-record" ${caps.mediaRecorder && caps.captureStream ? '' : 'disabled'}>Record 350 s clean WebM</button>
-        <button class="btn btn-small" data-film-action="export-package">Download package files</button>
+        <button class="btn btn-primary btn-small" data-film-action="export-record" ${caps.mediaRecorder && caps.captureStream ? '' : 'disabled'}>Record clean WebM</button>
+        <button class="btn btn-small" data-film-action="export-package">Package files</button>
         <button class="btn btn-small" data-film-action="export-thumbnail">Thumbnail.png</button>
         <button class="btn btn-small" data-film-action="export-poster">Poster.png</button>
-        <button class="btn btn-small" data-film-action="export-recipe">Portable recipe.json</button>
-        <button class="btn btn-small" data-film-action="export-instructions">Local MP4 instructions</button>
+        <button class="btn btn-small" data-film-action="export-recipe">Recipe.json</button>
+        <button class="btn btn-small" data-film-action="export-instructions">MP4 instructions</button>
       </div>
       <p class="status-line" id="film-export-status">${esc(status)}</p>
-      <p style="margin-top:12px">A real-time capture lasts six minutes. Do not close, seek or change tabs while it plays. It records the clean 3D canvas and the 48 kHz procedural mix; captions, poster and metadata are separate allowlisted package files.</p>
-      <p><small>Clean public names: Film.webm, Thumbnail.png, Poster.png, Title.txt, Description.txt, Credits.txt, Captions.vtt, Captions.srt. No save data, local seed or private machine path is included.</small></p>`;
+      <p style="margin-top:12px"><small>Recording takes about six minutes: keep this tab open and don't seek. Files: Film.webm, Thumbnail.png, Poster.png, Captions.vtt/.srt and text notes. Nothing personal is included.</small></p>`;
   }
 
   exportCapabilities() {
@@ -3084,7 +3083,7 @@ The reference edit is ${this.filmEdit.id}, ${this.filmEdit.duration}s, ${this.fi
         this.recording = false;
         this.recorder = null;
         this.ui.el['film-close'].disabled = false;
-        if (this.filmSideKind === 'export') await this.refreshExportSide(`Film.webm captured (${(blob.size / 1048576).toFixed(1)} MiB). WebM codec: ${caps.mime}.`);
+        if (this.filmSideKind === 'export') await this.refreshExportSide(`Film.webm saved (${(blob.size / 1048576).toFixed(1)} MiB).`);
         this.ui.toast(`Film.webm downloaded (${(blob.size / 1048576).toFixed(1)} MiB).`, 'achievement', 5000);
       };
       this.recording = true;

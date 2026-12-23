@@ -928,6 +928,236 @@ function makeStationTileTexture() {
 // moss cushions with mushrooms and lavender clumps. They sit outside the main
 // walking lane and are low enough (moss/flowers) or narrow enough that the
 // platform stays easy to stroll.
+// The station route board: a painted little "Valley Line" map on parchment,
+// the same hand-drawn language as the travel atlas in the journal (soft land
+// washes, hill line, sea band, bowed rails with sleepers, node emblems, a
+// compass rose and a ribbon cartouche). 768×448 matches the board face.
+function makeRouteBoardTexture() {
+  if (typeof document === 'undefined') return null;
+  try {
+    const W = 768, H = 448;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const rand = mulberry32(7719);
+    const display = '"Chewy", "Fredoka", Georgia, cursive';
+    const hand = '"DM Sans", "Fredoka", sans-serif';
+
+    // Warm parchment, paper grain and a soft edge vignette.
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f8eed7'); bg.addColorStop(0.6, '#f1e2c2'); bg.addColorStop(1, '#ead7b2');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 900; i += 1) {
+      g.fillStyle = rand() > 0.5 ? 'rgba(255,250,236,0.35)' : 'rgba(140,104,64,0.10)';
+      g.fillRect(rand() * W, rand() * H, 1 + rand() * 2, 1 + rand() * 2);
+    }
+    const vg = g.createRadialGradient(W * 0.5, H * 0.46, H * 0.34, W * 0.5, H * 0.5, W * 0.62);
+    vg.addColorStop(0, 'rgba(120,84,44,0)'); vg.addColorStop(1, 'rgba(120,84,44,0.2)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+
+    // Soft land washes in the atlas palette.
+    const wash = (cx, cy, rx, ry, col) => {
+      g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+      const rg = g.createRadialGradient(0, 0, 2, 0, 0, rx);
+      rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+    };
+    wash(170, 150, 150, 92, 'rgba(170,148,210,0.46)');
+    wash(110, 250, 110, 86, 'rgba(132,178,156,0.42)');
+    wash(520, 140, 140, 78, 'rgba(222,170,78,0.46)');
+    wash(650, 210, 100, 86, 'rgba(224,160,134,0.42)');
+    wash(500, 310, 130, 80, 'rgba(160,128,206,0.42)');
+    wash(650, 350, 120, 72, 'rgba(116,176,190,0.46)');
+    wash(150, 320, 110, 84, 'rgba(116,160,196,0.42)');
+
+    // A low hill line along the north edge and a band of sea along the south.
+    g.fillStyle = 'rgba(141,138,104,0.30)';
+    g.beginPath(); g.moveTo(0, 104);
+    for (let x = 0; x <= W; x += 16) g.lineTo(x, 96 - Math.sin(x * 0.021 + 0.4) * 7 - Math.sin(x * 0.055) * 3.2);
+    g.lineTo(W, 84); g.lineTo(0, 84); g.closePath(); g.fill();
+    const sea = g.createLinearGradient(0, H - 66, 0, H - 10);
+    sea.addColorStop(0, 'rgba(143,195,201,0)'); sea.addColorStop(0.25, 'rgba(143,195,201,0.42)'); sea.addColorStop(1, 'rgba(143,195,201,0.5)');
+    g.fillStyle = sea; g.fillRect(0, H - 66, W, 56);
+    g.strokeStyle = 'rgba(95,147,155,0.55)'; g.lineWidth = 2.6; g.lineCap = 'round';
+    for (const [y0, x0, n] of [[H - 44, 40, 7], [H - 30, 200, 8], [H - 40, 470, 7], [H - 24, 90, 5]]) {
+      g.beginPath();
+      for (let i = 0; i < n; i += 1) { const x = x0 + i * 24; g.moveTo(x, y0); g.quadraticCurveTo(x + 6, y0 - 5, x + 12, y0); g.quadraticCurveTo(x + 18, y0 + 5, x + 24, y0); }
+      g.stroke();
+    }
+
+    // Double ink frame with corner dots.
+    g.strokeStyle = 'rgba(142,92,58,0.85)'; g.lineWidth = 5;
+    roundRectPath(g, 9, 9, W - 18, H - 18, 10); g.stroke();
+    g.strokeStyle = 'rgba(142,92,58,0.55)'; g.lineWidth = 2.2; g.setLineDash([3, 8]);
+    roundRectPath(g, 17, 17, W - 34, H - 34, 7); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(154,106,74,0.7)';
+    for (const [dx, dy] of [[27, 27], [W - 27, 27], [27, H - 27], [W - 27, H - 27]]) { g.beginPath(); g.arc(dx, dy, 4.2, 0, TAU); g.fill(); }
+
+    // Nodes share the atlas layout percentages.
+    const NODE_POS = { station: [48, 55], ward: [22, 68], canopy: [29, 26], lungworks: [58, 21], salt: [78, 39], orchard: [84, 21], engine: [72, 72], sound: [14, 44], northIce: [17, 8], southCoast: [85, 84] };
+    const NODE_LABEL = { station: 'Last Platform', ward: 'Drowned Ward', canopy: 'Saffron Canopy', lungworks: 'Lungworks', salt: 'Salt Cathedral', orchard: 'Red Orchard', engine: 'Weather Engine', sound: 'Outer Sound', northIce: 'Lantern Pack', southCoast: 'Ember Coast' };
+    const OPEN_NODES = new Set(['station', 'ward', 'canopy', 'lungworks']);
+    const AX0 = 46, AX1 = W - 46, AY0 = 110, AY1 = H - 70;
+    const P = (id) => [AX0 + (NODE_POS[id][0] / 100) * (AX1 - AX0), AY0 + (NODE_POS[id][1] / 100) * (AY1 - AY0)];
+    const LINKS = [
+      ['station', 'ward'], ['station', 'canopy'], ['station', 'lungworks'],
+      ['ward', 'canopy'], ['ward', 'lungworks'], ['ward', 'salt'],
+      ['canopy', 'lungworks'], ['canopy', 'orchard'], ['lungworks', 'salt'],
+      ['salt', 'orchard'], ['salt', 'engine'], ['orchard', 'engine'],
+      ['ward', 'sound'], ['ward', 'northIce'], ['ward', 'southCoast'],
+    ];
+    const OPEN_LINKS = new Set(['station-ward', 'station-canopy', 'station-lungworks']);
+    g.lineCap = 'round';
+    LINKS.forEach(([a, b], i) => {
+      const [x1, y1] = P(a), [x2, y2] = P(b);
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const bow = (i % 2 ? 1 : -1) * (14 + (i % 3) * 6);
+      const mx = (x1 + x2) / 2 - (dy / len) * bow, my = (y1 + y2) / 2 + (dx / len) * bow;
+      g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(mx, my, x2, y2);
+      if (!OPEN_LINKS.has(`${a}-${b}`)) {
+        g.strokeStyle = 'rgba(108,98,82,0.68)'; g.lineWidth = 4.6; g.setLineDash([0.5, 14]); g.stroke(); g.setLineDash([]);
+        return;
+      }
+      g.strokeStyle = 'rgba(255,247,228,0.9)'; g.lineWidth = 17; g.setLineDash([]); g.stroke();   // casing
+      g.strokeStyle = 'rgba(150,96,60,0.9)'; g.lineWidth = 10.5; g.setLineDash([2.6, 12]); g.stroke();  // sleepers
+      g.strokeStyle = '#54271a'; g.lineWidth = 5; g.setLineDash([]); g.stroke();              // rail
+    });
+
+    // One small emblem per district, drawn with primitives.
+    const emblem = (id, x, y, tint) => {
+      g.save(); g.translate(x, y); g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
+      if (id === 'station') {
+        g.strokeStyle = '#6b3f2b'; g.beginPath(); g.moveTo(-6, 12); g.lineTo(-6, -12); g.stroke();
+        g.fillStyle = '#e64632'; g.beginPath(); g.moveTo(-6, -12); g.lineTo(10, -6.5); g.lineTo(-6, 0.5); g.closePath(); g.fill();
+        g.strokeStyle = '#8f3a24'; g.lineWidth = 1.6; g.stroke();
+      } else if (id === 'ward') {
+        g.strokeStyle = tint ? '#8fa3b5' : '#3f7fb0';
+        for (const oy of [-5, 4]) { g.beginPath(); g.moveTo(-11, oy); g.quadraticCurveTo(-5.5, oy - 6, 0, oy); g.quadraticCurveTo(5.5, oy + 6, 11, oy); g.stroke(); }
+      } else if (id === 'canopy') {
+        g.save(); g.rotate(-0.7); g.fillStyle = tint ? '#a9b79a' : '#6aa84f'; g.beginPath(); g.ellipse(0, 0, 6.5, 11, 0, 0, TAU); g.fill();
+        g.strokeStyle = '#3f6a2e'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, -10); g.lineTo(0, 11); g.stroke(); g.restore();
+      } else if (id === 'lungworks') {
+        g.strokeStyle = tint ? '#9a94ab' : '#6a58a0'; g.beginPath(); g.arc(0, 0, 8.5, 0, TAU); g.stroke();
+        g.fillStyle = tint ? '#b5b0c4' : '#6a58a0'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill();
+      } else if (id === 'salt') {
+        g.fillStyle = tint ? '#e8ddd0' : '#f3e2d2'; g.strokeStyle = '#b98a5a'; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(0, -12); g.lineTo(9.5, 0); g.lineTo(0, 12); g.lineTo(-9.5, 0); g.closePath(); g.fill(); g.stroke();
+      } else if (id === 'orchard') {
+        g.fillStyle = tint ? '#c2a9a2' : '#d9483a'; g.beginPath(); g.arc(0, 2.5, 9, 0, TAU); g.fill();
+        g.strokeStyle = '#5d7a3c'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, -5); g.lineTo(2.5, -12); g.stroke();
+        g.fillStyle = '#5d7a3c'; g.beginPath(); g.ellipse(6.5, -10, 4.5, 2.2, -0.5, 0, TAU); g.fill();
+      } else if (id === 'engine') {
+        g.strokeStyle = tint ? '#a59c8c' : '#8a6a2c'; g.beginPath(); g.arc(0, 0, 6.5, 0, TAU); g.stroke();
+        g.lineWidth = 3.2; for (let k = 0; k < 8; k += 1) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * 7.5, Math.sin(a) * 7.5); g.lineTo(Math.cos(a) * 11.5, Math.sin(a) * 11.5); g.stroke(); }
+      } else if (id === 'sound') {
+        g.strokeStyle = tint ? '#9fb0b8' : '#3d7a8a';
+        g.beginPath(); g.moveTo(0, -11); g.lineTo(0, 9); g.stroke();
+        g.beginPath(); g.moveTo(-7, -5); g.lineTo(7, -5); g.stroke();
+        g.beginPath(); g.arc(0, 3, 7.5, 0.15, Math.PI - 0.15); g.stroke();
+      } else if (id === 'northIce') {
+        g.strokeStyle = tint ? '#a7b0c4' : '#5f86c0'; g.lineWidth = 3.2;
+        for (let k = 0; k < 3; k += 1) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(-Math.cos(a) * 10, -Math.sin(a) * 10); g.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); g.stroke(); }
+        g.lineWidth = 2.4; for (let k = 0; k < 6; k += 1) { const a = k * Math.PI / 3 + Math.PI / 6; g.beginPath(); g.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); g.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); g.stroke(); }
+      } else if (id === 'southCoast') {
+        g.fillStyle = tint ? '#d9c2a8' : '#e89a3c'; g.beginPath(); g.arc(0, 0, 6, 0, TAU); g.fill();
+        g.strokeStyle = tint ? '#c9b49a' : '#e89a3c'; g.lineWidth = 3;
+        for (let k = 0; k < 8; k += 1) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * 8.5, Math.sin(a) * 8.5); g.lineTo(Math.cos(a) * 11.5, Math.sin(a) * 11.5); g.stroke(); }
+      }
+      g.restore();
+    };
+
+    // Node discs, emblems (or a padlock when the route is still closed) and names.
+    for (const id of Object.keys(NODE_POS)) {
+      const [x, y] = P(id);
+      const open = OPEN_NODES.has(id);
+      const here = id === 'station';
+      g.save();
+      g.fillStyle = 'rgba(110,62,36,0.24)';
+      g.beginPath(); g.ellipse(x + 4, y + 5, 29, 23, 0, 0, TAU); g.fill();
+      g.fillStyle = open ? '#fffaf0' : '#e9dcc2';
+      g.strokeStyle = here ? '#9c3f2a' : open ? '#a8792c' : 'rgba(108,92,74,0.75)';
+      g.lineWidth = here ? 5 : 3.6;
+      if (!open) g.setLineDash([6, 5]);
+      g.beginPath(); g.ellipse(x, y, 27, 21.5, 0, 0, TAU); g.fill(); g.stroke();
+      g.restore();
+      if (open) emblem(id, x, y, false);
+      else {
+        g.save(); g.strokeStyle = '#8d8474'; g.fillStyle = '#a59c8c'; g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.arc(x, y - 3, 6, Math.PI, 0); g.stroke();
+        roundRectPath(g, x - 9, y - 3, 18, 13, 3); g.fill();
+        g.restore();
+      }
+      g.font = `700 16px ${hand}`; g.textAlign = 'center'; g.textBaseline = 'top';
+      g.fillStyle = open ? '#2c2016' : '#75695a';
+      g.fillText(NODE_LABEL[id], x, y + 24);
+    }
+
+    // "You are here" pin and tag on the station node.
+    {
+      const [x, y] = P('station');
+      g.save();
+      g.fillStyle = '#ad563e'; g.strokeStyle = '#fff3d9'; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(x + 38, y - 32, 12, 0, TAU); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(x + 31, y - 22); g.lineTo(x + 38, y - 9); g.lineTo(x + 45, y - 22); g.closePath(); g.fill();
+      g.fillStyle = '#fff3d9'; g.beginPath(); g.arc(x + 38, y - 32, 4.6, 0, TAU); g.fill();
+      g.fillStyle = '#fbf0d8'; g.strokeStyle = '#ad563e'; g.lineWidth = 2.6;
+      roundRectPath(g, x + 53, y - 44, 136, 26, 8); g.fill(); g.stroke();
+      g.fillStyle = '#7f321e'; g.font = `700 16px ${hand}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('YOU ARE HERE', x + 121, y - 30.5);
+      g.restore();
+    }
+
+    // Compass rose in the south-west corner.
+    {
+      const cx = 76, cy = H - 84;
+      g.save();
+      g.fillStyle = 'rgba(251,241,218,0.8)'; g.strokeStyle = '#9a6a4a'; g.lineWidth = 3;
+      g.beginPath(); g.arc(cx, cy, 27, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = '#c09056'; g.lineWidth = 1.6; g.setLineDash([3, 4]);
+      g.beginPath(); g.arc(cx, cy, 21, 0, TAU); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#b5654a'; g.strokeStyle = '#7f4a33'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(cx, cy - 26); g.lineTo(cx + 6, cy); g.lineTo(cx, cy + 26); g.lineTo(cx - 6, cy); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#e9c987'; g.beginPath(); g.moveTo(cx - 24, cy); g.lineTo(cx, cy - 6); g.lineTo(cx + 24, cy); g.lineTo(cx, cy + 6); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#7f4a33'; g.beginPath(); g.moveTo(cx, cy - 26); g.lineTo(cx + 3.2, cy - 2); g.lineTo(cx - 3.2, cy - 2); g.closePath(); g.fill();
+      g.fillStyle = '#6b3f2b'; g.font = `700 15px ${hand}`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.fillText('N', cx, cy - 30);
+      g.restore();
+    }
+
+    // Ribbon cartouche with the map's name.
+    {
+      const cx = W / 2;
+      g.save();
+      g.lineJoin = 'round';
+      g.fillStyle = '#e6b565'; g.strokeStyle = '#8f5a3a'; g.lineWidth = 4;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(cx + s * 250, 26); g.lineTo(cx + s * 300, 12); g.lineTo(cx + s * 300, 84); g.lineTo(cx + s * 250, 70); g.closePath(); g.fill(); g.stroke();
+      }
+      g.fillStyle = '#fbf0d8'; g.strokeStyle = '#8f5a3a'; g.lineWidth = 5;
+      roundRectPath(g, cx - 256, 20, 512, 58, 6); g.fill(); g.stroke();
+      g.strokeStyle = '#c09056'; g.lineWidth = 2; g.setLineDash([8, 6]);
+      roundRectPath(g, cx - 244, 28, 488, 42, 4); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#6b3f2a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      try { g.letterSpacing = '3px'; } catch { /* older canvas */ }
+      g.font = `700 40px ${display}`;
+      g.fillText('THE VALLEY LINE', cx, 50);
+      try { g.letterSpacing = '0px'; } catch { /* older canvas */ }
+      g.restore();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  } catch {
+    return null;
+  }
+}
+
 function addStationCharm(ctx) {
   const m = ctx.materials;
   const S = 0.56;
@@ -1328,9 +1558,29 @@ function stationBlock(ctx) {
   // Road lane (x = -15 +- 1.76 when that route opens).
   const board = ctx.group('Route board', -11.6, 0.56, 3.25);
   ctx.box(2.15, 1.38, 0.14, m.woodDark, 0, 1.95, 0, { parent: board });
-  ctx.box(1.9, 1.12, 0.09, m.ceramic, 0, 1.95, 0.09, { parent: board });
-  ctx.tube([[-0.7, 1.7, 0.15], [-0.2, 2.08, 0.15], [0.2, 1.8, 0.15], [0.72, 2.18, 0.15]], 0.025, m.iron, { parent: board, segments: 12 });
-  for (const [x, y] of [[-0.7, 1.7], [-0.2, 2.08], [0.2, 1.8], [0.72, 2.18]]) ctx.sphere(0.065, m.cloth, x, y, 0.16, { parent: board, seg: 8 });
+  // A warm timber lip around the map panel, brass corner caps and a little
+  // sprout crest on the top rail.
+  ctx.box(2.19, 0.10, 0.05, m.wood, 0, 2.615, 0.075, { parent: board });
+  ctx.box(2.19, 0.10, 0.05, m.wood, 0, 1.285, 0.075, { parent: board });
+  ctx.box(0.10, 1.44, 0.05, m.wood, -1.045, 1.95, 0.075, { parent: board });
+  ctx.box(0.10, 1.44, 0.05, m.wood, 1.045, 1.95, 0.075, { parent: board });
+  for (const sx of [-0.99, 0.99]) for (const sy of [1.34, 2.56]) ctx.box(0.13, 0.13, 0.07, m.brass, sx, sy, 0.085, { parent: board, cast: false });
+  for (const s of [-1, 1]) ctx.leaf(s * 0.05, 2.66, 0.075, m.brass, 0.2, [0, 0, s * -0.55], board);
+  ctx.sphere(0.045, m.brass, 0, 2.70, 0.08, { parent: board, seg: 8 });
+  // The panel itself: a painted "Valley Line" map matching the travel atlas.
+  const boardTex = makeRouteBoardTexture();
+  if (boardTex) {
+    const mapMat = new THREE.MeshStandardMaterial({
+      name: 'Valley Line board map', map: boardTex, roughness: 0.72, metalness: 0.02,
+      emissive: 0x3a2812, emissiveIntensity: 0.34,
+    });
+    ctx.plane(1.84, 1.073, mapMat, 0, 1.95, 0.074, { parent: board, cast: false, receive: false });
+    // two brass tacks pinning the top corners of the sheet
+    ctx.sphere(0.035, m.brass, -0.87, 2.44, 0.09, { parent: board, seg: 7, cast: false });
+    ctx.sphere(0.035, m.brass, 0.87, 2.44, 0.09, { parent: board, seg: 7, cast: false });
+  } else {
+    ctx.box(1.84, 1.073, 0.03, m.ceramic, 0, 1.95, 0.08, { parent: board });
+  }
   ctx.cyl(0.07, 0.09, 1.3, m.iron, -0.78, 0.65, 0, { parent: board, seg: 7 });
   ctx.cyl(0.07, 0.09, 1.3, m.iron, 0.78, 0.65, 0, { parent: board, seg: 7 });
 

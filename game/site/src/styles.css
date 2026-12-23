@@ -238,34 +238,24 @@ kbd {
   z-index: 1;
 }
 .title-copy h1 {
-  font-family: var(--display);
+  /* The opening title keeps the original book serif: regular roman first
+     line, amber italic second line. */
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Palatino", Georgia, serif;
   font-weight: 400;
   font-size: clamp(4.2rem, 10.5vw, 8.6rem);
   line-height: 0.9;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.035em;
   margin: 26px 0 34px;
   color: var(--shell);
   text-shadow: 0 6px 34px rgba(8, 13, 27, 0.34);
 }
 .title-copy h1 em {
   display: inline-block;
-  margin-left: 0.4em;
-  font-style: normal;
+  margin-left: 0.55em;
+  font-style: italic;
   font-weight: 400;
   color: var(--amber);
   position: relative;
-}
-.title-copy h1 em::after {
-  content: "";
-  position: absolute;
-  left: 0.04em;
-  right: -0.04em;
-  bottom: 0.02em;
-  height: 0.055em;
-  background: var(--flag);
-  border-radius: 99px;
-  transform: rotate(-1.5deg);
-  opacity: 0.84;
 }
 .title-lede {
   max-width: 540px;
@@ -1739,4 +1729,23 @@ body.lock-vitals .vitals { display: none; }
   .opening-title { font-size: 0.92rem; }
   body.lock-tools .action-cluster { grid-template-columns: 70px; }
   body.lock-evade .action-cluster { grid-template-columns: 52px 70px; }
+}
+
+/* ---- Film room: narrow-screen header + side panel polish (appended by film audit) ---- */
+#film-layer .film-top { align-items: flex-start; }
+.film-top > div { min-width: 0; }
+.film-top .film-kicker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#film-close { flex: 0 0 auto; white-space: nowrap; }
+.film-side .export-option { font-size: 0.74rem; }
+.film-side p { margin: 6px 0; }
+.film-side .status-line { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .film-top { align-items: center; gap: 8px; left: 12px; right: 12px; }
+  .film-top .film-kicker { font-size: 0.58rem; letter-spacing: 0.07em; }
+  .film-top strong { font-size: 0.92rem; margin-top: 0; line-height: 1.15; }
+  #film-close { font-size: 0.7rem; padding: 6px 9px; line-height: 1.15; text-align: center; max-width: 96px; }
+  .film-controls .btn { font-size: 0.72rem; padding: 6px 10px; }
+  .film-side { left: 10px; right: 10px; width: auto; top: 66px; bottom: 190px; padding: 14px 14px 16px; }
+  .film-side h3 { font-size: 1.18rem; }
+  .film-side .btn-row .btn { font-size: 0.72rem; padding: 7px 10px; }
 }
