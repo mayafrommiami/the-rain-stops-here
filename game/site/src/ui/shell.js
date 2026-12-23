@@ -341,6 +341,7 @@ export class Shell {
       this.el['goal-bubble-icon'].innerHTML = contentIcon(kind, id, 'ui-icon ci');
       this.bubbleKey = key;
     }
+    el.classList.toggle('is-edge', Boolean(cue.edge));
     const x = Math.round(cue.x), y = Math.round(cue.y);
     if (el.hidden || Math.abs(x - this.bubbleAt.x) > 0.5 || Math.abs(y - this.bubbleAt.y) > 0.5) {
       this.bubbleAt = { x, y };

@@ -1612,6 +1612,7 @@ body.opening-active .lead-chip { display: none; }
   will-change: transform;
 }
 .goal-bubble[hidden] { display: none; }
+.goal-bubble.is-edge { opacity: 0.94; border-style: dashed; }
 .goal-bubble-icon { width: 28px; height: 28px; display: grid; place-items: center; animation: goalBob 1.5s ease-in-out infinite; }
 .goal-bubble-icon .ui-icon { width: 28px; height: 28px; }
 @keyframes goalBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }

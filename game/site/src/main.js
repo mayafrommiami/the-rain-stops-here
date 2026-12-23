@@ -810,8 +810,15 @@ class RainApp {
     const w = window.innerWidth, h = window.innerHeight;
     const sx = (this._goalVec.x * 0.5 + 0.5) * w;
     const sy = (-this._goalVec.y * 0.5 + 0.5) * h;
-    const onScreen = this._goalVec.z < 1 && sx > 16 && sx < w - 16 && sy > 40 && sy < h - 60;
-    ui.setGoalBubble(onScreen ? { icon: goal.icon, key: `${goal.id}`, x: sx, y: sy } : null);
+    if (this._goalVec.z >= 1) { ui.setGoalBubble(null); return; }
+    const onScreen = sx > 16 && sx < w - 16 && sy > 40 && sy < h - 60;
+    if (onScreen) ui.setGoalBubble({ icon: goal.icon, key: `${goal.id}`, x: sx, y: sy, edge: false });
+    else {
+      // Off screen: the same bubble waits at the edge of the view, pointing the way.
+      const ex = Math.min(w - 56, Math.max(56, sx));
+      const ey = Math.min(h - 96, Math.max(96, sy));
+      ui.setGoalBubble({ icon: goal.icon, key: `${goal.id}`, x: ex, y: ey, edge: true });
+    }
   }
 
   leadChipHidden() {
@@ -1082,7 +1089,12 @@ class RainApp {
       }
     }
     let anchorId = null, anchorRegion = null, anchor = null, bestNorm = 1.0;
+    // Until the route board is the goal (the morning after the first night),
+    // its prompt is silent: a context pill that does nothing when pressed reads
+    // as a broken button.
+    const mapBoardLocked = !openingDone(state) && ensureOpening(state).stage < OPENING_INDEX.board;
     for (const a of Object.values(this.renderer.anchors || {})) {
+      if (mapBoardLocked && a.anchorId === 'mapBoard') continue;
       const radius = a.radius || 2.4;
       const norm = Math.hypot(x - a.x, z - a.z) / radius;
       if (norm <= bestNorm) {
