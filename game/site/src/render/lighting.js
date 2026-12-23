@@ -422,6 +422,10 @@ class Lighting {
     const lamp = clamp(tod.lamp + 0.22 * sev, 0, 1.15);
     const cool = clamp(tod.cool + 0.2 * sev, 0, 1);
     const sunEl = clamp(Math.sin(((hour - 6) / 12) * Math.PI), 0, 1);
+    // Districts whose own sky is already deep blue (Outer Sound, Drowned Ward,
+    // Weather Engine, the lungworks...) keep their cobalt water under the warm
+    // hour: the amber sun and wash are damped so blue never turns olive.
+    const coolId = clamp((id.hemiSky.b - id.hemiSky.r) * 2.2, 0, 1);
 
     t.key = tod.key; t.hemi = tod.hemi; t.rim = tod.rim; t.amb = tod.amb; t.expo = tod.expo; t.fog = tod.fog;
     t.lamp = lamp; t.cool = cool; t.sev = sev; t.sunEl = sunEl;
@@ -435,23 +439,23 @@ class Lighting {
     t.fogDensity = id.fogDensity * tod.fog * (1 + 0.5 * sev);
 
     // Colours: start from the district's own identity and tilt with the hour.
-    const keyMix = clamp(0.34 + 0.5 * cool + (tod.key < 0.8 ? 0.2 : 0), 0, 0.86);
+    const keyMix = clamp((0.34 + 0.5 * cool + (tod.key < 0.8 ? 0.2 : 0)) * (1 - 0.5 * coolId), 0, 0.86);
     t.keyCol.copy(id.sun).lerp(tod.keyC, keyMix).lerp(COOL_WASH, 0.22 * sev);
-    t.hemiSky.copy(id.hemiSky).lerp(tod.skyC, 0.42 + 0.36 * cool).lerp(COOL_WASH, 0.2 * sev);
+    t.hemiSky.copy(id.hemiSky).lerp(tod.skyC, (0.42 + 0.36 * cool) * (1 - 0.3 * coolId)).lerp(COOL_WASH, 0.2 * sev);
     t.hemiGround.copy(id.hemiGround).lerp(tod.horC, 0.32 + 0.25 * cool).lerp(STORM_WASH, 0.16 * sev);
     t.rimCol.copy(id.rim).lerp(tod.rimC, 0.38 + 0.48 * cool);
     t.ambCol.copy(id.hemiGround).lerp(tod.skyC, 0.45 + 0.2 * cool);
     t.fillCol.copy(id.glow).lerp(WARM_BOUNCE, 0.45).lerp(COOL_WASH, 0.25 * sev);
-    t.fogCol.copy(id.fog).lerp(tod.horC, 0.3 + 0.3 * cool).lerp(STORM_WASH, 0.34 * sev);
+    t.fogCol.copy(id.fog).lerp(tod.horC, (0.3 + 0.3 * cool) * (1 - 0.45 * coolId)).lerp(STORM_WASH, 0.34 * sev);
     t.bgCol.copy(id.background).lerp(tod.skyC, 0.5 + 0.15 * cool).lerp(STORM_WASH, 0.22 * sev);
     t.skyTop.copy(t.bgCol);
-    t.skyHor.copy(id.fog).lerp(tod.horC, 0.58).lerp(STORM_WASH, 0.3 * sev);
+    t.skyHor.copy(id.fog).lerp(tod.horC, 0.58 * (1 - 0.5 * coolId)).lerp(STORM_WASH, 0.3 * sev);
     t.skyGlow.copy(id.glow).lerp(tod.glowC, 0.68).lerp(COOL_WASH, 0.2 * sev);
     t.moteCol.copy(id.glow).lerp(tod.glowC, 0.6);
 
     // Grade overlay: a warm amber wash at golden hour/dusk, a very faint warm
     // neutral by day, a cool blue wash at night and in rain (never a grey).
-    const warmW = clamp(1 - cool * 1.9, 0, 1) * clamp(lamp * 1.5, 0, 1);
+    const warmW = clamp(1 - cool * 1.9, 0, 1) * clamp(lamp * 1.5, 0, 1) * (1 - 0.6 * coolId);
     const coolW = clamp(cool * 1.1 + sev * 0.25, 0, 1);
     const warmC = [255, 182, 112], neutralC = [255, 236, 206], coolC = [126, 148, 222];
     for (let i = 0; i < 3; i += 1) {

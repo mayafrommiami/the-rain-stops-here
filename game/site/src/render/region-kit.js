@@ -2647,9 +2647,12 @@ function engineBlock(ctx) {
 function soundBlock(ctx) {
   const m = ctx.materials;
   // Cobalt open water and layered distant swells.
+  // A matte-satin cobalt: heavy clearcoat gloss under the warm key light was
+  // reflecting amber over the blue and reading olive, so keep the sheen mild.
   const oceanMat = new THREE.MeshPhysicalMaterial({
-    color: 0x194da7, roughness: 0.16, metalness: 0.11, transparent: true, opacity: 0.92,
-    clearcoat: 0.72, clearcoatRoughness: 0.15, depthWrite: false, side: THREE.DoubleSide,
+    color: 0x1b5cc4, roughness: 0.42, metalness: 0.02, transparent: true, opacity: 0.94,
+    clearcoat: 0.18, clearcoatRoughness: 0.5, depthWrite: false, side: THREE.DoubleSide,
+    emissive: 0x06204a, emissiveIntensity: 0.55,
   });
   worldGridPlane(ctx, oceanMat, 76, 58, 0, 0.02, 0);
   const deepMat = new THREE.MeshBasicMaterial({ color: 0x102950, transparent: true, opacity: 0.5, depthWrite: false });

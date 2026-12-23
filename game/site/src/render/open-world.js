@@ -734,6 +734,11 @@ export class OpenWorld {
         if (!o.isMesh) return;
         const box = new THREE.Box3().setFromObject(o);
         const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        // Region-spanning floors, seas and ice sheets are never corridor clutter
+        // (the Outer Sound sea plane's centre sits on the ferry-walk swath, and
+        // hiding it uncovered the olive world terrain underneath).
+        if (size.x > 14 || size.z > 14) return;
         // Authored content on the region's own play surface is never carved:
         // the connector swaths overlap the decks where roads start, and hiding
         // deck furniture there (walls, arches, pillars, beds, the west arbor)
