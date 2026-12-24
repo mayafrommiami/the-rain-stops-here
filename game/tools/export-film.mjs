@@ -69,7 +69,11 @@ if (!reuse || !existsSync(webmPath)) {
       if (!q.ok) throw new Error(`travel ${r}: ${q.reason}`);
     };
     tickWorld(s, 240);
-    c({ type: 'resolve_signal', action: 'observe' });
+    // Answer the first 18:12 at the pole. The remote resolve_signal prompt
+    // refuses while the keeper is away from the flag, and skipping this leaves
+    // story I on "The salute" so bench_delay, cast_examine and the summit
+    // checks all fail later with "Still needed: The closed gate".
+    c({ type: 'interact', anchor: 'flag', choice: 'salute_observe' });
     for (const cmd of [
       { type: 'interact', anchor: 'gutter', choice: 'gutter_clear' },
       { type: 'interact', anchor: 'drawer', choice: 'drawer_open' },
