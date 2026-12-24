@@ -478,7 +478,7 @@ export const STORY_THREADS = {
     id: 'I', name: 'The Stationkeeper', color: '#b95a3f',
     scenes: [
       { id: 'I1', title: 'The salute', region: 'station', anchor: 'flag', hint: 'Be at the flag at 18:12. Raise, watch or decline.' },
-      { id: 'I2', title: 'Something my hands know', region: 'ward', anchor: 'liftDial', hint: 'Heat the kettle. Set the three lift marks in Ward.' },
+      { id: 'I2', title: 'Something my hands know', region: 'ward', anchor: 'liftDial', hint: 'Set the three lift marks in Ward.' },
       { id: 'I3', title: 'Two sets of feet', region: 'station', anchor: 'benchTest', hint: 'Take your drawing to the teaching bench.' },
       { id: 'I4', title: 'The closed gate', region: 'station', anchor: 'drawer', hint: 'Match the cast to the gate drawing.' },
       { id: 'I5', title: 'Inspection', region: 'engine', anchor: 'summit', hint: 'Finish four threads and a public service for the summit.' },

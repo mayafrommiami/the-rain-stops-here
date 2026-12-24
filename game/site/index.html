@@ -77,27 +77,35 @@
 
       <div class="hud-top-right">
         <div class="hud-buttons">
-          <button class="icon-btn" data-caption="Journal" data-qa="journal" id="btn-journal" aria-label="Open journal (J)" title="Journal (J)"><span class="icon-slot" data-icon="journal"></span><kbd>J</kbd></button>
-          <button class="icon-btn" data-caption="Map" id="btn-map" aria-label="Open map (M)" title="Map (M)"><span class="icon-slot" data-icon="map"></span><kbd>M</kbd></button>
-          <button class="icon-btn" data-caption="Build" id="btn-build" aria-label="Open building plans (B)" title="Build (B)"><span class="icon-slot" data-icon="build"></span><kbd>B</kbd></button>
-          <button class="icon-btn" data-caption="Pause" id="btn-pause" aria-label="Pause (Esc)" title="Pause (Esc)"><span class="icon-slot" data-icon="pause"></span><kbd>Esc</kbd></button>
+          <button class="icon-btn" data-caption="Journal" data-qa="journal" id="btn-journal" aria-label="Open journal (J)"><span class="icon-slot" data-icon="journal"></span><kbd>J</kbd></button>
+          <button class="icon-btn" data-caption="Map" id="btn-map" aria-label="Open map (M)"><span class="icon-slot" data-icon="map"></span><kbd>M</kbd></button>
+          <button class="icon-btn" data-caption="Build" id="btn-build" aria-label="Open building plans (B)"><span class="icon-slot" data-icon="build"></span><kbd>B</kbd></button>
+          <button class="icon-btn" data-caption="Pause" id="btn-pause" aria-label="Pause (Esc)"><span class="icon-slot" data-icon="pause"></span><kbd>Esc</kbd></button>
         </div>
-        <div id="opening-guide" class="opening-guide" hidden aria-live="polite">
+        <div id="opening-guide" class="opening-guide" role="button" tabindex="0" hidden>
           <span id="opening-icon" class="opening-icon" aria-hidden="true"></span>
           <div class="opening-copy">
-            <span id="opening-kicker" class="opening-kicker">FIRST STEPS • 1/12</span>
             <strong id="opening-title" class="opening-title">Walk the platform</strong>
-            <small id="opening-why" class="opening-why" hidden></small>
-            <small id="opening-hint" class="opening-hint">W A S D, arrows or click the tiles</small>
+            <div class="opening-detail">
+              <span id="opening-kicker" class="opening-kicker">FIRST STEPS • 1/12</span>
+              <small id="opening-why" class="opening-why" hidden></small>
+              <small id="opening-hint" class="opening-hint">W A S D, arrows or click the tiles</small>
+            </div>
             <span class="opening-bar"><i id="opening-progress"></i></span>
           </div>
+          <span id="opening-live" class="sr-only" aria-live="polite"></span>
         </div>
         <button id="lead-chip" class="lead-chip" aria-label="Open current story lead">
-          <span id="lead-thread">I • THE STATIONKEEPER</span>
-          <strong id="lead-title">The salute</strong>
-          <small id="lead-hint">Be on the platform at 18:12.</small>
+          <span id="lead-icon" class="lead-icon" aria-hidden="true"></span>
+          <span class="lead-copy">
+            <strong id="lead-title">The salute</strong>
+            <span class="lead-detail">
+              <span id="lead-thread">I • THE STATIONKEEPER</span>
+              <small id="lead-hint">Be on the platform at 18:12.</small>
+            </span>
+          </span>
         </button>
-        <div id="save-stamp" class="save-stamp" aria-live="polite"><i></i><span>ticket drying</span></div>
+        <div id="save-stamp" class="save-stamp" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><span>ticket drying</span></div>
       </div>
 
       <div id="world-banners" class="world-banners">
@@ -125,17 +133,19 @@
       </div>
 
       <div id="action-cluster" class="action-cluster" aria-label="Play actions">
-        <button id="btn-tool" data-qa="wheel" class="action-btn small" aria-label="Change tool (Q)">
-          <span id="tool-glyph" class="icon-slot" data-icon="can"></span><small id="tool-name">Can</small><kbd>Q</kbd>
-        </button>
-        <button id="btn-inspect" class="action-btn small" data-tip="Look closer · C" title="Inspect things nearby (C)" aria-label="Inspect or show actions (C)">
-          <span class="icon-slot" data-icon="inspect"></span><small>Inspect</small><kbd>C</kbd>
-        </button>
-        <button id="btn-use" data-qa="pour" class="action-btn primary" aria-label="Use tool or nearby object (E)">
+        <div class="action-side">
+          <button id="btn-tool" data-qa="wheel" class="action-btn small" data-tip="Change tool · Q" aria-label="Change tool (Q)">
+            <span id="tool-glyph" class="icon-slot" data-icon="can"></span><small id="tool-name">Can</small><kbd>Q</kbd>
+          </button>
+          <button id="btn-inspect" class="action-btn small" data-tip="Look closer · C" aria-label="Inspect or show actions (C)">
+            <span class="icon-slot" data-icon="inspect"></span><small>Inspect</small><kbd>C</kbd>
+          </button>
+          <button id="btn-evade" class="action-btn small" data-tip="Sidestep · Space" aria-label="Evade (Space)">
+            <span class="icon-slot" data-icon="evade"></span><small>Evade</small><kbd>Space</kbd>
+          </button>
+        </div>
+        <button id="btn-use" data-qa="pour" class="action-btn primary" data-tip="Use · E" aria-label="Use tool or nearby object (E)">
           <span id="use-glyph" class="icon-slot" data-icon="spark"></span><small id="use-label">Use</small><kbd>E</kbd>
-        </button>
-        <button id="btn-evade" class="action-btn small" data-tip="Dodge danger · Space" title="Evade (Space)" aria-label="Evade (Space)">
-          <span class="icon-slot" data-icon="evade"></span><small>Evade</small><kbd>Space</kbd>
         </button>
       </div>
 

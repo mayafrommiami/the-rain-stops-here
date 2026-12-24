@@ -1,0 +1,10 @@
+Trattatello (Regular): source note
+
+Trattatello is the original title-screen lettering of The Rain Stops Here.
+The copy bundled here was taken from the macOS system font
+/System/Library/Fonts/Supplemental/Trattatello.ttf and subset to the Latin,
+Latin-1 and general-punctuation ranges so the title and loading screens render
+the same on macOS, Windows, Linux and Android without depending on a system
+font. Trattatello is an Apple system typeface; it is included in this project
+at the project owner's request and is not offered under the SIL Open Font
+Licence.

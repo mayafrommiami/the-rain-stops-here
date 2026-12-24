@@ -7,7 +7,7 @@ import { weatherAt } from '../sim/clock.js';
 import { OpenWorld, WORLD_LAYOUT } from './open-world.js';
 import { createLighting } from './lighting.js';
 import { ripeGlowFor, ripeGlowPhase, ripeNightDim, RIPE_GLOW_TAU } from './ripe-glow.js';
-import { growInSpring, growthTween } from './world-wilds.js';
+import { growInSpring, growthTween, STARTER_SQUARES } from './world-wilds.js';
 
 // Crop grow-in timing: a planted seed takes about a second to spring up from
 // its soil mound, and a watering step tweens for about half a second.
@@ -566,15 +566,35 @@ export class GameRenderer {
       const group = new THREE.Group();
       group.position.set(plot.x + stationBase.x, stationSurface, plot.z + stationBase.z);
       group.userData.plotId = plot.id;
-      // Soil tile.
-      const soil = new THREE.Mesh(
-        new THREE.BoxGeometry(1.44, 0.08, 1.24),
-        this.materials.soil || new THREE.MeshStandardMaterial({ color: '#5b3b2c', roughness: 0.94 }),
-      );
+      // Soil tile. Each starter plot follows its own bed build (see
+      // region-kit "Starter garden beds"): the live tile is a shallow inset
+      // under the painted soil, shaped to match so it never pokes out of the
+      // framed, pebble-kerbed, round or mounded beds. The second row (index
+      // 4 and up) keeps the plain rectangular tile.
+      const starter = STARTER_SQUARES[plot.index];
+      const soilMat = this.materials.soil || new THREE.MeshStandardMaterial({ color: '#5b3b2c', roughness: 0.94 });
+      let soilGeo;
+      let soilY = 0.47;
+      if (starter?.pattern === 'rows') { soilGeo = new THREE.BoxGeometry(1.24, 0.06, 1.04); soilY = 0.475; }
+      else if (starter?.pattern === 'criss') { soilGeo = new THREE.BoxGeometry(1.32, 0.06, 1.12); soilY = 0.475; }
+      else if (starter?.pattern === 'ring') { soilGeo = new THREE.CylinderGeometry(0.56, 0.61, 0.06, 20); soilY = 0.49; }
+      else if (starter?.pattern === 'mound') { soilGeo = new THREE.CylinderGeometry(0.36, 0.42, 0.05, 16); soilY = 0.49; }
+      else soilGeo = new THREE.BoxGeometry(1.44, 0.08, 1.24);
+      const soil = new THREE.Mesh(soilGeo, soilMat);
       soil.receiveShadow = true;
-      soil.position.y = 0.47;
+      soil.position.y = soilY;
       soil.castShadow = true;
       group.add(soil);
+      // Where the crop sits and where its ripe glow pool floats depend on how
+      // tall this plot's own bed is (the tomato mound is two tiers high).
+      const bedCropY = starter?.pattern === 'mound' ? 0.705 : 0.51;
+      const bedGlowY = starter?.pattern === 'mound' ? 0.725
+        : starter?.pattern === 'ring' ? 0.572
+          : starter?.pattern === 'criss' ? 0.562
+            : starter?.pattern === 'rows' ? 0.572
+              : 0.568;
+      group.userData.cropY = bedCropY;
+      group.userData.glowY = bedGlowY;
       if (plot.plant) {
         const crop = CROPS[plot.plant.cropId];
         const g = plot.plant.growth;
@@ -589,7 +609,7 @@ export class GameRenderer {
           growth: 0.28 + Math.min(1, g) * 0.9,
           seed: plot.index * 13 + state.calendar.day,
         });
-        cropPlant.position.y = 0.51;
+        cropPlant.position.y = group.userData.cropY ?? 0.51;
         cropPlant.rotation.y = plot.index * 1.37;
         cropPlant.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         group.add(cropPlant);
@@ -609,7 +629,7 @@ export class GameRenderer {
           // A kicked-up soil mound the shoot breaks through, then leaves behind.
           const moundMat = this.materials.soil || new THREE.MeshStandardMaterial({ color: '#5b3b2c', roughness: 0.94 });
           const mound = new THREE.Mesh(new THREE.SphereGeometry(0.17, 9, 7), moundMat);
-          mound.position.set(0, 0.515, 0);
+          mound.position.set(0, (group.userData.cropY ?? 0.51) - 0.005, 0);
           mound.scale.set(1.25, 0.42, 1.05);
           mound.castShadow = false; mound.receiveShadow = true;
           group.add(mound);
@@ -871,14 +891,14 @@ export class GameRenderer {
     // The station's painted tilled bed tops out at local 0.545 with furrows at
     // 0.56 (region-kit "Starter garden beds"), so the pool floats just above
     // them; the second bed's live soil tile sits lower and still reads flush.
-    ground.position.set(0, 0.568, 0);
+    ground.position.set(0, plotGroup.userData.glowY ?? 0.568, 0);
     ground.scale.set(info.poolWidth, info.poolDepth, 1);
     ground.renderOrder = 4;
     glowRoot.add(ground);
 
     // Aura hangs from the plant's base so it leans with the crop's sway.
     const sway = new THREE.Group();
-    sway.position.set(0, 0.51, 0);
+    sway.position.set(0, plotGroup.userData.cropY ?? 0.51, 0);
     glowRoot.add(sway);
 
     const haloMat = own(new THREE.SpriteMaterial({

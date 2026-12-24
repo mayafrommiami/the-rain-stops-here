@@ -1,14 +1,12 @@
 # Local font sources
 
-All fonts are bundled locally in this directory. The game does not request fonts from a runtime font service or CDN.
+All fonts are bundled locally in this directory. The game does not request fonts from a runtime font service or CDN. Each face is embedded in `site/src/styles.css` as a base64 WOFF2 data URI, and the single-file offline build inlines that stylesheet, so the lettering renders the same on macOS, Windows, Linux and Android.
 
-| Family | Package version | Files | License |
+| Family | Source | Files | Licence / note |
 |---|---|---|---|
-| Fredoka | `@fontsource/fredoka` 5.3.1 | Latin 400, 600, 700 WOFF2 | `fredoka-OFL.txt` |
-| Chewy | `@fontsource/chewy` 5.3.1 | Latin 400 WOFF2 | `chewy-OFL.txt` |
-| DM Sans | `@fontsource/dm-sans` 5.3.1 | Latin 400, 500, 700 WOFF2 | `dm-sans-OFL.txt` |
-| Caveat | `@fontsource/caveat` 5.3.1 | Latin 400, 700 WOFF2 | `caveat-OFL.txt` |
+| Trattatello | macOS system font `/System/Library/Fonts/Supplemental/Trattatello.ttf`, subset to Latin + punctuation and converted to WOFF2 | `trattatello-latin-400-normal.woff2` | Apple system typeface, bundled at the project owner's request; see `trattatello-SOURCE.txt` (not SIL OFL) |
+| Shantell Sans | `@fontsource/shantell-sans` 5.3.1 (Google Fonts, by Shantell Martin and Arrow Type) | Latin 400, 500, 600, 700, 800 WOFF2 | `shantell-sans-OFL.txt` (SIL Open Font Licence 1.1) |
 
-Package integrity metadata was verified against npm `dist.integrity` values before extraction. See `/Users/maya/rain-deps/metadata/font-package-verification.json` for the machine-readable verification report.
+Trattatello is the original title lettering of The Rain Stops Here: it is used only for the title screen and the loading screen. Shantell Sans, an artist-drawn hand made for reading, is the menu and UI face for everything else: headings, buttons, tabs, tickets, body copy, labels, keycaps, film captions and the painted signs in the world.
 
-Font files are used for display headings, playful controls, readable body text, and handwritten journal/note accents. The font files and license notices are included so the game remains self-contained offline.
+Source files for the type review live at `/Users/maya/Desktop/TRSH-font-review-2026-12-24/fonts/files/`. The Trattatello subset was produced with `fontTools.subset` (unicodes U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-205E, U+2190-2193, U+00D7, U+2022, U+2026; `--layout-features='*' --flavor=woff2`).

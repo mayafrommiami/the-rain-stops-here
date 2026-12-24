@@ -129,17 +129,20 @@ export function dressStationWilds(ctx) {
     red: { cap: capRed, gill: gillCream },
     violet: { cap: capViolet, gill: gillMagenta },
   };
+  // Deep, still water: a darker teal with a quieter glint so the pond sits
+  // into the mossy bank instead of reading as a bright pool. The bed and the
+  // mud bank deepen with it; the ripples and glints drop in opacity to match.
   const waterMat = new THREE.MeshPhysicalMaterial({
-    name: 'Dragon pond water', color: 0x2c7d8c, roughness: 0.14, metalness: 0.12,
-    transparent: true, opacity: 0.9, clearcoat: 0.7, clearcoatRoughness: 0.12,
-    emissive: 0x0a2f38, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    name: 'Dragon pond water', color: 0x1a4553, roughness: 0.16, metalness: 0.1,
+    transparent: true, opacity: 0.94, clearcoat: 0.55, clearcoatRoughness: 0.14,
+    emissive: 0x071e27, emissiveIntensity: 0.28, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
   });
-  const waterDeep = new THREE.MeshBasicMaterial({ name: 'Pond depth', color: 0x143f4c, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const waterGlint = new THREE.MeshBasicMaterial({ name: 'Pond glint', color: 0xcdf3ee, transparent: true, opacity: 0.5, depthWrite: false });
-  const mudMat = mat('Pond bank mud', 0x2c3029, { rough: 0.97 });
+  const waterDeep = new THREE.MeshBasicMaterial({ name: 'Pond depth', color: 0x0c2933, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const waterGlint = new THREE.MeshBasicMaterial({ name: 'Pond glint', color: 0x9cc9cb, transparent: true, opacity: 0.3, depthWrite: false });
+  const mudMat = mat('Pond bank mud', 0x20241f, { rough: 0.97 });
   const reedMat = mat('Pond reed', 0x5f7d4a, { rough: 0.9 });
   const reedHead = mat('Cattail', 0x6b4a30, { rough: 0.9 });
-  const padMat = mat('Lily pad', 0x4d8a58, { rough: 0.7, emissive: 0x0d2414, ei: 0.3, side: THREE.DoubleSide });
+  const padMat = mat('Lily pad', 0x3f7249, { rough: 0.7, emissive: 0x0b1f11, ei: 0.25, side: THREE.DoubleSide });
   const lotusMat = mat('Lotus petal', 0xf3b6cf, { rough: 0.6, emissive: 0x4a1e30, ei: 0.3 });
   const lotusCore = mat('Lotus heart', 0xffe07a, { emissive: 0xd99a2a, ei: 1.1, rough: 0.5 });
 
@@ -479,7 +482,7 @@ function buildDragonPond(ctx, g, M) {
   // Water: deep centre film, main clear coat surface and two bright glints.
   ctx.circle(1, M.waterMat, x, waterY, z, { parent: grp, rot: [-Math.PI / 2, 0, 0.05], scale: [rx, rz, 1], seg: 36, cast: false });
   ctx.circle(1, M.waterDeep, x + 0.1, waterY + 0.004, z + 0.05, { parent: grp, rot: [-Math.PI / 2, 0, 0.3], scale: [rx * 0.62, rz * 0.56, 1], seg: 24, cast: false });
-  const glintMat = new THREE.MeshBasicMaterial({ name: 'Pond glint strip', color: 0xd6f6f0, transparent: true, opacity: 0.4, depthWrite: false });
+  const glintMat = new THREE.MeshBasicMaterial({ name: 'Pond glint strip', color: 0xa2cfd1, transparent: true, opacity: 0.26, depthWrite: false });
   ctx.circle(1, glintMat, x - 0.5, waterY + 0.007, z - 0.22, { parent: grp, rot: [-Math.PI / 2, 0, 0.45], scale: [0.7, 0.12, 1], seg: 12, cast: false });
   ctx.circle(1, glintMat, x + 0.35, waterY + 0.007, z + 0.3, { parent: grp, rot: [-Math.PI / 2, 0, -0.2], scale: [0.46, 0.09, 1], seg: 12, cast: false });
   // Rim stones around the bank.
@@ -520,7 +523,7 @@ function buildDragonPond(ctx, g, M) {
   const ripples = [];
   const rippleSpots = [[-0.5, 0.1, 0], [0.55, 0.35, 0.35], [0.1, -0.45, 0.6], [-0.95, -0.3, 0.2], [0.9, -0.25, 0.8], [-0.15, 0.5, 0.5]];
   for (const [dx, dz, phase] of rippleSpots) {
-    const rm = new THREE.MeshBasicMaterial({ name: 'Pond ripple', color: 0xd9f7f1, transparent: true, opacity: 0.5, depthWrite: false });
+    const rm = new THREE.MeshBasicMaterial({ name: 'Pond ripple', color: 0xaed6d8, transparent: true, opacity: 0.32, depthWrite: false });
     const ring = ctx.mesh(new THREE.TorusGeometry(1, 0.035, 5, 22), rm, x + dx, waterY + 0.016, z + dz, { parent: grp, rot: [Math.PI / 2, 0, 0], seg: 20, cast: false, noBlocker: true });
     ring.userData.noBlocker = true;
     ripples.push({ ring, mat: rm, phase });

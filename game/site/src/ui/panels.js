@@ -1008,7 +1008,7 @@ export function renderMap(app, selectedRegion = null) {
           <path d="M88 52 l3.4 3.4 l-3.4 3.4 l-3.4 -3.4 Z"/><path d="M392 52 l3.4 3.4 l-3.4 3.4 l-3.4 -3.4 Z"/>
         </g>
         <path d="M98 55 c 5 -7 12 -7 14 -1 c -2 6 -9 6 -14 1 M382 55 c -5 -7 -12 -7 -14 -1 c 2 6 9 6 14 1" fill="none" stroke="#a25c3d" stroke-width="1.5" stroke-linecap="round"/>
-        <text x="240" y="61" text-anchor="middle" font-family="'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif" font-size="25" font-weight="600" letter-spacing="4.2" fill="#5e3524">THE VALLEY LINE</text>
+        <text x="240" y="61" text-anchor="middle" font-family="'Shantell Sans', cursive, sans-serif" font-size="25" font-weight="600" letter-spacing="4.2" fill="#5e3524">THE VALLEY LINE</text>
         <path d="M150 73 Q 200 70 240 73 T 330 72" fill="none" stroke="#b07e58" stroke-width="1.4" stroke-dasharray="1 5" stroke-linecap="round"/>
       </svg>`;
   // Ornate eight-point compass rose with N/E/S/W.
@@ -1031,7 +1031,7 @@ export function renderMap(app, selectedRegion = null) {
           <circle r="2.2" fill="#7f4a33"/>
         </g>
         <path d="M60 2 l3.4 6 l-3.4 4.6 l-3.4 -4.6 Z" fill="#c06a48" stroke="#6e3d29" stroke-width=".9" stroke-linejoin="round"/>
-        <g font-family="'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif" font-size="17" font-weight="600" fill="#6b3f2b" text-anchor="middle">
+        <g font-family="'Shantell Sans', cursive, sans-serif" font-size="17" font-weight="600" fill="#6b3f2b" text-anchor="middle">
           <text x="60" y="36">N</text><text x="112" y="86">E</text><text x="60" y="146">S</text><text x="9" y="86">W</text>
         </g>
       </svg>`;
@@ -1229,56 +1229,176 @@ export function renderBuild(app, selectedPlan = null, buildMode = null) {
 
 // ---------- Ticket desk: paper tickets + conductor's punch ----------
 
-// Per-mode ink: tilt, rubber stamp, stub wording and the paint on the little
-// train scribble that replaces the old plain-text line on every ticket.
+// Per-mode ink: tilt, rubber stamp, stub wording, the hand-cut silhouette seed
+// and the paint on the ticket's own train. Every colour sits low on the
+// saturation dial so the desk reads as printed vintage card, not signal red.
 const TICKET_INK = {
-  hearth: { tilt: '-1.3deg', stamp: 'PATIENT', stub: 'ADMIT', ink: '#8a3a22', wash: '#f2b24f', wash2: '#e2574a', logo: -2.4 },
-  wanderer: { tilt: '0.9deg', stamp: 'INTENDED', stub: 'ADMIT', ink: '#2c4f6b', wash: '#7fc0bc', wash2: '#e2ac52', logo: 1.6 },
-  wild: { tilt: '-0.7deg', stamp: 'BOLDER', stub: 'ADMIT', ink: '#33552c', wash: '#a8c86a', wash2: '#e8853c', logo: -1.2 },
-  custom: { tilt: '1.2deg', stamp: 'TUNABLE', stub: 'ADMIT', ink: '#4a3370', wash: '#c0a4e8', wash2: '#f0b85a', logo: 2 },
-  oneWay: { tilt: '-0.5deg', stamp: 'ONE WAY', stub: 'ONE WAY', ink: '#7a2436', wash: '#f0a4b4', wash2: '#b0321f', logo: 0.6 },
+  hearth: { tilt: '-1.3deg', stamp: 'PATIENT', stub: 'ADMIT', ink: '#82513f', wash: '#d8b57f', wash2: '#b98377', logo: -2.4, cut: 11 },
+  wanderer: { tilt: '0.9deg', stamp: 'INTENDED', stub: 'ADMIT', ink: '#3b5265', wash: '#93b5b2', wash2: '#cdb07f', logo: 1.6, cut: 23 },
+  wild: { tilt: '-0.7deg', stamp: 'BOLDER', stub: 'ADMIT', ink: '#45573e', wash: '#a9b98c', wash2: '#c69773', logo: -1.2, cut: 37 },
+  custom: { tilt: '1.2deg', stamp: 'TUNABLE', stub: 'ADMIT', ink: '#4f4066', wash: '#b0a2c9', wash2: '#cfb27f', logo: 2, cut: 51 },
+  oneWay: { tilt: '-0.5deg', stamp: 'ONE WAY', stub: 'ONE WAY', ink: '#6e3d48', wash: '#c7a1a8', wash2: '#8f574c', logo: 0.6, cut: 67 },
 };
 
-// A wobbly cartoon train: choo-choo stack and steam, a boiler with a cab, a
-// carriage and a crate car, lumpy wheels and a hand-inked rail. Colours and
-// tilt come from the ticket's ink so each mode's train feels its own.
-function trainScribble(ink) {
-  return `<svg class="tk-train" viewBox="0 0 152 36" aria-hidden="true" focusable="false" style="--tk-ink:${ink.ink};--tk-wash:${ink.wash};--tk-wash2:${ink.wash2};transform:rotate(${ink.logo}deg)">
-    <path class="ink" d="M22.6 8.2c-1.8-3 .4-5.8 3.4-5.4 1-2.8 4.6-3.4 6.4-1 2.2-1.2 4.8.4 4.8 2.8 2 .2 3 2 2.4 3.8"/>
-    <path class="ink" d="M14.8 12.2c-2.2-.4-3-2.6-2-4.4M39.6 5.8c1.8-1.6 4.2-1.2 5 .8"/>
-    <path class="fill2 ink" d="M34.2 17.4l1.6-7.6 6.6-.8 1.2 8.4z"/>
-    <path class="ink" d="M33.4 9.8c2.6-.8 5.6-1 8.4-.8"/>
-    <path class="fill ink" d="M30 17.6c8.6-1.4 20.4-1 29.2.2 2.6 1.6 3.4 5.4 2 9.2-8.8 1.2-21.4 1.2-30.6.2-1.6-2.6-1.8-7-.6-9.6z"/>
-    <path class="fill2 ink" d="M59 17.6l1.2-8.4 10-.6 2 9z"/>
-    <path class="fill ink" d="M61.8 12.2l6.6-.4.8 3.6-7.2.4z"/>
-    <path class="ink" d="M58.4 9.4c4.4-.9 8.8-1 13.2-.6"/>
-    <path class="fill2 ink" d="M29.8 27l-5.6 3.4 6.4.8z"/>
-    <ellipse class="fill ink" cx="37.4" cy="29" rx="4" ry="4.3"/>
-    <ellipse class="fill ink" cx="48.8" cy="29.2" rx="4.2" ry="4.5"/>
-    <ellipse class="fill2 ink" cx="63.6" cy="28.8" rx="3.4" ry="3.9"/>
-    <path class="ink" d="M37.4 29l.2-.2M48.8 29.2l-.2.1M63.6 28.8v.1"/>
-    <path class="ink" d="M68.8 24.6c2.6-.8 4.2-.8 6.6-.2"/>
-    <path class="fill ink" d="M76.8 18.4c5.2-.9 10.6-.8 15.8.2 1.4 2.4 1.6 6 .6 9-5.6 1-11.4 1-16.8.2-1.2-2.8-1.2-6.4.4-9.4z"/>
-    <path class="fill2 ink" d="M80 19.8c2.2-.4 4.6-.4 6.8-.4l.4 3.6-7.4.4zM89 19.6c1.8-.2 3.4-.2 4.8-.2l.6 3.4-5.2.3z"/>
-    <ellipse class="fill2 ink" cx="82.8" cy="29.2" rx="3" ry="3.3"/>
-    <ellipse class="fill2 ink" cx="93" cy="29.2" rx="3" ry="3.3"/>
-    <path class="ink" d="M98.4 23.8c2-.6 3.6-.6 5.6-.2"/>
-    <path class="fill ink" d="M105 20.6c4-.7 8-.6 11.8.2 1 1.8 1.2 4.4.4 6.8-4 .8-8.4.8-12.6.2-.8-2.2-.8-4.8.4-7.2z"/>
-    <ellipse class="fill2 ink" cx="109.4" cy="28.8" rx="2.7" ry="3"/>
-    <ellipse class="fill2 ink" cx="117.4" cy="28.8" rx="2.7" ry="3"/>
-    <path class="ink" d="M6 33.2c22-1.6 46-1.8 70-1.4s48 .4 70-1"/>
-    <path class="ink" d="M14 33.8l-1.6 2M28 33.1l-1.2 2.2M44 32.8l-1 2.2M62 32.8v2.2M82 32.9l.8 2.2M100 33l1 2.2M120 33.2l1.4 2"/>
-    <path class="ink" d="M18 20.8c-2.6.2-5 .8-7 2M20.8 24.6c-1.8.4-3.4 1-4.6 1.8"/>
-  </svg>`;
+// A hand-cut ticket silhouette: a torn, gently wavy rectangle with the odd nick
+// bitten out of the edge. Seeded per mode, so no two tickets share an outline.
+function ticketCut(seed) {
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const w = () => (rnd() - 0.5) * 2;
+  const pts = [];
+  const push = (x, y) => pts.push(`${Math.max(0, Math.min(100, x)).toFixed(2)}% ${Math.max(0, Math.min(100, y)).toFixed(2)}%`);
+  push(1.4 + w() * 0.5, 3.6 + w() * 0.8);
+  for (let i = 1; i <= 10; i += 1) {
+    const x = 1.4 + (i / 10) * 97.2;
+    const nick = rnd() < 0.18 ? 1.1 + rnd() * 0.9 : 0;
+    push(x + w() * 0.42, 1.4 + Math.abs(w()) * 1.1 + nick);
+  }
+  push(98.6 + w() * 0.4, 3.4 + w() * 0.8);
+  for (let i = 1; i <= 6; i += 1) push(98.7 + w() * 0.6, 3.4 + (i / 7) * 93.2);
+  push(98.5 + w() * 0.4, 96.6 + w() * 0.7);
+  for (let i = 1; i <= 10; i += 1) {
+    const x = 98.6 - (i / 10) * 97.2;
+    const nick = rnd() < 0.18 ? 1.1 + rnd() * 0.9 : 0;
+    push(x + w() * 0.42, 98.6 - Math.abs(w()) * 1.1 - nick);
+  }
+  push(1.4 + w() * 0.4, 96.6 + w() * 0.7);
+  for (let i = 1; i <= 6; i += 1) push(1.3 + w() * 0.6, 96.6 - (i / 7) * 93.2);
+  return `polygon(${pts.join(',')})`;
+}
+
+// Five hand-scribbled trains, one per ticket: a round kettle tank engine with a
+// sprout cart (Hearth), a streamlined porthole railcar with a pennant
+// (Wanderer), a tall-stacked logger hauling a tree (Wild), a riveted box engine
+// with a gear and a gauge (Custom), and a long lantern-lit sleeper with a
+// one-way arrow (One-Way). Same ink classes, different bones.
+const TRAIN_ART = {
+  hearth: `
+    <path class="ink" d="M47 8.2c-1.8-2.6.2-5.2 3-4.8 1-2.6 4.4-3 6-.6 2-1 4.4.4 4.4 2.6 1.8.2 2.8 1.8 2.2 3.6"/>
+    <path class="ink" d="M31.4 12.2c-2-.6-2.6-2.4-1.8-4"/>
+    <ellipse class="fill ink" cx="34" cy="23.2" rx="17.4" ry="9.4"/>
+    <path class="fill2 ink" d="M30.4 14.6c.2-3 2-4.8 4.8-4.8s4.6 1.8 4.8 4.8z"/>
+    <path class="fill ink" d="M44.8 15.2l.8-6.8h5.4l.8 6.8z"/>
+    <path class="fill2 ink" d="M51.6 26.2V14.4c0-1.6 1-2.6 2.4-2.8l8.6-.6c1.4.2 2.2 1.2 2.2 2.6v12.6z"/>
+    <circle class="fill ink" cx="58" cy="18.4" r="2.7"/>
+    <path class="fill2 ink" d="M15.6 26.2l-6.6 4.6 8.4 1z"/>
+    <circle class="fill ink" cx="26" cy="30.6" r="4.2"/>
+    <circle class="fill ink" cx="41.4" cy="30.6" r="4.4"/>
+    <circle class="fill2 ink" cx="58" cy="31" r="3.3"/>
+    <path class="ink" d="M26 30.6l.2-.2M41.4 30.6l-.2.1M58 31v.1"/>
+    <path class="fill ink" d="M70 24.6h20l-1.4 7H71.4z"/>
+    <circle class="fill2 ink" cx="75.4" cy="31.4" r="2.9"/>
+    <circle class="fill2 ink" cx="85" cy="31.4" r="2.9"/>
+    <path class="fill2 ink" d="M78.2 24.6l.8-4.8h5l.8 4.8z"/>
+    <path class="fill ink" d="M81.6 19.8c-.4-2.6 1.4-4.6 4.4-5.2.4 2.8-1.2 4.8-4.4 5.2z"/>
+    <path class="ink" d="M6 33.4c24-1.4 48-1.6 72-1.2s48 .4 68-.8"/>
+    <path class="ink" d="M16 34l-1.4 1.8M32 33.4l-1 2M50 33.2v2M70 33.2l.6 2M90 33.2l1 2M108 33.3l1.2 1.9M124 33.4l1.2 1.7"/>
+    <path class="ink" d="M12 20.6c-2.6.2-5 .8-7 2M14.6 24.6c-1.8.4-3.4 1-4.6 1.8"/>
+  `,
+  wanderer: `
+    <path class="ink" d="M62 13.6l3.6-6.4 3.6 6.4M65.6 7.4V2.8l9.4-1-3 2.8 3 2.8-9.4.4"/>
+    <path class="fill ink" d="M13.6 23.6c5.4-4.8 12.6-7.6 22.6-8.8 13.6-1.6 34-1.6 47.6.2 6.2.8 10.6 3.2 13.4 6.2 4.4.2 8.6 1.2 12.2 2.8-3.4 2.6-9 3.6-16 4-15 1-36.6 1-50 .4-12-.4-22.8-.8-29.8-4.8z"/>
+    <path class="fill2 ink" d="M26.4 21.2l8.6-4.4 1.4 5-8.8 1.8z"/>
+    <circle class="fill2 ink" cx="46" cy="20" r="3.3"/>
+    <circle class="fill2 ink" cx="58" cy="19.6" r="3.3"/>
+    <circle class="fill2 ink" cx="70" cy="19.6" r="3.3"/>
+    <circle class="fill2 ink" cx="82" cy="20" r="3.1"/>
+    <circle class="fill2 ink" cx="92.4" cy="20.6" r="2.6"/>
+    <path class="ink" d="M40 14.2l2.6-4.4c1.8-2.6 5.6-3 7.6-.8 2-1.2 4.8-.2 5.2 2"/>
+    <path class="fill ink" d="M56.4 13.2l1-3.8h8l.8 3.8z"/>
+    <circle class="fill2 ink" cx="38" cy="29.6" r="3.5"/>
+    <circle class="fill2 ink" cx="60" cy="29.8" r="3.5"/>
+    <circle class="fill2 ink" cx="84" cy="29.8" r="3.5"/>
+    <path class="ink" d="M38 29.6l.2-.2M60 29.8l-.2.1M84 29.8v.1"/>
+    <path class="ink" d="M104 14.6c5-.8 10-1.4 16-1.6M108 19.4c4-.6 8-.8 12-1"/>
+    <path class="ink" d="M6 33.4c24-1.2 50-1.4 74-1.2s46 .4 66-.6"/>
+    <path class="ink" d="M20 34l-1.4 1.8M42 33.6l-1 2M66 33.4v2M92 33.4l.8 2M116 33.4l1 1.8"/>
+  `,
+  wild: `
+    <path class="ink" d="M32.6 8.2c-1.8-2.6.2-5.2 3-4.8 1-2.6 4.4-3 6-.6 2.2-1 4.8.6 4.6 3 1.8.4 2.6 2.2 2 3.8"/>
+    <path class="ink" d="M50.6 6.2c1.8-.6 3.8 0 4.8 1.6 1.6.2 2.6 1.6 2.4 3"/>
+    <path class="fill2 ink" d="M10 32.4l6.4-9.4 6.6-.4-2 9.8z"/>
+    <path class="ink" d="M17.4 23.4l-1.4 4.6M20.6 23l-1.6 5M16.6 28.4l4.4.2M14.6 31l6.4.2"/>
+    <rect class="fill ink" x="22.6" y="16.6" width="26" height="12.4" rx="3.4"/>
+    <path class="fill2 ink" d="M28.6 16.6l1.6-8.2h5.4l1.4 8.2z"/>
+    <path class="ink" d="M28.8 11.2h8"/>
+    <path class="fill2 ink" d="M42 16.4c0-2.8 1.2-4.4 3-4.7 1.8.3 3 1.9 3 4.7z"/>
+    <path class="fill ink" d="M48.6 29V14.6l12.2-1.6V29z"/>
+    <path class="fill2 ink" d="M51 17h7.4v4.8H51z"/>
+    <path class="fill2 ink" d="M55.4 12.4l.8-4.2h4l.8 4.2z"/>
+    <circle class="fill ink" cx="27" cy="30.6" r="4.2"/>
+    <circle class="fill ink" cx="39.6" cy="30.6" r="4.2"/>
+    <circle class="fill2 ink" cx="56.4" cy="30.8" r="3.4"/>
+    <path class="ink" d="M27 30.6h12.6M39.6 30.6l.2-.2M56.4 30.8v.1"/>
+    <path class="fill ink" d="M67 25.4h31v5.8H67z"/>
+    <circle class="fill2 ink" cx="73.4" cy="31.6" r="2.8"/>
+    <circle class="fill2 ink" cx="90" cy="31.6" r="2.8"/>
+    <path class="ink" d="M82 25.4v-7.4"/>
+    <path class="fill2 ink" d="M82 18.4c-4.8.2-7.8-2.2-7.6-5.6 2.6.2 4.6 1 6 2.4.2-2.6 1.6-4.6 4-5.8 2 1.2 3.2 3 3.4 5.6 1.6-1.2 3.6-1.8 5.6-1.8.4 3.2-2.2 5.4-6.6 5.2z"/>
+    <path class="ink" d="M6 33.4c24-1.4 48-1.4 72-1.2s46 .4 66-.8"/>
+    <path class="ink" d="M18 34l-1.4 1.8M36 33.4l-1 2M54 33.2v2M74 33.2l.6 2M94 33.2l1 2M112 33.3l1.2 1.8M128 33.4l1.2 1.7"/>
+  `,
+  custom: `
+    <path class="fill ink" d="M22.6 15.2h28.2v13.4H22.6z"/>
+    <path class="fill2 ink" d="M27.4 15.2l.8-7.8h5.6l.8 7.8z"/>
+    <path class="ink" d="M28 11.6h5.8"/>
+    <path class="ink" d="M42.4 15.2v-5.4c0-2.2 1.8-3.2 3.8-2.4l3.6 1.4"/>
+    <circle class="fill2 ink" cx="51.4" cy="9.4" r="2.2"/>
+    <circle class="fill2 ink" cx="35" cy="21.8" r="4.6"/>
+    <path class="ink" d="M35 16.4v10.8M29.6 21.8h10.8M31.2 18l7.6 7.6M38.8 18l-7.6 7.6"/>
+    <circle class="fill ink" cx="35" cy="21.8" r="1.5"/>
+    <path class="ink" d="M25.6 17.2l.2-.2M25.6 20.4l.2-.2M25.6 24.6l.2-.2M47.2 17.2l.2-.2M47.2 20.4l.2-.2M47.2 24.6l.2-.2"/>
+    <path class="fill ink" d="M50.8 28.6V13.4h12.8v15.2z"/>
+    <circle class="fill2 ink" cx="57.2" cy="18.6" r="3"/>
+    <path class="ink" d="M57.2 18.6l1.8-2.2"/>
+    <rect class="fill ink" x="54" y="23.2" width="6" height="3.4" rx=".8"/>
+    <path class="fill2 ink" d="M13.8 28.2l5.8-4.6 3.4 4.6-2.2 3.6h-6z"/>
+    <circle class="fill ink" cx="27.2" cy="30.6" r="4"/>
+    <circle class="fill ink" cx="41.4" cy="30.6" r="4"/>
+    <path class="ink" d="M27.2 30.6h14.2M22 30.6l-2.4 1.6"/>
+    <circle class="fill2 ink" cx="57.6" cy="31" r="3.2"/>
+    <path class="fill2 ink" d="M68.2 24.2l1.8-6h18l2 6v7.2h-21.8z"/>
+    <path class="ink" d="M68.8 24.2h20.4"/>
+    <path class="ink" d="M74 18.2c0-2 1.4-3.4 3.4-3.4s3.4 1.4 3.4 3.4"/>
+    <circle class="fill2 ink" cx="74.4" cy="31.4" r="2.9"/>
+    <circle class="fill2 ink" cx="86" cy="31.4" r="2.9"/>
+    <path class="ink" d="M6 33.4c22-1.2 46-1.4 70-1.2s48 .4 68-.8"/>
+    <path class="ink" d="M16 34l-1.4 1.8M34 33.4l-1 2M52 33.2v2M72 33.2l.6 2M92 33.2l1 2M110 33.3l1.2 1.8"/>
+  `,
+  oneWay: `
+    <path class="ink" d="M30.4 7.8c-1.8-2.4-.2-4.6 2.4-4.4 1.2-2.4 4.6-2.2 5.2.2 2 .2 2.8 2 2 3.8"/>
+    <path class="fill ink" d="M17.4 27.8c-1.8-2-1.8-5 .4-6.8l12.4-9.8c2.2-1.6 4.8-2.4 7.8-2.6l51.6-1.6c4.8-.2 8 1.8 9 5.2l1.4 5.2c.8 3.2.2 6.4-2 8.4-9.8 2.6-24.6 3.2-38.2 3-14.6-.2-29.4-.8-41.6-1.8z"/>
+    <path class="fill2 ink" d="M24.6 17.8l1.8-5.2h4.8l1 5.2z"/>
+    <circle class="fill2 ink" cx="21.4" cy="19.6" r="2.7"/>
+    <path class="ink" d="M15.4 19.6l-3.2-.6M15.6 21.8l-2.6 1.2M16.6 17.4l-2.2-1.8"/>
+    <path class="fill2 ink" d="M17 26.2l-5.6 4.8 8.8 1.2z"/>
+    <rect class="ink" x="36.8" y="17.2" width="8.4" height="6.4" rx="1.6"/>
+    <rect class="fill2 ink" x="49.4" y="17" width="8.4" height="6.4" rx="1.6"/>
+    <rect class="ink" x="62" y="16.8" width="8.4" height="6.4" rx="1.6"/>
+    <rect class="ink" x="74.6" y="16.8" width="8.4" height="6.4" rx="1.6"/>
+    <rect class="ink" x="87.2" y="16.8" width="8.4" height="6.4" rx="1.6"/>
+    <path class="ink" d="M64 26.6h15.4M75.2 23.8l3.6 2.8-3.6 2.8"/>
+    <circle class="fill ink" cx="31" cy="30.4" r="4.4"/>
+    <circle class="fill2 ink" cx="54.6" cy="31" r="3"/>
+    <circle class="fill ink" cx="80" cy="30.6" r="4.4"/>
+    <path class="ink" d="M31 30.4l.2-.2M54.6 31v.1M80 30.6l-.2.1"/>
+    <path class="ink" d="M6 33.4c24-1.2 50-1.4 74-1.2s46 .4 66-.6"/>
+    <path class="ink" d="M22 34l-1.4 1.8M46 33.6l-1 2M70 33.4v2M96 33.4l.8 2M118 33.4l1.2 1.8"/>
+  `,
+};
+
+function trainScribble(ink, mode = 'hearth') {
+  const art = TRAIN_ART[mode] || TRAIN_ART.hearth;
+  return `<svg class="tk-train tk-train-${mode}" viewBox="0 0 152 36" aria-hidden="true" focusable="false" style="--tk-ink:${ink.ink};--tk-wash:${ink.wash};--tk-wash2:${ink.wash2};transform:rotate(${ink.logo}deg)">${art}</svg>`;
 }
 const TK_NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.23 0 0 0 0 0.1 0 0 0 0.26 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E\")";
-const TK_PAPER = `${TK_NOISE} 0 0 / 150px 150px, linear-gradient(168deg, #f9eccd 0%, #f2dfb6 48%, #e7cd97 100%)`;
+const TK_PAPER = `${TK_NOISE} 0 0 / 150px 150px, linear-gradient(168deg, #f4ead5 0%, #eee1c8 48%, #e3d3b6 100%)`;
 const TICKET_CSS = `<style>
 .tk-desk { position: relative; }
 .tk-grid.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 26px; padding: 6px 5px 10px; perspective: 900px; }
 .tk-grid .tk-ticket {
   --tk-tilt: 0deg; position: relative; display: block; width: 100%; margin: 0; padding: 0;
-  border: 0; border-radius: 8px 6px 9px 7px; background: none; box-shadow: none; color: #3d2b1c;
+  border: 0; border-radius: 18px 13px 19px 15px / 15px 19px 13px 17px; background: none; box-shadow: none; color: #3d2b1c;
   text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent;
   transform: rotate(var(--tk-tilt)); transform-origin: 50% 60%;
   filter: drop-shadow(0 1px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 4px 4px rgba(66, 40, 18, 0.3));
@@ -1286,34 +1406,27 @@ const TICKET_CSS = `<style>
 }
 .tk-grid .tk-ticket.oneway { grid-column: 1 / -1; }
 .tk-grid .tk-paper {
-  position: relative; display: flex; align-items: stretch; width: 100%; min-height: 108px; border-radius: inherit;
+  position: relative; display: flex; align-items: stretch; width: 100%; min-height: 108px; border-radius: 0;
+  clip-path: var(--tk-cut, polygon(0 0, 100% 0, 100% 100%, 0 100%));
   background:
     radial-gradient(90% 130% at 8% 0%, rgba(255, 253, 242, 0.92) 0%, rgba(255, 250, 233, 0) 54%),
     radial-gradient(75% 95% at 96% 100%, rgba(140, 90, 42, 0.28) 0%, rgba(140, 90, 42, 0) 62%),
     radial-gradient(48% 62% at 70% 14%, rgba(166, 114, 54, 0.16) 0%, rgba(166, 114, 54, 0) 70%),
     radial-gradient(34% 44% at 26% 90%, rgba(146, 96, 46, 0.16) 0%, transparent 72%),
     ${TK_PAPER};
-  -webkit-mask:
-    radial-gradient(circle at 8px 0, transparent 4px, #000 4.7px) 0 0 / 16px 100% repeat-x,
-    radial-gradient(circle at 8px 100%, transparent 4px, #000 4.7px) 0 0 / 16px 100% repeat-x;
-  -webkit-mask-composite: source-in;
-  mask:
-    radial-gradient(circle at 8px 0, transparent 4px, #000 4.7px) 0 0 / 16px 100% repeat-x,
-    radial-gradient(circle at 8px 100%, transparent 4px, #000 4.7px) 0 0 / 16px 100% repeat-x;
-  mask-composite: intersect;
 }
 .tk-grid .tk-paper::before {
   content: ""; position: absolute; inset: 5px 6px; pointer-events: none;
-  border: 1.4px solid rgba(120, 74, 40, 0.42);
-  border-radius: 9px 14px 10px 13px / 12px 9px 14px 10px; transform: rotate(-0.15deg);
+  border: 0; border-radius: 0; transform: rotate(-0.15deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 110' preserveAspectRatio='none'%3E%3Cpath d='M10 8C60 4 130 8 200 6S340 3 390 8C395 38 389 76 393 103C330 108 270 104 200 107S52 110 8 104C4 76 10 42 6 11Z' fill='none' stroke='%23875c40' stroke-opacity='.55' stroke-width='1.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 .tk-main { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 11px 12px 10px 17px; }
 .tk-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-right: 2px; }
-.tk-line { font-family: var(--sans); font-size: 0.52rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #8a5a36; white-space: nowrap; }
-.tk-serial { font-family: var(--hand); font-size: 1rem; font-weight: 700; line-height: 1; color: #8f4a2c; transform: rotate(-3deg); }
+.tk-line { font-family: var(--sans); font-size: 0.52rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #82604a; white-space: nowrap; }
+.tk-serial { font-family: var(--hand); font-size: 1rem; font-weight: 700; line-height: 1; color: #84594a; transform: rotate(-3deg); }
 .tk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 1px; }
-.tk-name { font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.95rem; font-weight: 400; line-height: 1; color: #30231a; letter-spacing: 0.012em; white-space: nowrap; }
-.tk-blurb { display: block; font-family: "Fredoka", "DM Sans", sans-serif; font-size: 0.82rem; font-weight: 500; line-height: 1.28; color: #5b4531; }
+.tk-name { font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.95rem; font-weight: 600; line-height: 1; color: #332a22; letter-spacing: 0.012em; white-space: nowrap; }
+.tk-blurb { display: block; font-family: "Shantell Sans", system-ui, sans-serif; font-size: 0.82rem; font-weight: 500; line-height: 1.28; color: #5a4d40; }
 .tk-stub {
   position: relative; flex: 0 0 58px; display: flex; flex-direction: column; align-items: center;
   justify-content: space-between; padding: 9px 2px 8px;
@@ -1324,14 +1437,14 @@ const TICKET_CSS = `<style>
 .tk-hole {
   position: relative; z-index: 1; width: 15px; height: 15px; border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%;
   background: radial-gradient(circle at 40% 34%, #5b3d27 0%, #3a2618 42%, #1c110a 100%);
-  box-shadow: 0 0 0 2.5px #f3e2ba, 0 0 0 3.8px rgba(112, 70, 38, 0.55), inset 0 2px 2px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 2.5px #e7d7b8, 0 0 0 3.8px rgba(112, 70, 38, 0.55), inset 0 2px 2px rgba(0, 0, 0, 0.55);
 }
-.tk-ring { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%; border: 2px solid #bf3f28; opacity: 0; pointer-events: none; }
-.tk-stub-text { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--sans); font-size: 0.49rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #7c4a2c; white-space: nowrap; }
+.tk-ring { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%; border: 2px solid #a06a5a; opacity: 0; pointer-events: none; }
+.tk-stub-text { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--sans); font-size: 0.49rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #75594a; white-space: nowrap; }
 .oneway .tk-stub-text { font-size: 0.45rem; letter-spacing: 0.1em; }
 .tk-stamp {
-  flex: 0 0 auto; font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.06rem; font-weight: 400; letter-spacing: 0.1em;
-  text-transform: uppercase; line-height: 1; color: #a53f28; border: 2px solid currentColor;
+  flex: 0 0 auto; font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.06rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; line-height: 1; color: #8f5546; border: 2px solid currentColor;
   border-radius: 7px 11px 8px 10px; padding: 3px 7px 2px 9px; box-shadow: inset 0 0 0 1px rgba(165, 63, 40, 0.55);
   transform: rotate(-6deg) translateY(1px); opacity: 0.3; mix-blend-mode: multiply; white-space: nowrap; pointer-events: none;
   transition: opacity 160ms ease;
@@ -1341,81 +1454,152 @@ const TICKET_CSS = `<style>
   transform: rotate(var(--tk-tilt)) translateY(3px) scale(0.985);
   filter: drop-shadow(0 1px 0 rgba(255, 250, 236, 0.55)) drop-shadow(0 2px 2px rgba(66, 40, 18, 0.24)); z-index: 2;
 }
-.tk-ticket.selected .tk-paper { box-shadow: inset 0 0 0 100px rgba(173, 86, 62, 0.05), inset 0 0 26px rgba(120, 62, 30, 0.28); }
-.tk-ticket.selected .tk-paper::before { border-color: rgba(150, 60, 36, 0.74); border-width: 1.8px; }
-.tk-ticket.selected .tk-name { color: #56281a; }
-.tk-ticket.selected .tk-line { color: #a2513a; }
+.tk-ticket.selected .tk-paper { box-shadow: inset 0 0 0 100px rgba(150, 96, 82, 0.05), inset 0 0 26px rgba(120, 62, 30, 0.28); }
+.tk-ticket.selected .tk-paper::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 110' preserveAspectRatio='none'%3E%3Cpath d='M10 8C60 4 130 8 200 6S340 3 390 8C395 38 389 76 393 103C330 108 270 104 200 107S52 110 8 104C4 76 10 42 6 11Z' fill='none' stroke='%236e4232' stroke-opacity='.82' stroke-width='2.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.tk-ticket.selected .tk-name { color: #4d3128; }
+.tk-ticket.selected .tk-line { color: #8a5e50; }
 .tk-grid .tk-ticket:not(.selected):hover {
   transform: rotate(calc(var(--tk-tilt) * 1.6)) translateY(-4px); box-shadow: none; z-index: 3;
   filter: drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 10px 9px rgba(66, 40, 18, 0.3));
 }
-.tk-grid .tk-ticket:not(.selected):hover .tk-paper::before { border-color: rgba(150, 60, 36, 0.64); }
+.tk-grid .tk-ticket:not(.selected):hover .tk-paper::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 110' preserveAspectRatio='none'%3E%3Cpath d='M10 8C60 4 130 8 200 6S340 3 390 8C395 38 389 76 393 103C330 108 270 104 200 107S52 110 8 104C4 76 10 42 6 11Z' fill='none' stroke='%236e4232' stroke-opacity='.82' stroke-width='2.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 .tk-grid .tk-ticket:not(.selected):active {
   transform: rotate(var(--tk-tilt)) translateY(2px) scale(0.985); box-shadow: none;
   filter: drop-shadow(0 1px 0 rgba(255, 250, 236, 0.55)) drop-shadow(0 2px 2px rgba(66, 40, 18, 0.24));
 }
-.tk-grid .tk-ticket:focus-visible { outline: 2.5px dashed #a8442c; outline-offset: 4px; }
+.tk-grid .tk-ticket:focus-visible { outline: 2.5px dashed #8f5a4b; outline-offset: 4px; }
 .tk-chip {
   position: absolute; right: 24.5px; top: 15.5px; width: 10px; height: 10px; border-radius: 44% 56% 48% 52% / 54% 46% 54% 46%; z-index: 6;
-  background: #f2ddb2; box-shadow: inset 0 0 0 1px rgba(110, 72, 36, 0.45), 0 1px 1px rgba(50, 30, 12, 0.4);
+  background: #e1cfae; box-shadow: inset 0 0 0 1px rgba(110, 72, 36, 0.45), 0 1px 1px rgba(50, 30, 12, 0.4);
   opacity: 0; pointer-events: none;
 }
 .tk-chk {
   position: absolute; z-index: 5; right: 112px; top: 50%; margin-top: -17px; font-family: var(--display);
-  font-size: 2.3rem; font-weight: 700; line-height: 1; letter-spacing: 0.07em; color: #b0321f;
-  border: 3px double #b0321f; border-radius: 7px 11px 8px 10px; padding: 2px 9px 3px 12px;
+  font-size: 2.3rem; font-weight: 700; line-height: 1; letter-spacing: 0.07em; color: #94564a;
+  border: 3px double #94564a; border-radius: 7px 11px 8px 10px; padding: 2px 9px 3px 12px;
   transform: rotate(-11deg) scale(2.4); opacity: 0; pointer-events: none; mix-blend-mode: multiply;
 }
 .tk-oneway {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding: 9px 14px;
-  border: 1.5px dashed rgba(160, 60, 40, 0.6); border-radius: 8px 14px 9px 13px;
-  background: rgba(255, 241, 222, 0.6); color: #6e2c1e; font-family: var(--sans); font-size: 0.78rem;
+  border: 1.5px dashed rgba(138, 88, 74, 0.6); border-radius: 8px 14px 9px 13px;
+  background: rgba(255, 241, 222, 0.6); color: #654440; font-family: var(--sans); font-size: 0.78rem;
 }
 .tk-oneway-copy strong { font-family: var(--hand); font-size: 1.08rem; font-weight: 700; letter-spacing: 0.01em; margin-right: 3px; }
-.tk-oneway .inline-check { margin: 0 0 0 auto; display: inline-flex; align-items: center; gap: 7px; font-size: 0.74rem; color: #6e2c1e; cursor: pointer; }
-.tk-oneway input { accent-color: #a8442c; width: 17px; height: 17px; }
+.tk-oneway .inline-check { margin: 0 0 0 auto; display: inline-flex; align-items: center; gap: 7px; font-size: 0.74rem; color: #654440; cursor: pointer; }
+.tk-oneway input { accent-color: #8f5a4b; width: 17px; height: 17px; }
 .tk-oneway.tk-need { animation: tk-need 520ms ease; }
 .tk-footrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 13px; }
 .tk-footnote { font-family: var(--hand); font-size: 1rem; color: #7c6a54; }
-.tk-desk-live .tk-ticket:not(.tk-punching) { opacity: 0.36; filter: drop-shadow(0 2px 2px rgba(66, 40, 18, 0.16)) saturate(0.65); }
-.tk-ticket.tk-punching { z-index: 30; pointer-events: none; animation: tk-pop 900ms cubic-bezier(0.22, 0.9, 0.25, 1) both; }
-.tk-ticket.tk-punching .tk-blurb { opacity: 0.5; }
-.tk-ticket.tk-punching .tk-paper::before { border-color: rgba(150, 60, 36, 0.74); border-width: 1.8px; }
+.tk-press {
+  position: absolute; z-index: 8; right: 9px; top: -30px; width: 40px; height: 58px; pointer-events: none;
+  opacity: 0; transform-origin: 50% 92%; filter: drop-shadow(0 5px 4px rgba(40, 26, 14, 0.35));
+}
+.tk-press svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tk-burst { position: absolute; z-index: 9; right: 29px; top: 20px; width: 0; height: 0; pointer-events: none; }
+.tk-burst i {
+  position: absolute; left: -4px; top: -3px; width: 10px; height: 6px; opacity: 0; display: block;
+  background: var(--c, #c7a87c); clip-path: polygon(8% 20%, 92% 0, 100% 78%, 12% 100%);
+  box-shadow: 0 1px 0 rgba(60, 40, 20, 0.25);
+}
+.tk-burst i:nth-child(1) { --dx: -60px; --dy: -38px; --rot: -300deg; --c: #c7a273; }
+.tk-burst i:nth-child(2) { --dx: 40px; --dy: -52px; --rot: 260deg; --c: #b07c6d; }
+.tk-burst i:nth-child(3) { --dx: 66px; --dy: -14px; --rot: 320deg; --c: #86a294; }
+.tk-burst i:nth-child(4) { --dx: 52px; --dy: 34px; --rot: 420deg; --c: #c7a273; }
+.tk-burst i:nth-child(5) { --dx: -34px; --dy: 46px; --rot: -240deg; --c: #a691c0; }
+.tk-burst i:nth-child(6) { --dx: -64px; --dy: 12px; --rot: -420deg; --c: #86a294; }
+.tk-burst i:nth-child(7) { --dx: 10px; --dy: -60px; --rot: 180deg; --c: #b07c6d; }
+.tk-burst i:nth-child(8) { --dx: 22px; --dy: 56px; --rot: 360deg; --c: #c7a273; }
+.tk-desk-live .tk-ticket:not(.tk-punching) { opacity: 0.3; filter: drop-shadow(0 2px 2px rgba(66, 40, 18, 0.14)) saturate(0.55); }
+.tk-desk-live { animation: tk-desk-shake 440ms cubic-bezier(0.3, 0.7, 0.3, 1) 190ms both; }
+.tk-ticket.tk-punching { z-index: 30; pointer-events: none; animation: tk-pop 1150ms cubic-bezier(0.22, 0.9, 0.25, 1) both; }
+.tk-ticket.tk-punching .tk-blurb { opacity: 0.55; }
 .tk-ticket.tk-punching .tk-stamp { opacity: 0.14; }
-.tk-ticket.tk-punching .tk-hole { animation: tk-hole-snap 760ms cubic-bezier(0.3, 1.4, 0.4, 1) 150ms both; }
-.tk-ticket.tk-punching .tk-ring { animation: tk-ring-flash 560ms ease-out 170ms both; }
-.tk-ticket.tk-punching .tk-chip { animation: tk-chip-fall 660ms cubic-bezier(0.35, 0.05, 0.7, 0.6) 180ms both; }
-.tk-ticket.tk-punching .tk-chk { animation: tk-chk-slam 900ms cubic-bezier(0.2, 1.1, 0.3, 1) 260ms both; }
-.panel-footer [data-new-start].tk-pressing { transform: translateY(2px) scale(0.97); filter: brightness(0.94); }
+.tk-ticket.tk-punching .tk-boarding { opacity: 0 !important; animation: none !important; }
+.tk-ticket.tk-punching::after {
+  content: ""; position: absolute; right: -1px; top: -8px; width: 60px; height: 60px; z-index: 4; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 246, 220, 0.95) 0%, rgba(250, 226, 178, 0.55) 38%, transparent 70%);
+  opacity: 0; animation: tk-flash 460ms ease-out 205ms both;
+}
+.tk-ticket.tk-punching .tk-hole { animation: tk-hole-snap 980ms cubic-bezier(0.3, 1.4, 0.4, 1) 210ms both; }
+.tk-ticket.tk-punching .tk-ring { animation: tk-ring-flash 700ms ease-out 220ms both; }
+.tk-ticket.tk-punching .tk-chip { animation: tk-chip-fall 760ms cubic-bezier(0.35, 0.05, 0.7, 0.6) 230ms both; }
+.tk-ticket.tk-punching .tk-chk { animation: tk-chk-slam 980ms cubic-bezier(0.2, 1.1, 0.3, 1) 310ms both; }
+.tk-ticket.tk-punching .tk-press { animation: tk-press-slam 1150ms cubic-bezier(0.35, 0.02, 0.3, 1) both; }
+.tk-ticket.tk-punching .tk-burst i { animation: tk-burst 720ms cubic-bezier(0.2, 0.7, 0.3, 1) 215ms both; }
+.panel-footer [data-new-start].tk-pressing { transform: translateY(3px) scale(0.95); filter: brightness(0.92); animation: tk-btn-jolt 520ms cubic-bezier(0.3, 1.4, 0.4, 1) 180ms both; }
 @keyframes tk-pop {
-  0% { transform: rotate(var(--tk-tilt)) translateY(3px) scale(0.985); filter: drop-shadow(0 1px 0 rgba(255, 250, 236, 0.55)) drop-shadow(0 2px 2px rgba(66, 40, 18, 0.24)); }
-  18% { transform: rotate(0deg) translateY(-17px) scale(1.075); filter: drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 20px 18px rgba(40, 22, 8, 0.42)); }
-  36% { transform: rotate(0.9deg) translateY(-14px) scale(1.07); filter: drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 18px 16px rgba(40, 22, 8, 0.4)); }
-  42% { transform: rotate(-0.4deg) translateY(-12px) scale(1.06); }
-  50% { transform: rotate(0.3deg) translateY(-13px) scale(1.062); }
-  100% { transform: rotate(0deg) translateY(-15px) scale(1.07); filter: drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 20px 18px rgba(40, 22, 8, 0.42)); }
+  0% { transform: rotate(var(--tk-tilt)) translateY(2px) scale(0.97); }
+  9% { transform: rotate(calc(var(--tk-tilt) * 1.4)) translateY(5px) scale(0.955); }
+  22% { transform: rotate(-1.1deg) translateY(-30px) scale(1.1); filter: drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 24px 20px rgba(40, 22, 8, 0.42)); }
+  26% { transform: rotate(1.5deg) translate(-6px, -24px) scale(1.075); }
+  30% { transform: rotate(-1.3deg) translate(5px, -26px) scale(1.085); }
+  34% { transform: rotate(0.9deg) translate(-3px, -22px) scale(1.07); }
+  40% { transform: rotate(-0.4deg) translateY(-19px) scale(1.06); }
+  48% { transform: rotate(0.3deg) translateY(-22px) scale(1.07); }
+  56% { transform: rotate(-0.1deg) translateY(-19px) scale(1.062); }
+  64% { transform: rotate(0.15deg) translateY(-21px) scale(1.068); }
+  100% { transform: rotate(0deg) translateY(-22px) scale(1.075); filter: drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 24px 20px rgba(40, 22, 8, 0.42)); }
+}
+@keyframes tk-desk-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  18% { transform: translate(-4px, 3px) rotate(-0.28deg); }
+  36% { transform: translate(4px, -3px) rotate(0.28deg); }
+  54% { transform: translate(-3px, 2px) rotate(-0.18deg); }
+  72% { transform: translate(2px, -1px) rotate(0.12deg); }
+  86% { transform: translate(-1px, 1px) rotate(-0.05deg); }
+}
+@keyframes tk-flash {
+  0% { opacity: 0; transform: scale(0.3); }
+  22% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+@keyframes tk-press-slam {
+  0% { opacity: 0; transform: translate(10px, -46px) rotate(-16deg) scale(1.15); }
+  8% { opacity: 1; transform: translate(3px, -25px) rotate(-7deg) scale(1.08); }
+  19% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  24% { opacity: 1; transform: translate(0, 6px) rotate(0deg) scale(1.05, 0.86); }
+  34% { opacity: 1; transform: translate(-2px, -20px) rotate(8deg) scale(1.02); }
+  62% { opacity: 0.9; transform: translate(6px, -56px) rotate(26deg) scale(0.92); }
+  100% { opacity: 0; transform: translate(12px, -84px) rotate(36deg) scale(0.86); }
+}
+@keyframes tk-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.3); }
+  10% { opacity: 1; transform: translate(calc(var(--dx) * 0.35), calc(var(--dy) * 0.35)) rotate(calc(var(--rot) * 0.3)) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 26px)) rotate(var(--rot)) scale(0.75); }
 }
 @keyframes tk-hole-snap {
-  0%, 14% { transform: scale(0.15); opacity: 0.2; }
-  24% { transform: scale(1.45); opacity: 1; }
-  34% { transform: scale(0.9); }
-  46%, 100% { transform: scale(1); opacity: 1; }
+  0%, 16% { transform: scale(0.1); opacity: 0.15; }
+  23% { transform: scale(2.1); opacity: 1; }
+  30% { transform: scale(0.82); }
+  38% { transform: scale(1.28); }
+  46% { transform: scale(0.94); }
+  54%, 100% { transform: scale(1); opacity: 1; }
 }
-@keyframes tk-ring-flash { 0% { opacity: 0.95; transform: scale(0.6); } 100% { opacity: 0; transform: scale(2.8); } }
+@keyframes tk-ring-flash {
+  0% { opacity: 0.98; transform: scale(0.5); border-width: 3px; }
+  100% { opacity: 0; transform: scale(4.4); border-width: 0.6px; }
+}
 @keyframes tk-chip-fall {
-  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
-  12% { opacity: 1; transform: translate(3px, -4px) rotate(60deg); }
-  100% { opacity: 0; transform: translate(24px, 98px) rotate(520deg); }
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  10% { opacity: 1; transform: translate(4px, -6px) rotate(80deg) scale(1.25); }
+  100% { opacity: 0; transform: translate(34px, 112px) rotate(640deg) scale(0.9); }
 }
 @keyframes tk-chk-slam {
-  0% { opacity: 0; transform: rotate(-11deg) scale(2.8); }
-  12% { opacity: 1; transform: rotate(-11deg) scale(0.9); }
-  20% { transform: rotate(-11deg) scale(1.06); }
-  28%, 100% { opacity: 1; transform: rotate(-11deg) scale(1); }
+  0% { opacity: 0; transform: rotate(-16deg) scale(4.4); }
+  11% { opacity: 1; transform: rotate(-13deg) scale(0.78); }
+  18% { transform: rotate(-10deg) scale(1.12); }
+  25% { transform: rotate(-11.6deg) scale(0.96); }
+  32% { transform: rotate(-10.6deg) scale(1.02); }
+  40%, 100% { opacity: 1; transform: rotate(-11deg) scale(1); }
+}
+@keyframes tk-btn-jolt {
+  0%, 100% { transform: translateY(2px) scale(0.97); }
+  30% { transform: translateY(-3px) scale(1.05); }
+  55% { transform: translateY(1px) scale(1.02); }
 }
 @keyframes tk-need {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); background: rgba(255, 220, 200, 0.85); }
+  20% { transform: translateX(-5px); background: rgba(244, 226, 212, 0.85); }
   45% { transform: translateX(5px); }
   70% { transform: translateX(-3px); }
 }
@@ -1432,10 +1616,10 @@ const TICKET_CSS = `<style>
    the chosen one lifts, gains a red inked edge, a ribbon and a BOARDING ink
    stamp. Each ticket carries a hand-scribbled cartoon train in place of the
    old repeated plain-text line. ---- */
-.tk-train { display: block; width: 132px; height: 31px; overflow: visible; flex: 0 0 auto; margin: -3px 0 -1px -2px; }
+.tk-train { display: block; width: 138px; height: 32px; overflow: visible; flex: 0 0 auto; margin: -3px 0 -1px -2px; }
 .tk-train .ink { fill: none; stroke: var(--tk-ink, #4a2c18); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tk-train .fill { fill: var(--tk-wash, #f2c76a); }
-.tk-train .fill2 { fill: var(--tk-wash2, #e2574a); }
+.tk-train .fill { fill: var(--tk-wash, #dcc292); }
+.tk-train .fill2 { fill: var(--tk-wash2, #b98377); }
 .tk-top { align-items: center; padding-right: 0; }
 .tk-serial { margin-left: auto; }
 .tk-row { margin-top: 2px; }
@@ -1451,21 +1635,21 @@ const TICKET_CSS = `<style>
 .tk-grid .tk-ticket.selected {
   opacity: 1; z-index: 5;
   transform: rotate(var(--tk-tilt)) translateY(-7px) scale(1.04);
-  filter: saturate(1.12) drop-shadow(0 0 0.9px #a52c1c) drop-shadow(0 0 0.9px #a52c1c) drop-shadow(0 2px 0 rgba(255, 250, 236, 0.7)) drop-shadow(0 14px 13px rgba(66, 40, 18, 0.36));
+  filter: saturate(1.12) drop-shadow(0 0 0.9px #8d5145) drop-shadow(0 0 0.9px #8d5145) drop-shadow(0 2px 0 rgba(255, 250, 236, 0.7)) drop-shadow(0 14px 13px rgba(66, 40, 18, 0.36));
 }
 .tk-grid .tk-ticket.selected:hover { transform: rotate(var(--tk-tilt)) translateY(-9px) scale(1.045); }
-.tk-ticket.selected .tk-paper { box-shadow: inset 0 0 0 100px rgba(190, 62, 36, 0.07), inset 0 0 24px rgba(150, 40, 20, 0.3); }
-.tk-ticket.selected .tk-paper::before { border: 2.5px solid #a52c1c; box-shadow: inset 0 0 0 1.5px rgba(165, 44, 28, 0.4); }
-.tk-ticket.selected .tk-serial { color: #a52c1c; }
-.tk-ticket.selected .tk-name { color: #4a1c12; }
-.tk-ticket.selected .tk-blurb { color: #4f2c1c; }
+.tk-ticket.selected .tk-paper { box-shadow: inset 0 0 0 100px rgba(150, 92, 78, 0.07), inset 0 0 24px rgba(122, 80, 68, 0.26); }
+.tk-ticket.selected .tk-paper::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 110' preserveAspectRatio='none'%3E%3Cpath d='M10 8C60 4 130 8 200 6S340 3 390 8C395 38 389 76 393 103C330 108 270 104 200 107S52 110 8 104C4 76 10 42 6 11Z' fill='none' stroke='%236e4232' stroke-opacity='.82' stroke-width='2.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; opacity: 1; }
+.tk-ticket.selected .tk-serial { color: #8d5145; }
+.tk-ticket.selected .tk-name { color: #432c24; }
+.tk-ticket.selected .tk-blurb { color: #4a3329; }
 .tk-ticket.selected .tk-stamp { opacity: 0.14; }
-.tk-ticket.selected .tk-hole { box-shadow: 0 0 0 2.5px #f3e2ba, 0 0 0 3.8px rgba(165, 44, 28, 0.7), inset 0 2px 2px rgba(0, 0, 0, 0.55); }
+.tk-ticket.selected .tk-hole { box-shadow: 0 0 0 2.5px #e7d7b8, 0 0 0 3.8px rgba(140, 86, 74, 0.7), inset 0 2px 2px rgba(0, 0, 0, 0.55); }
 .tk-boarding {
   position: absolute; z-index: 6; right: 40px; top: 50%; margin-top: -15px; pointer-events: none;
-  font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.34rem; font-weight: 400; line-height: 1;
-  letter-spacing: 0.06em; text-transform: uppercase; color: #b0321f; white-space: nowrap;
-  padding: 3px 9px 4px; border: 3px double #b0321f; border-radius: 7px 11px 8px 10px;
+  font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.34rem; font-weight: 600; line-height: 1;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #94564a; white-space: nowrap;
+  padding: 3px 9px 4px; border: 3px double #94564a; border-radius: 7px 11px 8px 10px;
   background: rgba(255, 246, 226, 0.3); mix-blend-mode: multiply;
   transform: rotate(-8deg); opacity: 0; transition: opacity 180ms ease, transform 200ms ease;
 }
@@ -1478,8 +1662,8 @@ const TICKET_CSS = `<style>
 .tk-picked {
   position: absolute; left: 12px; top: -12px; z-index: 7; display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 12px 3px 10px; pointer-events: none;
-  font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.04rem; line-height: 1.1; color: #fff6e4;
-  background: #b0321f; border: 1.5px solid #5c1c12;
+  font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.04rem; font-weight: 600; line-height: 1.1; color: #f6f1e3;
+  background: #94564a; border: 1.5px solid #4d3b35;
   clip-path: polygon(0 16%, 6% 0, 94% 5%, 100% 18%, 96% 100%, 4% 95%);
   transform: rotate(-2.5deg); opacity: 0; transition: opacity 160ms ease;
   filter: drop-shadow(0 2px 0 rgba(60, 20, 10, 0.35));
@@ -1498,6 +1682,7 @@ const TICKET_CSS = `<style>
   .tk-train { width: 116px; height: 28px; }
   .tk-name { font-size: 1.56rem; }
   .tk-boarding { right: 30px; font-size: 1.08rem; margin-top: -13px; }
+  .tk-grid .tk-ticket.oneway .tk-boarding { top: auto; bottom: 7px; right: 62px; margin-top: 0; font-size: 0.86rem; }
   .tk-picked { left: 8px; font-size: 0.94rem; }
   .tk-grid .tk-ticket.selected { transform: rotate(var(--tk-tilt)) translateY(-4px) scale(1.015); }
 }
@@ -1507,7 +1692,10 @@ const TICKET_CSS = `<style>
   .tk-grid .tk-ticket.selected:hover { transform: translateY(2px) scale(0.99); }
   .tk-grid .tk-ticket:not(.selected):hover { transform: translateY(-2px); }
   .tk-ticket.tk-punching { animation: none; }
-  .tk-ticket.tk-punching .tk-hole, .tk-ticket.tk-punching .tk-ring, .tk-ticket.tk-punching .tk-chip { animation: none; }
+  .tk-desk-live { animation: none; }
+  .tk-ticket.tk-punching .tk-hole, .tk-ticket.tk-punching .tk-ring, .tk-ticket.tk-punching .tk-chip,
+  .tk-ticket.tk-punching .tk-press, .tk-ticket.tk-punching .tk-burst i, .tk-ticket.tk-punching::after { animation: none; }
+  .panel-footer [data-new-start].tk-pressing { animation: none; }
   .tk-ticket.selected .tk-boarding { animation: none; }
   .tk-ticket.tk-punching .tk-chk { animation: tk-chk-fade 420ms ease 80ms both; }
   @keyframes tk-chk-fade { 0% { opacity: 0; transform: rotate(-11deg) scale(1); } 100% { opacity: 1; transform: rotate(-11deg) scale(1); } }
@@ -1515,12 +1703,12 @@ const TICKET_CSS = `<style>
 </style>`;
 
 // The ticket desk wires its own punch: a capture-phase click on the start
-// button plays the ~0.9 s punch on the chosen ticket and then calls
+// button plays the ~1.2 s punch on the chosen ticket and then calls
 // app.startNewJourney(). main.js's own handler never sees the intercepted
 // click; Enter in the seed/slot fields is taken over the same way. Errors
 // (e.g. an unconfirmed One-Way ticket) fall through to main.js, which shows
 // the toast. If main.js prefers to own the timing, it can add `tk-punching`
-// to #ticket-picked and await ~820 ms; the animation is pure CSS on that class.
+// to #ticket-picked and await ~1180 ms; the animation is pure CSS on that class.
 let ticketDeskApp = null;
 let ticketDeskWired = false;
 let ticketPunching = false;
@@ -1556,7 +1744,7 @@ function wireTicketDesk(app) {
         if (ticket.isConnected) ticket.classList.remove('tk-punching');
         desk?.classList.remove('tk-desk-live');
       }
-    }, 880);
+    }, 1180);
     return true;
   };
   document.addEventListener('click', (event) => {
@@ -1578,13 +1766,13 @@ export function renderNewJourney(app) {
   const advanced = Boolean(app.newJourneyAdvancedOpen);
   const order = Object.keys(MODES);
   const tickets = Object.entries(MODES).map(([id, m]) => {
-    const ink = TICKET_INK[id] || { tilt: '0deg', stamp: 'ADMIT', stub: 'ADMIT', ink: '#4a2c18', wash: '#f2c76a', wash2: '#e2574a', logo: 0 };
+    const ink = TICKET_INK[id] || { tilt: '0deg', stamp: 'ADMIT', stub: 'ADMIT', ink: '#4a2c18', wash: '#dcc292', wash2: '#b98377', logo: 0, cut: 5 };
     const serial = String(order.indexOf(id) + 1).padStart(2, '0');
     const selected = choice.mode === id;
-    return `<button class="mode-card tk-ticket ${selected ? 'selected' : ''} ${id === 'oneWay' ? 'oneway' : ''}" ${selected ? 'id="ticket-picked"' : ''} data-new-mode="${id}" aria-pressed="${selected}" aria-label="${esc(m.name)} ticket" title="The Valley Line" style="--tk-tilt:${ink.tilt}">
+    return `<button class="mode-card tk-ticket ${selected ? 'selected' : ''} ${id === 'oneWay' ? 'oneway' : ''}" ${selected ? 'id="ticket-picked"' : ''} data-new-mode="${id}" aria-pressed="${selected}" aria-label="${esc(m.name)} ticket" title="The Valley Line" style="--tk-tilt:${ink.tilt};--tk-cut:${ticketCut(ink.cut || 5)}">
       <span class="tk-paper">
         <span class="tk-main">
-          <span class="tk-top">${trainScribble(ink)}<span class="tk-serial">No. ${serial}</span></span>
+          <span class="tk-top">${trainScribble(ink, id)}<span class="tk-serial">No. ${serial}</span></span>
           <span class="tk-row"><span class="tk-name">${esc(m.name)}</span><span class="tk-stamp" aria-hidden="true">${ink.stamp}</span></span>
           <span class="tk-blurb">${esc(m.blurb)}</span>
         </span>
@@ -1597,6 +1785,8 @@ export function renderNewJourney(app) {
       <span class="tk-boarding" aria-hidden="true">Boarding</span>
       <span class="tk-chip" aria-hidden="true"></span>
       <span class="tk-chk" aria-hidden="true">CHK</span>
+      <span class="tk-press" aria-hidden="true"><svg viewBox="0 0 40 58" focusable="false"><ellipse cx="20" cy="8" rx="9.5" ry="6" fill="#8b6f5a" stroke="#3a2c22" stroke-width="1.8"/><rect x="17" y="11.5" width="6" height="27" rx="2.4" fill="#a08a72" stroke="#3a2c22" stroke-width="1.8"/><rect x="6" y="36.5" width="28" height="13" rx="4" fill="#b59d80" stroke="#3a2c22" stroke-width="1.8"/><circle cx="20" cy="50.4" r="3.4" fill="#463327" stroke="#3a2c22" stroke-width="1.4"/><path d="M11 40.4h18" stroke="#6f5a45" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span class="tk-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     </button>`;
   }).join('');
   const oneWayNotice = choice.mode === 'oneWay'

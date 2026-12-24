@@ -62,6 +62,13 @@ if (!reuse || !existsSync(webmPath)) {
     const { dispatch, submitPanel, tickWorld } = await import('./src/sim/commands.js');
     const { advanceInvariant } = await import('./src/sim/invariant.js');
     const { buildFilmEdit, validateEdit } = await import('./src/sim/film-model.js');
+    // Film cards, the poster and the thumbnail draw lettering onto a canvas,
+    // and canvas text does not wait for webfonts. Make sure the bundled faces
+    // are loaded before the first frame is rendered, or the title card and the
+    // stills fall back to a system face.
+    await document.fonts.load('400 96px "Shantell Sans"', 'The Rain Stops Here');
+    await document.fonts.load('700 96px "Shantell Sans"', 'The Rain Stops Here');
+    await document.fonts.ready;
     const app = window.__rainApp;
     const s = app.state;
     const c = (x) => dispatch(s, x);
@@ -226,6 +233,10 @@ if (!reuse || !existsSync(webmPath)) {
   await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#loading', { state: 'hidden', timeout: 20000 });
   previewPaths = await page.evaluate(async (filmEdit) => {
+    // Film cards draw lettering on a canvas, which does not wait for webfonts.
+    await document.fonts.load('400 96px "Shantell Sans"', 'The Rain Stops Here');
+    await document.fonts.load('700 96px "Shantell Sans"', 'The Rain Stops Here');
+    await document.fonts.ready;
     const { FilmStage } = await import('./src/film/film-stage.js');
     const { createInitialState } = await import('./src/sim/state.js');
     document.getElementById('film-layer').hidden = false;

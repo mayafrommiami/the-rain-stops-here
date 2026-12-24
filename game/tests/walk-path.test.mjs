@@ -883,3 +883,153 @@ test('resolveStep: a follower grazing a wall corner slides back out around it in
   }
   assert.ok(p.z < 8.5, `clears the corner and walks north (z=${p.z.toFixed(2)})`);
 });
+
+// ---------------------------------------------------------------------------
+// Regression: the click that wedged Purl against a round prop at the edge of
+// a connector-swath pocket (Lungworks, first click to the left after arrival).
+// The planner sampled the grid only at 0.4 m cell centres and string-pulled
+// with a 0.2 m walk, so a blocked rim thinner than a cell could sit between
+// two walkable nodes; the route sent Purl into a pocket only the swath made
+// "walkable" and she orbited the rim forever (resolveStep reports a full
+// slide, so the old stall timer never fired either).
+
+test('a route never steps over a blocker rim thinner than a grid cell', () => {
+  // A 0.12 m sliver of blocked ground sits between the grid nodes at x 0 and
+  // x 0.4: both nodes are walkable, the ground between them is not.
+  const world = makeWorld({ margin: 0, walls: [{ minX: 0.02, maxX: 0.14, minZ: -1.2, maxZ: 1.2 }] });
+  const start = { x: -4, z: 0 };
+  const goal = { x: 4, z: 0 };
+  const plan = planWalkPath(world, start, goal, {});
+  assert.equal(plan.ok, true);
+  let prev = start;
+  for (const p of plan.path) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(p.x - prev.x, p.z - prev.z) / 0.02));
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const x = prev.x + (p.x - prev.x) * t, z = prev.z + (p.z - prev.z) * t;
+      assert.equal(world.isWalkable(x, z), true, `leg crosses the sliver at ${x.toFixed(2)},${z.toFixed(2)}`);
+    }
+    prev = p;
+  }
+  const last = plan.path[plan.path.length - 1];
+  assert.ok(Math.hypot(last.x - goal.x, last.z - goal.z) < 0.06, 'and still arrives at the click');
+});
+
+// A world with a connector-style corridor across a prop: a rectangular prop
+// sits on the deck, a narrow swath strip inside it stays walkable, and the
+// strip is reachable only from the west. From the east the prop's rim blocks
+// the way; a straight leg would be planned through the rim by the old grid.
+function makeSwathPocketWorld() {
+  const deck = { minX: -7, maxX: 6, minZ: -4, maxZ: 4 };
+  const prop = { minX: -1.0, maxX: 0.75, minZ: -0.9, maxZ: 0.9 };
+  const swath = { minX: -1.0, maxX: 0.55 }; // corridor across the prop, open to the west deck
+  return {
+    isWalkable(x, z) {
+      if (x < deck.minX || x > deck.maxX || z < deck.minZ || z > deck.maxZ) return false;
+      if (x >= prop.minX && x <= prop.maxX && z >= prop.minZ && z <= prop.maxZ) {
+        return x >= swath.minX && x <= swath.maxX;
+      }
+      return true;
+    },
+  };
+}
+
+function followWalkPlan(world, start, plan) {
+  // The same waypoint follower as main.js: step 2.8 m/s, switch waypoints
+  // within 0.2 m, slideHint latched while the heading holds, and a stall when
+  // the ground actually covered (not the nominal step) is under a quarter step.
+  const p = { x: start.x, z: start.z };
+  const path = plan.path.map((v) => ({ x: v.x, z: v.z }));
+  const target = { x: plan.goal.x, z: plan.goal.z };
+  const dt = 1 / 60, speed = 2.8;
+  let hint = null, stall = 0, replans = 0, anchorX = null, anchorZ = null;
+  for (let f = 0; f < 20 * 60; f += 1) {
+    while (path.length > 0 && Math.hypot(path[0].x - p.x, path[0].z - p.z) < 0.2) path.shift();
+    const remaining = Math.hypot(target.x - p.x, target.z - p.z);
+    if (path.length === 0 && remaining < 0.14) return { reached: true, t: (f * dt).toFixed(1), replans };
+    const wp = path.length ? path[0] : target;
+    const dx = wp.x - p.x, dz = wp.z - p.z, dist = Math.hypot(dx, dz);
+    let vx = 0, vz = 0;
+    if (dist >= 1e-4) { const step = Math.min(dist, speed * dt); vx = dx / dist * step / dt; vz = dz / dist * step / dt; }
+    const ddx = vx * dt, ddz = vz * dt, len = Math.hypot(ddx, ddz);
+    let slideHint = 0;
+    if (hint) {
+      const along = (ddx * hint.dx + ddz * hint.dz) / len;
+      if (along > 0.9) slideHint = hint.sign; else hint = null;
+    }
+    const from = { x: p.x, z: p.z };
+    const step = resolveStep(world, from, { x: p.x + ddx, z: p.z + ddz }, {}, { slideHint });
+    if (step.slid && step.slideSign) hint = { sign: step.slideSign, dx: ddx / len, dz: ddz / len };
+    else if (!(step.blocked && step.moved === 0)) hint = null;
+    p.x = step.x; p.z = step.z;
+    // Same window as main.js: cover 0.3 m or the 0.55 s window counts as stalled.
+    if (anchorX == null) { anchorX = p.x; anchorZ = p.z; stall = 0; }
+    else if (Math.hypot(p.x - anchorX, p.z - anchorZ) > 0.3) { anchorX = p.x; anchorZ = p.z; stall = 0; }
+    else {
+      stall += dt;
+      if (stall > 0.55) {
+        stall = 0; anchorX = null; anchorZ = null;
+        const again = replans < 1 ? planWalkPath(world, { x: p.x, z: p.z }, target, {}) : null;
+        if (!again || !again.ok || replans >= 1) return { reached: false, why: 'stalled', at: [p.x, p.z] };
+        replans += 1; path.length = 0; path.push(...again.path.map((v) => ({ x: v.x, z: v.z }))); target.x = again.goal.x; target.z = again.goal.z; hint = null;
+      }
+    }
+  }
+  return { reached: false, why: 'timeout', at: [p.x, p.z] };
+}
+
+test('a swath pocket inside a prop is approached around the prop, and the follower arrives', () => {
+  const world = makeSwathPocketWorld();
+  const start = { x: 4.5, z: 0 };
+  const goal = { x: 0.2, z: 0 };
+  assert.equal(world.isWalkable(start.x, start.z), true);
+  assert.equal(world.isWalkable(goal.x, goal.z), true, 'the pocket itself is walkable (swath strip)');
+  const plan = planWalkPath(world, start, goal, {});
+  assert.equal(plan.ok, true);
+  // Every 2 cm of every leg must be walkable: no shortcut across the 0.2 m rim.
+  let prev = start;
+  for (const p of plan.path) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(p.x - prev.x, p.z - prev.z) / 0.02));
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const x = prev.x + (p.x - prev.x) * t, z = prev.z + (p.z - prev.z) * t;
+      assert.equal(world.isWalkable(x, z), true, `planned leg crosses the prop rim at ${x.toFixed(2)},${z.toFixed(2)}`);
+    }
+    prev = p;
+  }
+  // It went around the prop rather than straight at the rim.
+  assert.ok(plan.path.some((p) => p.z < -0.9 || p.z > 0.9 || p.x < -1.0), 'route goes around the prop, not through its rim');
+  // And the real follower walks it without wedging.
+  const run = followWalkPlan(world, start, plan);
+  assert.equal(run.reached, true, `follower arrives (${JSON.stringify(run)})`);
+  assert.equal(run.replans, 0, 'no replan needed: the planned route is walkable end to end');
+});
+
+test('a follower caught on a rim with no progress trips the stall timer instead of orbiting', () => {
+  // The pocket is sealed all the way round here: a walkable strip inside a
+  // prop with no way in. Sent straight at it, the follower rides the rim,
+  // makes no net progress, and must give up cleanly after the 0.3 s stall
+  // (resolveStep reports a full-length slide each frame, so the old stall
+  // timer that trusted step.moved never fired).
+  const prop = { minX: -1.0, maxX: 0.75, minZ: -4, maxZ: 4 };
+  const strip = { minX: -0.75, maxX: 0.55 };
+  const sealed = {
+    isWalkable(x, z) {
+      if (x < -7 || x > 6 || z < -4 || z > 4) return false;
+      if (x >= prop.minX && x <= prop.maxX && z >= prop.minZ && z <= prop.maxZ) {
+        return x >= strip.minX && x <= strip.maxX;
+      }
+      return true;
+    },
+  };
+  const start = { x: 4.5, z: 0 };
+  const bad = { ok: true, path: [{ x: 0.4, z: 0 }], goal: { x: 0.4, z: 0 } };
+  const run = followWalkPlan(sealed, start, bad);
+  // The follower rides the rim, makes no net progress, trips the stall, and
+  // re-plans once; the re-plan snaps the goal to the nearest reachable spot
+  // by the rim and she stops there in a couple of seconds, no endless orbit.
+  assert.notEqual(run.why, 'timeout', `must not orbit to the timeout (${JSON.stringify(run)})`);
+  assert.equal(run.reached, true, `settles on the snapped spot (${JSON.stringify(run)})`);
+  assert.ok(run.replans <= 1, 'one re-plan at most');
+  assert.ok(Number(run.t) < 4, `settles quickly (t=${run.t}s)`);
+});

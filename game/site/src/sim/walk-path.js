@@ -41,8 +41,20 @@ export function planWalkPath(world, start, goal, state, options = {}) {
   if (!world || typeof world.isWalkable !== 'function' || !finitePoint(start) || !finitePoint(goal)) {
     return { ok: false, path: [], goal: null, snapped: false, reason: 'invalid' };
   }
+  // Worlds that expose a planning view of walkability (OpenWorld.isWalkableStrict)
+  // are sampled with it: it judges points inside a district deck by the deck's
+  // own colliders and keeps the connector-swath rule for the roads outside the
+  // decks, so a route never treats the sliver of swath inside a prop as open
+  // floor. Plain world stubs (the tests) only implement isWalkable.
+  // PLAN_CLEARANCE keeps a planned route a little further from every prop
+  // rim than the follower's corner-cut slack (it switches to the next
+  // waypoint within 0.2 m), so a route hugging a round prop never grazes it.
+  const PLAN_CLEARANCE = 0.15;
+  const probe = typeof world.isWalkableStrict === 'function'
+    ? (x, z) => world.isWalkableStrict(x, z, state, PLAN_CLEARANCE)
+    : (x, z) => world.isWalkable(x, z, state);
   const isWalkable = (x, z) => {
-    try { return world.isWalkable(x, z, state) === true; } catch { return false; }
+    try { return probe(x, z) === true; } catch { return false; }
   };
 
   const target = clampGoal(start, goal, maxRange);
@@ -136,6 +148,18 @@ export function planWalkPath(world, start, goal, state, options = {}) {
     const dx = Math.abs(ix - tx), dz = Math.abs(iz - tz);
     return cell * (Math.max(dx, dz) + (SQRT2 - 1) * Math.min(dx, dz));
   };
+  // Two walkable grid centres are only neighbours when the ground between
+  // them is walkable too. Cell-centre sampling alone can step over a blocker
+  // rim thinner than a cell: at a district entrance the connector swath
+  // makes a pocket inside a prop walkable while a narrow rim of the prop still
+  // blocks it, and the route then walks into a pocket the follower cannot
+  // enter and wedges on the rim. Sampling the inside of each edge closes that.
+  const edgeClear = (ax, az, bx, bz) => {
+    for (const t of [0.25, 0.5, 0.75]) {
+      if (!isWalkable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+    }
+    return true;
+  };
   const neighbours = (id) => {
     const ix = id % cols, iz = (id - ix) / cols;
     const out = [];
@@ -146,6 +170,7 @@ export function planWalkPath(world, start, goal, state, options = {}) {
         if (!walkableAt(nx, nz)) continue;
         // No corner cutting diagonally between two blocked orthogonal cells.
         if (dx !== 0 && dz !== 0 && (!walkableAt(ix + dx, iz) || !walkableAt(ix, iz + dz))) continue;
+        if (!edgeClear(cx(ix), cz(iz), cx(nx), cz(nz))) continue;
         out.push({ id: nx + nz * cols, cost: (dx !== 0 && dz !== 0) ? SQRT2 * cell : cell });
       }
     }
@@ -235,11 +260,14 @@ export function planWalkPath(world, start, goal, state, options = {}) {
   chain.reverse();
 
   // String-pull: keep the farthest directly walkable point along the chain.
+  // 0.1 m (a quarter cell) is fine enough to catch a blocker rim thinner than
+  // a grid cell; the old half-cell (0.2 m) walk could step clean over one.
   const lineClear = (a, b) => {
     const dx = b.x - a.x, dz = b.z - a.z;
     const dist = Math.hypot(dx, dz);
     if (dist < 1e-6) return true;
-    const steps = Math.max(1, Math.ceil(dist / (cell * 0.5)));
+    const sample = Math.min(0.1, cell * 0.25);
+    const steps = Math.max(1, Math.ceil(dist / sample));
     for (let i = 1; i <= steps; i += 1) {
       const t = i / steps;
       if (!isWalkable(a.x + dx * t, a.z + dz * t)) return false;

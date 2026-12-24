@@ -500,7 +500,7 @@ function addTextPlaque(ctx, text, x, y, z, w = 2.4, o = {}) {
     // Lettering: chunky storybook face, a pale light edge then the ink.
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const face = o.font ?? '"Chewy", "Fredoka", "DM Sans", Georgia, cursive';
+    const face = o.font ?? '"Shantell Sans", cursive';
     let size = o.fontSize ?? 92;
     if ('letterSpacing' in c) c.letterSpacing = '3px';
     c.font = `700 ${size}px ${face}`;
@@ -972,6 +972,158 @@ function makeBannerClothTexture(base, stripe, accent) {
   }, { repeat: [1, 1], anisotropy: 4 });
 }
 
+// Worn canvas tarp cloth for the canopy roof: coarse uneven weave, sun-bleach
+// and damp blotches, long soft creases, stitched seams, faded mended patches,
+// rust-ringed eyelets, dust flecks and a darkened hem. Painted once per panel
+// with its own seed so no two tarps share the same wear.
+function makeTarpClothTexture(kind, seed) {
+  const pal = kind === 'blue'
+    ? { base: '#3d5374', light: '134,158,190', dark: '14,22,40', patch: '#4b6382', stitch: '214,206,190', stain: '26,20,30' }
+    : { base: '#7c4a55', light: '196,130,128', dark: '38,20,26', patch: '#8d5b60', stitch: '238,206,176', stain: '44,26,22' };
+  return stationCanvas(256, 256, (g, W, H) => {
+    const r = mulberry32(seed);
+    g.fillStyle = pal.base; g.fillRect(0, 0, W, H);
+    // Coarse canvas weave: uneven threads both ways.
+    for (let y = 0; y < H; y += 3) {
+      g.fillStyle = `rgba(255,255,255,${(0.025 + r() * 0.03).toFixed(3)})`; g.fillRect(0, y, W, 1);
+      g.fillStyle = `rgba(${pal.dark},${(0.05 + r() * 0.05).toFixed(3)})`; g.fillRect(0, y + 1, W, 1);
+    }
+    for (let x = 0; x < W; x += 4) {
+      g.fillStyle = `rgba(${pal.light},${(0.05 + r() * 0.05).toFixed(3)})`; g.fillRect(x, 0, 1, H);
+      g.fillStyle = `rgba(${pal.dark},${(0.04 + r() * 0.05).toFixed(3)})`; g.fillRect(x + 2, 0, 1, H);
+    }
+    // Broad sun-bleach and damp blotches.
+    for (let i = 0; i < 7; i += 1) {
+      const x = r() * W, y = r() * H, rad = 26 + r() * 54;
+      const grad = g.createRadialGradient(x, y, 2, x, y, rad);
+      const cl = r() < 0.5 ? pal.light : pal.dark;
+      grad.addColorStop(0, `rgba(${cl},${(0.15 + r() * 0.12).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${cl},0)`);
+      g.fillStyle = grad; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // Long soft creases where the tarp folded over the rafters.
+    for (let i = 0; i < 4; i += 1) {
+      const x0 = r() * W, y0 = r() * H, a = r() * Math.PI, len = 70 + r() * 110;
+      const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
+      g.strokeStyle = `rgba(${pal.dark},0.20)`; g.lineWidth = 5 + r() * 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = `rgba(${pal.light},0.16)`; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x0 + 3, y0 - 2); g.lineTo(x1 + 3, y1 - 2); g.stroke();
+    }
+    // Stitched seams: one long mend and two faded patches sewn back on.
+    g.setLineDash([5, 4]); g.lineWidth = 1.5;
+    const seamY = H * (0.28 + r() * 0.45);
+    g.strokeStyle = `rgba(${pal.stitch},0.55)`;
+    g.beginPath(); g.moveTo(8, seamY); g.bezierCurveTo(W * 0.3, seamY - 6, W * 0.7, seamY + 6, W - 8, seamY - 2); g.stroke();
+    for (let i = 0; i < 2; i += 1) {
+      const pw = 26 + r() * 30, ph = 22 + r() * 26, px = 20 + r() * (W - 60), py = 20 + r() * (H - 60);
+      g.save(); g.translate(px + pw / 2, py + ph / 2); g.rotate((r() - 0.5) * 0.5);
+      g.fillStyle = pal.patch; g.fillRect(-pw / 2, -ph / 2, pw, ph);
+      g.strokeStyle = `rgba(${pal.stitch},0.6)`; g.strokeRect(-pw / 2 + 2, -ph / 2 + 2, pw - 4, ph - 4);
+      g.restore();
+    }
+    g.setLineDash([]);
+    // Brown stains and rust-ringed brass eyelets near the hems.
+    for (let i = 0; i < 3; i += 1) {
+      const x = r() * W, y = r() * H, rad = 12 + r() * 22;
+      const grad = g.createRadialGradient(x, y, 1, x, y, rad);
+      grad.addColorStop(0, `rgba(${pal.stain},0.28)`); grad.addColorStop(1, `rgba(${pal.stain},0)`);
+      g.fillStyle = grad; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const ex = i < 2 ? 12 + r() * 10 : W - 12 - r() * 10;
+      const ey = i % 2 ? 14 + r() * 12 : H - 14 - r() * 12;
+      g.strokeStyle = 'rgba(40,28,18,0.8)'; g.lineWidth = 2.4; g.beginPath(); g.arc(ex, ey, 4, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(226,172,82,0.55)'; g.lineWidth = 1; g.beginPath(); g.arc(ex, ey, 3, 0, Math.PI * 2); g.stroke();
+    }
+    // Dust flecks, then a shadowed hem on all four edges.
+    for (let i = 0; i < 46; i += 1) {
+      g.fillStyle = r() < 0.5 ? `rgba(${pal.light},0.20)` : `rgba(${pal.dark},0.22)`;
+      g.fillRect(r() * W, r() * H, 1 + r() * 1.6, 1 + r() * 1.6);
+    }
+    const hemT = g.createLinearGradient(0, 0, 0, 14); hemT.addColorStop(0, `rgba(${pal.dark},0.32)`); hemT.addColorStop(1, `rgba(${pal.dark},0)`);
+    g.fillStyle = hemT; g.fillRect(0, 0, W, 14);
+    const hemB = g.createLinearGradient(0, H, 0, H - 14); hemB.addColorStop(0, `rgba(${pal.dark},0.34)`); hemB.addColorStop(1, `rgba(${pal.dark},0)`);
+    g.fillStyle = hemB; g.fillRect(0, H - 14, W, 14);
+    const hemL = g.createLinearGradient(0, 0, 12, 0); hemL.addColorStop(0, `rgba(${pal.dark},0.26)`); hemL.addColorStop(1, `rgba(${pal.dark},0)`);
+    g.fillStyle = hemL; g.fillRect(0, 0, 12, H);
+    const hemR = g.createLinearGradient(W, 0, W - 12, 0); hemR.addColorStop(0, `rgba(${pal.dark},0.26)`); hemR.addColorStop(1, `rgba(${pal.dark},0)`);
+    g.fillStyle = hemR; g.fillRect(W - 12, 0, 12, H);
+  });
+}
+
+// A single tarp sheet: a subdivided cloth mesh whose outline is ragged and
+// torn (waving hems, clipped corners, V notches), sagging and pleated over
+// the rafters, with ripped holes and drooping torn corners. Built in the same
+// local XY frame the old flat roof planes used, and only ever inset inward,
+// so the roof stays inside its old footprint and the clock-clearance test
+// keeps its bounds.
+function buildTarpGeometry(w, h, o = {}) {
+  const seed = o.seed ?? 1;
+  const step = o.step ?? 0.38;
+  const cols = Math.max(6, Math.round(w / step));
+  const rows = Math.max(6, Math.round(h / step));
+  const cuts = o.cuts || {};
+  const holes = o.holes || [];
+  const notches = o.notches || [];
+  // Always positive: hems only ever pull inward, never past the old panel edge.
+  const edgeInset = (t, ph) => 0.055 + 0.035 * Math.sin(t * 9.3 + ph) + 0.02 * Math.sin(t * 21.7 + ph * 2.1);
+  const notchAt = (edge, t) => {
+    let d = 0;
+    for (const n of notches) {
+      if (n.edge !== edge) continue;
+      const k = Math.abs(t - n.at) / n.half;
+      if (k < 1) d = Math.max(d, n.depth * (1 - k));
+    }
+    return d;
+  };
+  const pos = [], uvs = [], idx = [];
+  for (let row = 0; row <= rows; row += 1) {
+    const v = row / rows;
+    for (let col = 0; col <= cols; col += 1) {
+      const u = col / cols;
+      let lx = (u - 0.5) * w, ly = (v - 0.5) * h;
+      if (col === 0) lx += w * (edgeInset(v, seed * 0.37 + 0.8) + notchAt('w', v));
+      if (col === cols) lx -= w * (edgeInset(v, seed * 0.53 + 2.1) + notchAt('e', v));
+      if (row === 0) ly += h * (edgeInset(u, seed * 0.29 + 3.4) + notchAt('s', u));
+      if (row === rows) ly -= h * (edgeInset(u, seed * 0.61 + 4.2) + notchAt('n', u));
+      // Torn-off corners: clip a diagonal across the corner (never a whole side).
+      if (cuts.bl) { const k = Math.max(0, cuts.bl - (u + v)); if (k > 0) { lx += w * k * 0.5; ly += h * k * 0.5; } }
+      if (cuts.br) { const k = Math.max(0, cuts.br - ((1 - u) + v)); if (k > 0) { lx -= w * k * 0.5; ly += h * k * 0.5; } }
+      if (cuts.tr) { const k = Math.max(0, cuts.tr - ((1 - u) + (1 - v))); if (k > 0) { lx -= w * k * 0.5; ly -= h * k * 0.5; } }
+      if (cuts.tl) { const k = Math.max(0, cuts.tl - (u + (1 - v))); if (k > 0) { lx += w * k * 0.5; ly -= h * k * 0.5; } }
+      // Sag between the supports, pleats running down the slope, quiet rumples.
+      let z = 0;
+      z -= (o.sag ?? 0.11) * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+      z += (o.fold ?? 0.055) * Math.sin(u * Math.PI * (o.folds ?? 5) + seed * 1.31 + v * 1.7) * (0.4 + 0.6 * Math.sin(Math.PI * v));
+      z += 0.022 * Math.sin(u * 27 + v * 19 + seed * 2.3);
+      if (o.droop) {
+        const k = Math.max(0, 1 - Math.hypot((u - o.droop.u) * 2, (v - o.droop.v) * 2) / 0.55);
+        if (k > 0) z -= k * k * o.droop.z;
+      }
+      pos.push(lx, ly, z); uvs.push(u, v);
+    }
+  }
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      let skip = false;
+      for (const hl of holes) {
+        if (col >= hl.c0 && col < hl.c0 + hl.cw && row >= hl.r0 && row < hl.r0 + hl.ch) { skip = true; break; }
+      }
+      if (skip) continue;
+      const a = row * (cols + 1) + col, b = a + 1, c = a + cols + 1, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.userData.tarpGrid = { cols, rows };
+  return geo;
+}
+
 function addBrokenCanopy(ctx, o = {}) {
   const m = ctx.materials;
   const g = ctx.group('Broken botanical canopy', 0, o.y ?? 0.46, 0);
@@ -1019,20 +1171,85 @@ function addBrokenCanopy(ctx, o = {}) {
   }
   ctx.box(31.8, 0.14, 0.14, m.woodDark, -1.05, EAVE_Y, EAVE_Z, { parent: g });
   for (const ex of [-16.95, 14.85]) ctx.sphere(0.1, m.brass, ex, EAVE_Y, EAVE_Z, { parent: g, seg: 8 });
-  // Broad torn roof planes alternate rose-coral and blue with exposed gaps
-  // where the rafters show through.
-  const roofA = new THREE.MeshStandardMaterial({ name: 'Canopy rose roof', color: 0x7c4a55, roughness: 0.88, side: THREE.DoubleSide });
-  const roofB = new THREE.MeshStandardMaterial({ name: 'Canopy blue roof', color: 0x3d5374, roughness: 0.85, side: THREE.DoubleSide });
+  // ── Tattered canvas tarps stretched over the canopy ──
+  // Five worn cloth sheets alternate rose and blue across the rafters, with
+  // exposed gaps where the framing shows through. Each is a real cloth mesh
+  // (see buildTarpGeometry): wavy ragged hems, clipped torn corners, V
+  // notches, sag and pleats, ripped holes and a drooping corner. Each carries
+  // its own painted wear (coarse weave, sun-bleach, creases, stitched mends,
+  // stains, rust-ringed eyelets) and is lashed down to the eave rail through
+  // brass eyelets. The materials keep the historical 'Canopy rose roof' /
+  // 'Canopy blue roof' names so the clock-clearance test and inspection tools
+  // still find them.
+  const tarpKinds = ['rose', 'blue', 'rose', 'blue', 'rose'];
+  const tarpMats = tarpKinds.map((kind, i) => {
+    const tex = makeTarpClothTexture(kind, 211 + i * 37);
+    return new THREE.MeshStandardMaterial({
+      name: kind === 'blue' ? 'Canopy blue roof' : 'Canopy rose roof',
+      color: tex ? 0xffffff : (kind === 'blue' ? 0x3d5374 : 0x7c4a55),
+      map: tex ?? null,
+      roughness: 0.93,
+      side: THREE.DoubleSide,
+      emissive: kind === 'blue' ? 0x0a1626 : 0x2b0c08,
+      emissiveIntensity: kind === 'blue' ? 0.22 : 0.2,
+    });
+  });
   const panels = [
-    [-13.8, 6.16, 1.0, 5.6, 5.6, roofA, -0.03],
-    [-7.9, 6.2, 0.95, 5.4, 5.72, roofB, 0.02],
-    [-1.5, 6.16, 1.1, 4.6, 5.42, roofA, -0.025],
-    [5.8, 6.24, 1.05, 5.2, 5.5, roofB, 0.03],
-    [11.8, 6.2, 1.0, 4.5, 5.62, roofA, -0.02],
+    { x: -13.8, y: 6.16, z: 1.0, w: 5.6, h: 5.6, rz: -0.03, seed: 11,
+      cuts: { br: 0.2, tl: 0.11 }, notches: [{ edge: 's', at: 0.27, half: 0.1, depth: 0.12 }, { edge: 'n', at: 0.7, half: 0.08, depth: 0.1 }],
+      holes: [{ u: 0.62, v: 0.66, cw: 2, ch: 1 }, { u: 0.3, v: 0.3, cw: 1, ch: 2 }], droop: { u: 0.92, v: 0.06, z: 0.3 } },
+    { x: -7.9, y: 6.2, z: 0.95, w: 5.4, h: 5.72, rz: 0.02, seed: 23,
+      cuts: { bl: 0.17 }, notches: [{ edge: 's', at: 0.7, half: 0.09, depth: 0.1 }, { edge: 'e', at: 0.42, half: 0.12, depth: 0.1 }],
+      holes: [{ u: 0.4, v: 0.72, cw: 1, ch: 1 }, { u: 0.72, v: 0.32, cw: 2, ch: 2 }], droop: { u: 0.04, v: 0.04, z: 0.26 } },
+    { x: -1.5, y: 6.16, z: 1.1, w: 4.6, h: 5.42, rz: -0.025, seed: 37,
+      cuts: { tr: 0.18, bl: 0.1 }, notches: [{ edge: 'w', at: 0.55, half: 0.14, depth: 0.13 }],
+      holes: [{ u: 0.55, v: 0.42, cw: 1, ch: 2 }], droop: { u: 0.9, v: 0.1, z: 0.24 } },
+    { x: 5.8, y: 6.24, z: 1.05, w: 5.2, h: 5.5, rz: 0.03, seed: 41,
+      cuts: { tl: 0.16, br: 0.12 }, notches: [{ edge: 's', at: 0.45, half: 0.12, depth: 0.14 }],
+      holes: [{ u: 0.28, v: 0.64, cw: 2, ch: 1 }, { u: 0.74, v: 0.3, cw: 1, ch: 1 }], droop: { u: 0.08, v: 0.08, z: 0.28 } },
+    { x: 11.8, y: 6.2, z: 1.0, w: 4.5, h: 5.62, rz: -0.02, seed: 53,
+      cuts: { tr: 0.2 }, notches: [{ edge: 'e', at: 0.6, half: 0.13, depth: 0.12 }, { edge: 's', at: 0.3, half: 0.08, depth: 0.09 }],
+      holes: [{ u: 0.42, v: 0.35, cw: 1, ch: 1 }], droop: { u: 0.93, v: 0.06, z: 0.25 } },
   ];
-  for (const [x, y, z, w, h, mat, rz] of panels) {
-    ctx.plane(w, h, mat, x, y, z, { parent: g, cast: true, rot: [-Math.PI / 2 + 0.09, 0, rz] });
-  }
+  const tarpStep = ctx.quality === 'low' ? 0.62 : 0.38;
+  panels.forEach((p, pi) => {
+    const cols = Math.max(6, Math.round(p.w / tarpStep));
+    const rows = Math.max(6, Math.round(p.h / tarpStep));
+    const holes = p.holes.map((hl) => ({
+      c0: Math.max(1, Math.min(cols - 1 - hl.cw, Math.floor(hl.u * cols))),
+      r0: Math.max(1, Math.min(rows - 1 - hl.ch, Math.floor(hl.v * rows))),
+      cw: hl.cw, ch: hl.ch,
+    }));
+    const euler = new THREE.Euler(-Math.PI / 2 + 0.09, 0, p.rz);
+    const geo = buildTarpGeometry(p.w, p.h, {
+      seed: p.seed, step: tarpStep, cuts: p.cuts, notches: p.notches, holes, droop: p.droop,
+      folds: 4 + (pi % 3), sag: 0.1 + (pi % 3) * 0.02,
+    });
+    const mesh = ctx.mesh(geo, tarpMats[pi], p.x, p.y, p.z, { parent: g, cast: true, rot: [euler.x, euler.y, euler.z] });
+    mesh.name = `Canopy tarp ${pi + 1}`;
+    // Tie-down cords through brass eyelets along the south hem, knotted on
+    // the eave rail so the tarps read as lashed cloth rather than a roof slab.
+    const pos = geo.attributes.position;
+    const sNotches = p.notches.filter((n) => n.edge === 's');
+    const anchors = [];
+    for (const u of [0.14, 0.5, 0.86]) {
+      let c = Math.max(1, Math.min(cols - 1, Math.round(u * cols)));
+      for (let k = 0; k < 6 && sNotches.some((n) => Math.abs(c / cols - n.at) < n.half * 1.15); k += 1) {
+        c = Math.max(1, Math.min(cols - 1, c + 2));
+      }
+      if (!anchors.includes(c)) anchors.push(c);
+    }
+    for (const c of anchors) {
+      const local = new THREE.Vector3(pos.getX(c), pos.getY(c), pos.getZ(c)).applyEuler(euler).add(new THREE.Vector3(p.x, p.y, p.z));
+      ctx.torus(0.06, 0.02, m.brass, local.x, local.y, local.z + 0.012, { parent: g, rot: [euler.x, 0, p.rz], seg: 10, cast: false });
+      ctx.tube([
+        [local.x, local.y - 0.02, local.z + 0.01],
+        [local.x + 0.025, (local.y + EAVE_Y) / 2 - 0.01, (local.z + EAVE_Z) / 2 + 0.035],
+        [local.x, EAVE_Y + 0.03, EAVE_Z + 0.02],
+      ], 0.02, m.clothCream, { parent: g, segments: 8, radial: 5, cast: false });
+      ctx.sphere(0.045, m.clothCream, local.x, EAVE_Y + 0.035, EAVE_Z + 0.02, { parent: g, seg: 7, cast: false });
+    }
+  });
   // ── Torn hand-sewn cloth banners tied along the eave rail ──
   // Each banner is a small 3-row mesh: its top hem rides over the rail, the
   // body folds down the front face and the lower hem is hand-cut ragged, with
@@ -1480,7 +1697,7 @@ function makeNumberTileTexture(digit) {
     g.rotate(-0.055 + (digit % 2 ? 0.03 : -0.02));
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 118px "Chewy", "Fredoka", Georgia, cursive';
+    g.font = '600 118px "Shantell Sans", cursive';
     g.fillStyle = 'rgba(255,248,228,0.9)';
     g.fillText(String(digit), 4, 8);
     g.fillStyle = '#243456';
@@ -1510,8 +1727,8 @@ function makeRouteBoardTexture() {
     const g = c.getContext('2d');
     if (!g) return null;
     const rand = mulberry32(7719);
-    const display = '"Chewy", "Fredoka", Georgia, cursive';
-    const hand = '"DM Sans", "Fredoka", sans-serif';
+    const display = '"Shantell Sans", cursive';
+    const hand = '"Shantell Sans", system-ui, sans-serif';
 
     // Warm parchment, paper grain and a soft edge vignette.
     const bg = g.createLinearGradient(0, 0, W, H);
@@ -1843,16 +2060,41 @@ function addKeeperCemetery(ctx, cx, cz) {
     [1.0, 1.1, 0.44, 0.74, false, -0.09, -0.07, greyDark],
     [1.7, 0.66, 0.5, 0.82, true, 0.14, 0.06, grey],
   ];
+  // One clean stone: slab, cap and carved strip share a single frame. The old
+  // build stacked a tilted box, a separate cylinder cap and a carved strip
+  // that each carried their own yaw, so the cap and the strip cut through the
+  // slab faces in jagged seams that shimmered as the camera moved around the
+  // yard. Rounded stones are now one extruded slab (straight sides and the
+  // semicircular head in a single geometry), pointed stones keep a box body
+  // with the pyramid cap squared to it, and the carved strip stands 1.15 cm
+  // proud of the face instead of lying flush on it.
+  const addHeadstone = (x, y, z, w, h, rounded, tiltX, tiltZ, yaw, mat) => {
+    const stone = ctx.group('Headstone', x, y, z, g);
+    stone.rotation.set(tiltX, yaw, tiltZ);
+    if (rounded) {
+      const rad = w / 2;
+      const shape = new THREE.Shape();
+      shape.moveTo(-rad, -h / 2);
+      shape.lineTo(rad, -h / 2);
+      shape.lineTo(rad, h / 2);
+      shape.absarc(0, h / 2, rad, 0, Math.PI, false);
+      shape.lineTo(-rad, -h / 2);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false, curveSegments: 10 });
+      geo.translate(0, 0, -0.07);
+      ctx.mesh(geo, mat, 0, 0, 0, { parent: stone });
+    } else {
+      ctx.box(w, h, 0.14, mat, 0, 0, 0, { parent: stone });
+      ctx.cone(w * 0.34, 0.26, mat, 0, h / 2 + 0.1, 0, { parent: stone, seg: 4, rot: [0, Math.PI / 4, 0] });
+    }
+    // The carved strip rides in the stone's own frame, just in front of the face.
+    ctx.box(w * 0.5, 0.035, 0.02, greyDark, 0, -h / 2 + h * 0.62, 0.0815, { parent: stone, cast: false });
+    return stone;
+  };
   for (const [dx, dz, w, h, rounded, tz, tx, mat] of stones) {
     const sx = cx + dx, sz = cz + dz;
-    ctx.box(w, h, 0.14, mat, sx, ground + h / 2, sz, { parent: g, rot: [tx, (ctx.rand() - 0.5) * 0.5, tz] });
-    if (rounded) {
-      ctx.cyl(w / 2, w / 2, 0.14, mat, sx - Math.sin(tz) * h / 2, ground + h * Math.cos(tz) + 0.0, sz + 0.01, { parent: g, rot: [Math.PI / 2 + tx, 0, tz], seg: 12 });
-    } else {
-      ctx.cone(w * 0.34, 0.26, mat, sx - Math.sin(tz) * h / 2, ground + h + 0.1, sz, { parent: g, seg: 4, rot: [tx, Math.PI / 4, tz] });
-    }
-    // faint carved line + moss at the foot
-    ctx.box(w * 0.5, 0.035, 0.02, greyDark, sx, ground + h * 0.62, sz + 0.075, { parent: g, rot: [tx, (ctx.rand() - 0.5) * 0.2, tz], cast: false });
+    const yaw = (ctx.rand() - 0.5) * 0.5;
+    ctx.rand(); // keeps the stream position of the old carved strip's own yaw
+    addHeadstone(sx, ground + h / 2, sz, w, h, rounded, tx, tz, yaw, mat);
     ctx.sphere(0.16, m.moss, sx + (ctx.rand() - 0.5) * 0.2, ground + 0.05, sz + 0.12, { parent: g, scale: [1.3, 0.4, 0.85], seg: 7, cast: false });
   }
   // Two leaning wooden crosses between the stones.
@@ -1893,8 +2135,7 @@ function addKeeperCemetery(ctx, cx, cz) {
   ];
   for (const [dx, dz, w, h, rounded, tz, tx, mat] of oldStones) {
     const sx = cx + dx, sz = cz + dz;
-    ctx.box(w, h, 0.14, mat, sx, ground + h * 0.44, sz, { parent: g, rot: [tx, (ctx.rand() - 0.5) * 0.7, tz] });
-    ctx.cyl(w / 2, w / 2, 0.14, mat, sx - Math.sin(tz) * h * 0.42, ground + h * 0.86, sz + 0.02, { parent: g, rot: [Math.PI / 2 + tx, 0, tz], seg: 12 });
+    addHeadstone(sx, ground + h * 0.44, sz, w, h, rounded, tx, tz, (ctx.rand() - 0.5) * 0.7, mat);
     ctx.sphere(0.17, m.moss, sx + 0.2, ground + 0.06, sz + 0.14, { parent: g, scale: [1.4, 0.42, 0.95], seg: 7, cast: false });
     ctx.sphere(0.13, m.moss, sx - 0.12, ground + h * 0.28, sz + 0.1, { parent: g, scale: [1.0, 0.9, 0.42], seg: 7, cast: false });
   }
@@ -1902,7 +2143,9 @@ function addKeeperCemetery(ctx, cx, cz) {
   for (const [dx, dz, w, h, yaw, mat] of [[-2.35, 1.86, 0.5, 0.78, 0.5, greyDark], [1.02, 1.98, 0.46, 0.7, -0.4, grey], [2.35, 1.32, 0.4, 0.6, 0.9, greyDark]]) {
     ctx.box(w, h, 0.13, mat, cx + dx, ground + 0.07, cz + dz, { parent: g, rot: [Math.PI / 2 - 0.08, yaw, 0.05] });
     ctx.sphere(0.2, m.moss, cx + dx + 0.18, ground + 0.11, cz + dz - 0.1, { parent: g, scale: [1.4, 0.34, 1.0], seg: 7, cast: false });
-    ctx.box(w * 0.46, 0.03, 0.02, greyDark, cx + dx, ground + 0.145, cz + dz, { parent: g, rot: [Math.PI / 2 - 0.08, yaw, 0.05], cast: false });
+    // The carved strip floats 1.2 cm above the slab's top face so the two
+    // never share a plane and fight in the depth buffer.
+    ctx.box(w * 0.46, 0.03, 0.02, greyDark, cx + dx, ground + 0.157, cz + dz, { parent: g, rot: [Math.PI / 2 - 0.08, yaw, 0.05], cast: false });
   }
   // Ivy and pale flowers on the standing stones.
   for (const [dx, dz, hgt] of [[-2.6, 0.6, 0.86], [-0.45, 1.05, 0.7], [1.0, 1.1, 0.74], [1.42, 1.66, 0.72]]) {
@@ -2440,7 +2683,7 @@ function makeBedSignTexture() {
     g.save();
     g.translate(W / 2 + 30, H / 2 + 2); g.rotate(-0.03);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 40px "Chewy", "Fredoka", Georgia, cursive';
+    g.font = '600 40px "Shantell Sans", cursive';
     g.fillStyle = 'rgba(255,240,210,0.6)'; g.fillText('Starter beds', 3, 4);
     g.fillStyle = '#27314f'; g.fillText('Starter beds', 0, 0);
     g.restore();
@@ -3379,10 +3622,12 @@ function stationBlock(ctx) {
   const numberMat = (num) => (numberTiles[num - 1]
     ? new THREE.MeshStandardMaterial({ name: `Starter bed number ${num}`, map: numberTiles[num - 1], roughness: 0.55, metalness: 0.02, emissive: 0xffb65a, emissiveMap: numberTiles[num - 1], emissiveIntensity: 0.28 })
     : null);
-  // Four squares that share a footprint but each read as their own little
-  // plot: distinct soil tint, furrow pattern, accent colour, seed glyph, crop
-  // pair and a numbered brass badge on the front edging. Purely visual; the
-  // live tiles and plot sockets drawn by game-render.js are untouched.
+  // Four squares, four different beds. Each plot has its own build: a
+  // timber-framed bean row with a teepee, a pebble-kerbed pea plot under a
+  // lean-to lattice, a round kerbed radish bed with a harvest basket, and a
+  // dry-stone octagon holding a terraced tomato mound with a tripod cage.
+  // All four share the same plot sockets and footprint, so gameplay and the
+  // live tiles drawn by game-render.js are untouched. Purely visual.
   for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
     const num = 1 + ix + iz * 2;                                 // 1 NW, 2 NE, 3 SW, 4 SE
     const spec = STARTER_SQUARES[num - 1];
@@ -3392,67 +3637,179 @@ function stationBlock(ctx) {
     const furrowMat = new THREE.MeshStandardMaterial({ name: `Starter furrow ${num}`, color: spec.furrow, roughness: 0.97 });
     const accentMat = new THREE.MeshStandardMaterial({ name: `Starter accent ${num}`, color: spec.accent, roughness: 0.6, metalness: 0.15, emissive: spec.accent, emissiveIntensity: 0.16 });
     const accentGlow = new THREE.MeshBasicMaterial({ color: spec.accent, transparent: true, opacity: 0.9, depthWrite: false });
-    // pale stone edging around the square (proud of the soil by 2 cm) with an
-    // accent-tinted corner cap and front trim per square
-    for (const sx of [-1, 1]) {
-      ctx.box(0.10, 0.12, 1.46, m.stonePale, bx + sx * 0.75, 0.48, bz, { parent: beds, cast: false });
-      ctx.box(1.40, 0.12, 0.10, m.stonePale, bx, 0.48, bz + sx * 0.68, { parent: beds, cast: false });
-      for (const sz2 of [-1, 1]) {
-        ctx.box(0.17, 0.13, 0.17, accentMat, bx + sx * 0.75, 0.495, bz + sz2 * 0.68, { parent: beds, cast: false });
-      }
-    }
-    ctx.box(0.62, 0.035, 0.05, accentMat, bx, 0.553, bz + 0.692, { parent: beds, cast: false });
-    // freshly turned soil, top at local 0.545 just above the live soil tile
-    ctx.box(1.42, 0.08, 1.28, tilledMat, bx, 0.505, bz, { parent: beds, cast: false });
-    // Furrow patterns: rows / criss-cross lattice / concentric ring / mound.
+    const inkMat = new THREE.MeshStandardMaterial({ name: `Starter ink ${num}`, color: 0x3a2a22, roughness: 0.88 });
+
     if (spec.pattern === 'rows') {
-      for (const fx of [-0.42, 0, 0.42]) ctx.box(0.11, 0.026, 1.16, furrowMat, bx + fx, 0.548, bz, { parent: beds, cast: false });
-    } else if (spec.pattern === 'criss') {
-      for (const fx of [-0.34, 0.34]) ctx.box(0.09, 0.026, 1.14, furrowMat, bx + fx, 0.548, bz, { parent: beds, cast: false });
-      for (const fz of [-0.32, 0.32]) ctx.box(1.16, 0.026, 0.09, furrowMat, bx, 0.55, bz + fz, { parent: beds, cast: false });
-    } else if (spec.pattern === 'ring') {
-      ctx.torus(0.44, 0.05, furrowMat, bx, 0.542, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 20, cast: false });
-      ctx.torus(0.25, 0.042, furrowMat, bx, 0.548, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 16, cast: false });
-      for (let sp = 0; sp < 4; sp += 1) {
-        const sa = sp * (Math.PI / 2) + 0.4;
-        ctx.box(0.26, 0.024, 0.07, furrowMat, bx + Math.cos(sa) * 0.52, 0.545, bz + Math.sin(sa) * 0.56, { parent: beds, rot: [0, -sa, 0], cast: false });
+      // ---- 1. Bean row: a carpenter's timber frame with three soil ridges
+      //         and a bean teepee leaning over the back edge. ----
+      ctx.box(1.36, 0.10, 1.14, inkMat, bx, 0.44, bz, { parent: beds, cast: false });
+      ctx.box(1.30, 0.075, 1.10, tilledMat, bx, 0.505, bz, { parent: beds, cast: false });
+      const py = 0.5;
+      for (const sz of [-1, 1]) {
+        ctx.box(1.50, 0.10, 0.11, m.wood, bx + 0.01 * sz, py, bz + sz * 0.66, { parent: beds, rot: [0, 0.015 * sz, 0] });
+        ctx.box(1.50, 0.028, 0.035, m.woodDark, bx + 0.01 * sz, py + 0.062, bz + sz * 0.66, { parent: beds, cast: false });
       }
-    } else {
-      ctx.sphere(0.34, tilledMat, bx, 0.535, bz, { parent: beds, scale: [1.25, 0.26, 1.0], seg: 10, cast: false });
-      for (const d of [-1, 1]) ctx.box(0.72, 0.026, 0.085, furrowMat, bx, 0.55, bz + d * 0.42, { parent: beds, rot: [0, d * 0.42, 0], cast: false });
-      for (const d of [-1, 1]) ctx.box(0.085, 0.026, 0.72, furrowMat, bx + d * 0.46, 0.55, bz, { parent: beds, rot: [0, d * 0.42, 0], cast: false });
-    }
-    // sprout-here ring in this square's own accent colour, glow seed, glyph
-    ctx.torus(0.34, 0.032, accentGlow, bx, 0.562, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
-    ctx.torus(0.21, 0.014, accentGlow, bx, 0.563, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
-    ctx.sphere(0.05, m.glow, bx, 0.58, bz, { parent: beds, seg: 8, cast: false });
-    if (spec.glyph === 'beans') {
+      for (const sx of [-1, 1]) ctx.box(0.11, 0.10, 1.22, m.wood, bx + sx * 0.70, py + 0.004, bz, { parent: beds, rot: [0, 0.02 * sx, 0] });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        ctx.box(0.145, 0.155, 0.145, m.woodDark, bx + sx * 0.70, 0.535, bz + sz * 0.66, { parent: beds });
+        ctx.sphere(0.023, m.brass, bx + sx * 0.70, 0.617, bz + sz * 0.66, { parent: beds, seg: 6, cast: false });
+      }
+      // Three long ridged rows with dark furrow ditches between them.
+      for (const fx of [-0.4, 0, 0.4]) ctx.cyl(0.075, 0.075, 1.0, furrowMat, bx + fx, 0.552, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 8, cast: false });
+      for (const fx of [-0.2, 0.2]) ctx.box(0.07, 0.018, 1.0, inkMat, bx + fx, 0.548, bz, { parent: beds, cast: false });
+      // sprout ring + glow seed + bean pods on the middle row
+      ctx.torus(0.19, 0.024, accentGlow, bx, 0.567, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
+      ctx.sphere(0.045, m.glow, bx, 0.58, bz, { parent: beds, seg: 8, cast: false });
       for (let k = 0; k < 3; k += 1) {
         const ga = k * 2.1 + 0.5;
-        ctx.sphere(0.042, m.leafGold, bx + Math.cos(ga) * 0.13, 0.552, bz + Math.sin(ga) * 0.13, { parent: beds, scale: [1.35, 0.7, 0.95], rot: [0, ga, 0], seg: 7, cast: false });
+        ctx.sphere(0.042, m.leafGold, bx + Math.cos(ga) * 0.13, 0.556, bz + Math.sin(ga) * 0.13, { parent: beds, scale: [1.35, 0.7, 0.95], rot: [0, ga, 0], seg: 7, cast: false });
       }
-    } else if (spec.glyph === 'pebbles') {
+      // bean teepee on the back (north) edge
+      const tip = [bx, 0.98, bz - 0.46];
+      for (const [px, pz] of [[-0.34, -0.54], [0.32, -0.56], [0.02, -0.64]]) {
+        ctx.beam([bx + px, 0.54, bz + pz], [tip[0] + px * 0.08, tip[1], tip[2] - 0.02], 0.024, 0.016, m.wood, { parent: beds, seg: 6 });
+      }
+      ctx.torus(0.065, 0.016, m.clothCream, tip[0], tip[1] - 0.015, tip[2] - 0.01, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 10, cast: false });
+      for (const [ly, lz] of [[0.72, -0.52], [0.86, -0.5], [0.62, -0.46]]) {
+        ctx.leaf(bx - 0.12, ly, bz + lz, m.leaf, 0.5, [0.3, 0.8 + ly, 0.2], beds);
+        ctx.leaf(bx + 0.13, ly + 0.05, bz + lz + 0.03, m.leaf, 0.44, [-0.3, -0.7, -0.2], beds);
+      }
+      for (const [py2, pz2] of [[0.7, -0.5], [0.84, -0.49], [0.96, -0.47]]) ctx.sphere(0.03, m.leafGold, bx + 0.05, py2, bz + pz2, { parent: beds, scale: [0.8, 1.5, 0.8], seg: 6, cast: false });
+      // twine ball + painted wooden label stake
+      ctx.sphere(0.07, m.clothCream, bx + 0.5, 0.615, bz + 0.52, { parent: beds, seg: 9 });
+      ctx.torus(0.074, 0.016, m.brass, bx + 0.5, 0.615, bz + 0.52, { parent: beds, rot: [0.3, 0.2, 0.1], seg: 10, cast: false });
+      ctx.cyl(0.02, 0.026, 0.3, m.woodDark, bx - 0.48, 0.69, bz + 0.46, { parent: beds, seg: 6 });
+      ctx.box(0.22, 0.13, 0.03, m.clothCream, bx - 0.48, 0.83, bz + 0.47, { parent: beds, rot: [0, 0.2, 0.05] });
+      // young bean sprouts on the outer ridges (decorative, non-blocking)
+      ctx.plant(bx - 0.4, 0.6, bz + 0.2, spec.crops[0], { parent: beds, growth: 0.45, seed: 20 + num });
+      ctx.plant(bx + 0.42, 0.6, bz - 0.16, spec.crops[1], { parent: beds, growth: 0.38, seed: 40 + num });
+    } else if (spec.pattern === 'criss') {
+      // ---- 2. Pea lattice: a river-pebble kerb, diamond cross-ridges and a
+      //         lean-to lattice of slats and twine at the back. ----
+      ctx.box(1.44, 0.09, 1.24, inkMat, bx, 0.45, bz, { parent: beds, cast: false });
+      ctx.box(1.38, 0.075, 1.18, tilledMat, bx, 0.5, bz, { parent: beds, cast: false });
+      for (const off of [-0.2, 0.2]) {
+        ctx.beam([bx - 0.56, 0.545, bz - 0.42 + off], [bx + 0.56, 0.545, bz + 0.42 + off], 0.036, 0.036, furrowMat, { parent: beds, seg: 6, cast: false });
+        ctx.beam([bx - 0.56, 0.545, bz + 0.42 + off], [bx + 0.56, 0.545, bz - 0.42 + off], 0.036, 0.036, furrowMat, { parent: beds, seg: 6, cast: false });
+      }
+      // river-pebble kerb around all four sides
+      const pebbleMats = [m.stonePale, m.ceramic, m.stoneWet, m.stonePale, m.stonePale];
+      let pi = 0;
+      const peb = (px, pz, s = 1) => {
+        const mat = pebbleMats[pi % pebbleMats.length]; pi += 1;
+        ctx.ico(0.055 * s, mat, px, 0.545, pz, { parent: beds, scale: [1.25, 0.62, 0.95], rot: [0, pi * 1.3, 0.1], detail: 0, cast: false });
+      };
+      for (let k = 0; k < 7; k += 1) {
+        const px = bx - 0.67 + k * 0.223;
+        peb(px, bz + 0.645, 0.9 + (k % 3) * 0.13);
+        peb(px + 0.06, bz - 0.645, 0.85 + ((k + 1) % 3) * 0.14);
+      }
+      for (let k = 0; k < 5; k += 1) {
+        const pz = bz - 0.47 + k * 0.235;
+        peb(bx - 0.69, pz, 0.88 + (k % 2) * 0.18);
+        peb(bx + 0.69, pz, 0.9 + ((k + 1) % 2) * 0.16);
+      }
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ctx.ico(0.1, pi % 2 ? m.stonePale : m.stoneWet, bx + sx * 0.7, 0.56, bz + sz * 0.655, { parent: beds, scale: [1.15, 0.66, 1.0], rot: [0.1, sx * 0.7, 0], detail: 0, cast: false });
+      // sprout ring + glow seed + pebble glyph
+      ctx.torus(0.19, 0.024, accentGlow, bx, 0.562, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
+      ctx.sphere(0.045, m.glow, bx, 0.576, bz, { parent: beds, seg: 8, cast: false });
       for (let k = 0; k < 6; k += 1) {
         const ga = k * (TAU / 6) + 0.2;
-        ctx.ico(0.04, k % 2 ? accentMat : m.ceramic, bx + Math.cos(ga) * 0.25, 0.555, bz + Math.sin(ga) * 0.25, { parent: beds, scale: [1.1, 0.62, 0.9], rot: [0, ga, 0], detail: 0, cast: false });
+        ctx.ico(0.04, k % 2 ? accentMat : m.ceramic, bx + Math.cos(ga) * 0.27, 0.556, bz + Math.sin(ga) * 0.27, { parent: beds, scale: [1.1, 0.62, 0.9], rot: [0, ga, 0], detail: 0, cast: false });
       }
-    } else if (spec.glyph === 'leaf') {
-      for (const s of [-1, 1]) ctx.leaf(bx + s * 0.04, 0.548, bz + 0.16, accentMat, 0.42, [-Math.PI / 2 + 0.12, 0.9 + s * 0.6, s * 0.5], beds);
+      // lean-to pea lattice on the back edge
+      for (const sx of [-1, 1]) ctx.beam([bx + sx * 0.58, 0.54, bz - 0.58], [bx + sx * 0.5, 1.16, bz - 0.66], 0.03, 0.024, m.wood, { parent: beds, seg: 6 });
+      for (const h of [0.76, 0.9, 1.04, 1.16]) {
+        const w = 0.56 - (h - 0.54) * 0.08;
+        ctx.beam([bx - w, h, bz - 0.58 - (h - 0.54) * 0.13], [bx + w, h, bz - 0.58 - (h - 0.54) * 0.13], 0.016, 0.016, m.wood, { parent: beds, seg: 5, cast: false });
+      }
+      for (const dir of [-1, 1]) ctx.beam([bx + dir * 0.5, 0.6, bz - 0.58], [bx - dir * 0.44, 1.14, bz - 0.655], 0.014, 0.014, m.clothCream, { parent: beds, seg: 5, cast: false });
+      for (const [lx, ly, lz] of [[-0.3, 0.82, -0.61], [0.24, 0.94, -0.62], [-0.1, 1.06, -0.63]]) {
+        ctx.leaf(bx + lx, ly, bz + lz + 0.02, m.leaf, 0.46, [0.2, lx * 4, 0.25], beds);
+        ctx.sphere(0.032, accentGlow, bx + lx + 0.08, ly + 0.06, bz + lz + 0.03, { parent: beds, seg: 6, cast: false });
+      }
+      // twine spool and a low painted label stake at the front corners
+      ctx.cyl(0.055, 0.055, 0.09, m.wood, bx + 0.46, 0.6, bz + 0.52, { parent: beds, seg: 10 });
+      ctx.cyl(0.042, 0.042, 0.08, m.clothCream, bx + 0.46, 0.6, bz + 0.52, { parent: beds, seg: 10, cast: false });
+      ctx.cyl(0.018, 0.022, 0.26, m.wood, bx - 0.44, 0.67, bz + 0.5, { parent: beds, seg: 6 });
+      ctx.box(0.16, 0.1, 0.025, accentMat, bx - 0.44, 0.8, bz + 0.5, { parent: beds, rot: [0, 0.25, 0.04] });
+      ctx.plant(bx - 0.34, 0.55, bz - 0.28, spec.crops[0], { parent: beds, growth: 0.44, seed: 20 + num });
+      ctx.plant(bx + 0.36, 0.55, bz + 0.26, spec.crops[1], { parent: beds, growth: 0.36, seed: 40 + num });
+    } else if (spec.pattern === 'ring') {
+      // ---- 3. Radish ring: a round raised disc inside a ring of kerb stones,
+      //         concentric furrows, leaf marks and a basket of radishes. ----
+      ctx.cyl(0.64, 0.70, 0.06, m.brickDark, bx, 0.45, bz, { parent: beds, seg: 24, cast: false });
+      ctx.cyl(0.60, 0.65, 0.085, tilledMat, bx, 0.505, bz, { parent: beds, seg: 24, cast: false });
+      ctx.torus(0.63, 0.045, furrowMat, bx, 0.548, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 26, cast: false });
+      for (let k = 0; k < 14; k += 1) {
+        const a = k * (TAU / 14) + 0.1;
+        const r = 0.70 + (k % 3) * 0.015;
+        ctx.ico(0.07 + (k % 2) * 0.016, k % 3 === 0 ? m.stoneWet : m.stonePale, bx + Math.cos(a) * r, 0.56, bz + Math.sin(a) * r, { parent: beds, scale: [1.3, 0.72, 0.95], rot: [0.1, -a, 0.08], detail: 0, cast: false });
+      }
+      ctx.torus(0.42, 0.045, furrowMat, bx, 0.552, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 24, cast: false });
+      ctx.torus(0.25, 0.04, furrowMat, bx, 0.556, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 18, cast: false });
+      for (let sp = 0; sp < 4; sp += 1) {
+        const sa = sp * (Math.PI / 2) + 0.4;
+        ctx.box(0.24, 0.024, 0.07, furrowMat, bx + Math.cos(sa) * 0.51, 0.55, bz + Math.sin(sa) * 0.51, { parent: beds, rot: [0, -sa, 0], cast: false });
+      }
+      ctx.torus(0.13, 0.022, accentGlow, bx, 0.566, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
+      ctx.sphere(0.045, m.glow, bx, 0.578, bz, { parent: beds, seg: 8, cast: false });
+      for (const s of [-1, 1]) ctx.leaf(bx + s * 0.04, 0.552, bz + 0.13, accentMat, 0.42, [-Math.PI / 2 + 0.12, 0.9 + s * 0.6, s * 0.5], beds);
+      for (const s of [-1, 1]) ctx.leaf(bx + s * 0.16, 0.552, bz - 0.1, accentMat, 0.36, [-Math.PI / 2 + 0.1, -0.8 + s * 0.5, s * 0.4], beds);
+      // harvest basket on the front-right rim with radishes peeking out
+      const bk = ctx.group('Radish basket', bx + 0.42, 0.56, bz + 0.5, beds);
+      bk.userData.noBlocker = true;
+      ctx.cyl(0.16, 0.12, 0.12, m.wood, 0, 0.07, 0, { parent: bk, seg: 10 });
+      ctx.torus(0.155, 0.018, m.woodDark, 0, 0.13, 0, { parent: bk, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
+      ctx.torus(0.13, 0.014, m.woodDark, 0, 0.22, 0, { parent: bk, rot: [Math.PI / 2, 0, 0], arc: Math.PI, seg: 10, cast: false });
+      for (const [rx, rz] of [[-0.05, 0.02], [0.05, 0.03], [0.0, -0.05]]) {
+        ctx.sphere(0.055, m.coral, rx, 0.155, rz, { parent: bk, scale: [0.8, 1.0, 0.8], seg: 8, cast: false });
+        ctx.cone(0.035, 0.09, m.leaf, rx, 0.24, rz, { parent: bk, seg: 6, cast: false });
+      }
+      // low leaf-marked bed marker
+      ctx.cyl(0.02, 0.026, 0.24, m.woodDark, bx - 0.42, 0.66, bz + 0.48, { parent: beds, seg: 6 });
+      ctx.leaf(bx - 0.42, 0.82, bz + 0.49, accentMat, 0.46, [0.2, 0.4, 0.35], beds);
+      ctx.plant(bx - 0.26, 0.558, bz + 0.24, spec.crops[0], { parent: beds, growth: 0.42, seed: 20 + num });
+      ctx.plant(bx + 0.26, 0.558, bz - 0.22, spec.crops[1], { parent: beds, growth: 0.36, seed: 40 + num });
     } else {
+      // ---- 4. Tomato mound: a dry-stone octagon around a two-tier mound,
+      //         spiral furrow terraces, a tripod wire cage and a sunk olla. ----
+      const R = 0.62;
+      for (let k = 0; k < 8; k += 1) {
+        const a = k * (TAU / 8) + Math.PI / 8;
+        const px = bx + Math.cos(a) * R, pz = bz + Math.sin(a) * R;
+        const tall = k % 2 === 0 ? 0.17 : 0.13;
+        ctx.box(0.34, tall, 0.11, k % 3 === 0 ? m.stoneWet : (k % 2 ? m.stoneDark : m.stonePale), px, 0.42 + tall / 2, pz, { parent: beds, rot: [0, -a + Math.PI / 2, 0.02 * (k % 2 ? 1 : -1)] });
+      }
+      for (let k = 0; k < 4; k += 1) {
+        const a = k * (TAU / 4) + 0.3;
+        ctx.sphere(0.07, m.stonePale, bx + Math.cos(a) * R, 0.6, bz + Math.sin(a) * R, { parent: beds, scale: [1.15, 0.7, 1.0], seg: 7, cast: false });
+      }
+      ctx.sphere(0.45, tilledMat, bx, 0.52, bz, { parent: beds, scale: [1.16, 0.32, 1.0], seg: 14, cast: false });
+      ctx.sphere(0.27, tilledMat, bx, 0.62, bz, { parent: beds, scale: [1.2, 0.36, 1.05], seg: 12, cast: false });
+      ctx.torus(0.45, 0.04, furrowMat, bx, 0.592, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], arc: Math.PI * 1.55, seg: 22, cast: false });
+      ctx.torus(0.28, 0.035, furrowMat, bx, 0.668, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], arc: Math.PI * 1.35, seg: 18, cast: false });
+      ctx.torus(0.14, 0.028, accentGlow, bx, 0.705, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
+      ctx.sphere(0.045, m.glow, bx, 0.716, bz, { parent: beds, seg: 8, cast: false });
       for (let k = 0; k < 5; k += 1) {
         const ga = k * (TAU / 5) + 0.3;
-        ctx.sphere(0.05, accentMat, bx + Math.cos(ga) * 0.11, 0.555, bz + Math.sin(ga) * 0.11, { parent: beds, scale: [1.1, 0.5, 0.84], rot: [0, -ga, 0], seg: 7, cast: false });
+        ctx.sphere(0.045, accentMat, bx + Math.cos(ga) * 0.2, 0.702, bz + Math.sin(ga) * 0.2, { parent: beds, scale: [1.1, 0.55, 0.84], rot: [0, -ga, 0], seg: 7, cast: false });
       }
+      const apex = [bx, 1.12, bz];
+      for (let k = 0; k < 3; k += 1) {
+        const a = k * (TAU / 3) + 0.6;
+        ctx.beam([bx + Math.cos(a) * 0.34, 0.63, bz + Math.sin(a) * 0.34], [apex[0] + Math.cos(a) * 0.05, apex[1], apex[2] + Math.sin(a) * 0.05], 0.016, 0.012, m.iron, { parent: beds, seg: 5 });
+      }
+      ctx.torus(0.1, 0.014, m.iron, bx, 1.1, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
+      ctx.torus(0.22, 0.013, m.iron, bx, 0.86, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 14, cast: false });
+      // sunk terracotta olla at the front-left rim
+      ctx.sphere(0.11, m.terracotta, bx - 0.46, 0.54, bz + 0.44, { parent: beds, scale: [1, 0.85, 1], seg: 10 });
+      ctx.cyl(0.045, 0.06, 0.08, m.terracotta, bx - 0.46, 0.64, bz + 0.44, { parent: beds, seg: 8 });
+      ctx.torus(0.05, 0.014, m.brass, bx - 0.46, 0.685, bz + 0.44, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 10, cast: false });
+      for (const [fx, fz] of [[0.26, 0.2], [-0.24, 0.18], [0.1, -0.3]]) ctx.sphere(0.028, m.clothCream, bx + fx, 0.66, bz + fz, { parent: beds, seg: 6, cast: false });
+      ctx.plant(bx - 0.26, 0.6, bz + 0.22, spec.crops[0], { parent: beds, growth: 0.42, seed: 20 + num });
+      ctx.plant(bx + 0.26, 0.6, bz - 0.2, spec.crops[1], { parent: beds, growth: 0.36, seed: 40 + num });
     }
-    // two low wooden seed markers
-    for (const [mx, mz] of [[-0.52, 0.34], [0.5, -0.32]]) {
-      ctx.cyl(0.02, 0.028, 0.2, m.woodDark, bx + mx, 0.64, bz + mz, { parent: beds, seg: 6 });
-      ctx.box(0.14, 0.1, 0.028, m.wood, bx + mx, 0.77, bz + mz, { parent: beds, rot: [0, 0.4, 0], cast: false });
-      ctx.sphere(0.022, accentMat, bx + mx - 0.028, 0.77, bz + mz + 0.012, { parent: beds, seg: 6, cast: false });
-    }
-    // each square's own young crops (decorative, non-blocking)
-    ctx.plant(bx - 0.28, 0.545, bz, spec.crops[0], { parent: beds, growth: 0.5, seed: 20 + num });
-    ctx.plant(bx + 0.3, 0.545, bz + 0.12, spec.crops[1], { parent: beds, growth: 0.4, seed: 40 + num });
     // round numbered brass badge standing on the front edging, facing the camera
     ctx.cyl(0.118, 0.118, 0.035, m.brass, bx, 0.565, bz + 0.755, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 16, cast: false });
     const badgeMat = numberMat(num);
@@ -4766,10 +5123,11 @@ function orchardBlock(ctx) {
   const m = ctx.materials;
   worldGridPlane(ctx, m.ground, 72, 56, 0, -0.08, 0);
   addHills(ctx, [0x39283f, 0x5a3047, 0x6d4350, 0x7e5c5a], { z: -19, depth: 8, height: 9.5, radius: 5.8, count: 12 });
-  // Shallow red mirror pond occupying the center background.
+  // Shallow red mirror pond occupying the center background. A deeper wine
+  // red so it reads as still water rather than a bright red plate.
   const pondMat = new THREE.MeshPhysicalMaterial({
-    color: 0xb64743, roughness: 0.12, metalness: 0.08, transparent: true, opacity: 0.82,
-    clearcoat: 0.8, clearcoatRoughness: 0.14, depthWrite: false, side: THREE.DoubleSide,
+    color: 0x8c3337, roughness: 0.14, metalness: 0.08, transparent: true, opacity: 0.86,
+    clearcoat: 0.72, clearcoatRoughness: 0.16, depthWrite: false, side: THREE.DoubleSide,
   });
   ctx.circle(7.3, pondMat, -1.6, 0.06, -1.6, { rot: [-Math.PI / 2, 0, 0], cast: false });
   ctx.torus(7.35, 0.22, m.stoneDark, -1.6, 0.07, -1.6, { rot: [Math.PI / 2, 0, 0], cast: false });

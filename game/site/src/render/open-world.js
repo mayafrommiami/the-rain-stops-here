@@ -948,10 +948,11 @@ export class OpenWorld {
     this.buildDecorBlockers();
   }
 
-  solidRectAt(regionId, localX, localZ) {
+  solidRectAt(regionId, localX, localZ, pad = 0) {
+    const edge = 0.16 + (pad || 0);
     for (const r of this.solidRects) {
       if (r.region !== regionId) continue;
-      if (localX >= r.minX - 0.16 && localX <= r.maxX + 0.16 && localZ >= r.minZ - 0.16 && localZ <= r.maxZ + 0.16) return r;
+      if (localX >= r.minX - edge && localX <= r.maxX + edge && localZ >= r.minZ - edge && localZ <= r.maxZ + edge) return r;
     }
     return null;
   }
@@ -1166,29 +1167,34 @@ export class OpenWorld {
     return null;
   }
 
-  obstacleAt(regionId, localX, localZ) {
+  // `pad` (default 0) widens every keep-out by that many metres; the route
+  // planner asks for a little extra so a path keeps clear of a prop rim by
+  // more than the follower's corner-cutting slack.
+  obstacleAt(regionId, localX, localZ, pad = 0) {
+    const extra = OBSTACLE_RADIUS + (pad || 0);
     for (const o of this.obstacles) {
       if (o.region !== regionId) continue;
       const dx = localX - (o.x - WORLD_LAYOUT[regionId].x);
       const dz = localZ - (o.z - WORLD_LAYOUT[regionId].z);
-      if (dx * dx + dz * dz < (o.radius + OBSTACLE_RADIUS) ** 2) return o;
+      if (dx * dx + dz * dz < (o.radius + extra) ** 2) return o;
     }
     for (const r of this.rectObstacles) {
       if (r.region !== regionId) continue;
       const rx = localX - (r.minX - WORLD_LAYOUT[regionId].x);
       const rz = localZ - (r.minZ - WORLD_LAYOUT[regionId].z);
       const rw = r.maxX - r.minX, rd = r.maxZ - r.minZ;
-      if (rx >= -OBSTACLE_RADIUS && rx <= rw + OBSTACLE_RADIUS &&
-          rz >= -OBSTACLE_RADIUS && rz <= rd + OBSTACLE_RADIUS) return r;
+      if (rx >= -extra && rx <= rw + extra &&
+          rz >= -extra && rz <= rd + extra) return r;
     }
     return null;
   }
 
-  decorObstacleAt(regionId, x, z) {
+  decorObstacleAt(regionId, x, z, pad = 0) {
+    const extra = OBSTACLE_RADIUS + (pad || 0);
     for (const b of this.decorBlockers) {
       if (b.region !== regionId) continue;
-      if (x >= b.minX - OBSTACLE_RADIUS && x <= b.maxX + OBSTACLE_RADIUS &&
-          z >= b.minZ - OBSTACLE_RADIUS && z <= b.maxZ + OBSTACLE_RADIUS) return b;
+      if (x >= b.minX - extra && x <= b.maxX + extra &&
+          z >= b.minZ - extra && z <= b.maxZ + extra) return b;
     }
     return null;
   }
@@ -1226,6 +1232,42 @@ export class OpenWorld {
       if (!conn.open || conn.a === 'station' || conn.b === 'station') continue;
       const m = polylineMetrics(conn.points, x, z);
       if (m.dist <= conn.width / 2 - 0.34) return true;
+    }
+    return false;
+  }
+
+  // Planning view of walkability. The connector-swath rule at the top of
+  // isWalkable lets a corridor across a deck override a prop's collider (the
+  // approach apron at a district entrance). That is fine for held keys, but a
+  // route planner must not treat the sliver of swath inside a prop as open
+  // floor: the follower cannot always squeeze into it (a circular prop rim can
+  // leave a hairline gap) and wedges against the rim instead of arriving. So
+  // for route planning, a point inside a region's walk rect is judged by the
+  // deck's own colliders, and the swath rule only applies outside the decks
+  // (on the roads themselves).
+  isWalkableStrict(x, z, state, pad = 0) {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+    this.lastState = state;
+    const unlocked = state?.world?.unlocked || ['station'];
+    for (const [id, layout] of Object.entries(WORLD_LAYOUT)) {
+      const lx = x - layout.x, lz = z - layout.z;
+      if (REGION_WALK_AREAS[id].some((rect) => rectContains(rect, lx, lz, 0.05))) {
+        if (!unlocked.includes(id)) return false;
+        if (this.obstacleAt(id, lx, lz, pad)) return false;
+        if (this.decorObstacleAt(id, x, z, pad)) return false;
+        if (this.solidRectAt(id, lx, lz, pad)) return false;
+        return true;
+      }
+    }
+    const local = this.localLinkAt(x, z);
+    if (local) {
+      const reg = local.conn.region;
+      return unlocked.includes(reg);
+    }
+    for (const conn of this.connections) {
+      if (!conn.open || conn.a === 'station' || conn.b === 'station') continue;
+      const m = polylineMetrics(conn.points, x, z);
+      if (m.dist <= conn.width / 2 - 0.38) return true;
     }
     return false;
   }

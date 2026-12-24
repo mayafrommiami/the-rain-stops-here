@@ -1,6 +1,6 @@
 import { TOOLS, CROPS, MODES, REGIONS } from '../content/world.js';
 import { activeLeads } from '../sim/story.js';
-import { formatClock, weatherAt, seasonOf } from '../sim/clock.js';
+import { formatClock, weatherAt } from '../sim/clock.js';
 import { openingGoal, openingFeature } from '../sim/opening.js';
 import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
@@ -14,7 +14,7 @@ export class Shell {
       'loading', 'loading-text', 'loading-progress', 'title-screen', 'hud', 'world', 'vignette', 'weather-veil',
       'clock-pill', 'clock-time', 'clock-day', 'health-petals', 'energy-fill', 'hunger-fill', 'water-charge',
       'region-chip', 'region-kicker', 'region-tagline', 'btn-journal', 'btn-map', 'btn-build', 'btn-pause',
-      'lead-chip', 'lead-thread', 'lead-title', 'lead-hint', 'save-stamp', 'signal-banner', 'signal-banner-text',
+      'lead-chip', 'lead-icon', 'lead-thread', 'lead-title', 'lead-hint', 'save-stamp', 'signal-banner', 'signal-banner-text',
       'signal-resolve', 'migration-banner', 'migration-fill', 'migration-text', 'row-preview', 'context-primary',
       'context-label', 'context-more', 'btn-tool', 'tool-glyph', 'tool-name', 'btn-inspect', 'btn-use',
       'use-glyph', 'use-label', 'btn-evade', 'touch-stick', 'stick-knob', 'dialogue-card', 'dialogue-speaker',
@@ -25,7 +25,7 @@ export class Shell {
       'film-credits-btn', 'film-export-btn', 'film-side', 'fade', 'boot-error', 'btn-continue', 'btn-new',
       'btn-title-film', 'btn-title-settings', 'btn-memorials',
       'opening-guide', 'opening-progress', 'opening-icon', 'opening-kicker', 'opening-title', 'opening-hint',
-      'opening-why',
+      'opening-why', 'opening-live',
       'goal-bubble', 'goal-bubble-icon',
       'rest-transition', 'rest-kicker', 'rest-title',
     ]) this.el[id] = $(id);
@@ -73,6 +73,18 @@ export class Shell {
     this.el['context-primary']?.addEventListener('click', () => app.usePrimary());
     this.el['context-more']?.addEventListener('click', () => app.inspectNearby());
     this.el['btn-evade']?.addEventListener('click', () => app.evade());
+    // The opening card can be clicked, tapped or focused to bring its hint back.
+    const openingPeek = () => {
+      const guide = this.el['opening-guide'];
+      if (!guide || guide.hidden) return;
+      guide.classList.add('peek');
+      clearTimeout(this._guidePeekTimer);
+      this._guidePeekTimer = setTimeout(() => guide.classList.remove('peek'), 8000);
+    };
+    this.el['opening-guide']?.addEventListener('click', openingPeek);
+    this.el['opening-guide']?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openingPeek(); }
+    });
     this.el['signal-resolve']?.addEventListener('click', () => app.openSignalPrompt({ walk: true }));
     // Pointer clicks on controls must not leave focus on them (otherwise WASD,
     // Space and Shift would be swallowed by the focused button). Keyboard
@@ -344,7 +356,9 @@ export class Shell {
   updateHud(state, context = null) {
     const weather = weatherAt(state);
     this.el['clock-time'].textContent = formatClock(state.calendar.minute);
-    this.el['clock-day'].textContent = `Day ${state.calendar.day} • ${seasonOf(state.calendar.day)} • ${weather.name}`;
+    // Quiet HUD: one weather fact beside the day; the season and forecast live
+    // in the journal. Two facts fit on one small line instead of three.
+    this.el['clock-day'].textContent = `Day ${state.calendar.day} • ${weather.name}`;
     const region = REGIONS[state.player.region];
     if (region) {
       if (state.player.corridorLabel) {
@@ -353,6 +367,19 @@ export class Shell {
       } else {
         this.el['region-kicker'].textContent = region.name.toUpperCase();
         this.el['region-tagline'].textContent = region.tagline;
+      }
+      // The region's handwritten tagline greets the keeper on arrival and
+      // then recedes, leaving only the small region name; it comes back the
+      // next time the region changes.
+      const regionKey = `${state.player.region}|${state.player.corridorLabel || ''}`;
+      if (regionKey !== this._regionKey) {
+        this._regionKey = regionKey;
+        const chip = this.el['region-chip'];
+        if (chip) {
+          chip.classList.add('fresh');
+          clearTimeout(this._regionFreshTimer);
+          this._regionFreshTimer = setTimeout(() => chip.classList.remove('fresh'), 7000);
+        }
       }
     }
     const petals = [];
@@ -386,8 +413,11 @@ export class Shell {
     this.el['tool-name'].textContent = TOOL_SHORT[tool.id] || tool.name;
     this.el['use-glyph'].innerHTML = icon(contextIconName);
     this.el['use-glyph'].dataset.icon = contextIconName;
-    this.el['use-label'].textContent = context?.shortLabel || (state.tools.selected === 'can' ? 'Water' : 'Use');
+    const useLabel = context?.shortLabel || (state.tools.selected === 'can' ? 'Water' : 'Use');
+    this.el['use-label'].textContent = useLabel;
+    if (this.el['btn-use']) this.el['btn-use'].dataset.tip = `${useLabel} · E`;
     this.el['context-label'].textContent = context?.label || 'Look around';
+    this.el['context-primary']?.setAttribute('aria-label', context?.label || 'Look around');
     const idleAction = Boolean(!context || context.kind === 'none' || context.enabled === false);
     for (const key of ['context-primary', 'btn-use']) {
       this.el[key]?.classList?.toggle('is-idle', idleAction);
@@ -397,6 +427,9 @@ export class Shell {
     // inspected; Evade (Space) is cued by the movement agent through
     // pulseControl('evade') when a hazard is live.
     this.el['btn-inspect']?.classList?.toggle('is-ready', !idleAction);
+    // When nothing is in reach there is no verb to offer: the lone "…" control
+    // would sit in the middle of the screen with nothing to say, so it rests too.
+    this.el['context-more']?.classList?.toggle('is-idle', idleAction);
     // Guided opening: one goal, one icon, one short line; features arrive one
     // at a time (see sim/opening.js). After it the usual lead chip returns.
     const coarse = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth <= 800;
@@ -418,14 +451,40 @@ export class Shell {
       }
       this.el['opening-progress'].style.width = `${Math.round((goal.index / goal.total) * 100)}%`;
       this.el['opening-guide'].dataset.filled = '1';
-    } else if (this.el['opening-guide'].dataset.filled) {
-      // Clear the finished guide so no stale line lingers in the hidden card.
-      delete this.el['opening-guide'].dataset.filled;
-      this.el['opening-title'].textContent = '';
-      this.el['opening-hint'].textContent = '';
-      if (this.el['opening-why']) this.el['opening-why'].textContent = '';
-      this.el['opening-kicker'].textContent = '';
-      this.el['opening-progress'].style.width = '0%';
+      // Quiet HUD: the hint and step count are shown the moment the step
+      // changes, then fold away to leave the icon, the short title and the
+      // slim progress bar. (The key ignores the 18:12 countdown so the peek
+      // is not restarted every second.)
+      const goalKey = `${goal.kicker}|${goal.title}`;
+      if (goalKey !== this._goalKey) {
+        this._goalKey = goalKey;
+        const guide = this.el['opening-guide'];
+        guide.classList.add('peek');
+        // Announce each step once, through a quiet live region, and give the
+        // card an accessible name; the visible text keeps changing with the
+        // 18:12 countdown, which must not re-announce every second.
+        guide.setAttribute('aria-label', `${goal.title}. ${goal.hint}`);
+        if (this.el['opening-live']) this.el['opening-live'].textContent = `${goal.title}. ${goal.hint}`;
+        clearTimeout(this._guidePeekTimer);
+        this._guidePeekTimer = setTimeout(() => guide.classList.remove('peek'), 8000);
+      }
+    } else {
+      if (this._goalKey) {
+        this._goalKey = '';
+        clearTimeout(this._guidePeekTimer);
+        this.el['opening-guide'].classList.remove('peek');
+        this.el['opening-guide'].removeAttribute('aria-label');
+        if (this.el['opening-live']) this.el['opening-live'].textContent = '';
+      }
+      if (this.el['opening-guide'].dataset.filled) {
+        // Clear the finished guide so no stale line lingers in the hidden card.
+        delete this.el['opening-guide'].dataset.filled;
+        this.el['opening-title'].textContent = '';
+        this.el['opening-hint'].textContent = '';
+        if (this.el['opening-why']) this.el['opening-why'].textContent = '';
+        this.el['opening-kicker'].textContent = '';
+        this.el['opening-progress'].style.width = '0%';
+      }
     }
     for (const [feature, cls] of [
       ['use', 'lock-use'], ['tools', 'lock-tools'], ['evade', 'lock-evade'],
@@ -448,6 +507,36 @@ export class Shell {
       this.el['lead-thread'].textContent = 'ALL THREADS CLOSED';
       this.el['lead-title'].textContent = 'An afternoon off';
       this.el['lead-hint'].textContent = 'The clock still strikes. Purl can rest.';
+    }
+    // Quiet HUD: the lead tag shows the icon and the short objective title.
+    // The thread name and hint unfold on hover, on keyboard focus, or for a
+    // few seconds when the lead changes; the full card is one click away in
+    // the journal. Screen readers get the same words through the aria-label.
+    const chip = this.el['lead-chip'];
+    if (chip) {
+      const leadKey = goal ? '' : lead ? `${lead.thread.id}|${lead.scene.title}|${lead.ready ? 'ready' : 'open'}` : 'closed';
+      if (leadKey !== this._leadKey) {
+        this._leadKey = leadKey;
+        clearTimeout(this._leadPeekTimer);
+        if (!goal && lead) {
+          chip.classList.add('peek');
+          this._leadPeekTimer = setTimeout(() => chip.classList.remove('peek'), 8000);
+        } else {
+          chip.classList.remove('peek');
+        }
+      }
+      const leadTitle = this.el['lead-title'].textContent;
+      const leadHint = this.el['lead-hint'].textContent;
+      const labelKey = `${leadTitle}|${leadHint}`;
+      if (labelKey !== this._chipLabel) {
+        this._chipLabel = labelKey;
+        chip.setAttribute('aria-label', `Open current story lead: ${leadTitle}. ${leadHint}`);
+      }
+      const iconEl = this.el['lead-icon'];
+      if (iconEl && !iconEl.dataset.filled) {
+        iconEl.innerHTML = contentIcon('tab', 'leads', 'ui-icon ci');
+        iconEl.dataset.filled = '1';
+      }
     }
     const signal = Boolean(state.calendar.signalPending);
     this.el['signal-banner'].hidden = !signal || state.engine.lastEveningBegun;
@@ -493,9 +582,17 @@ export class Shell {
 
   setSaveStamp(kind, text = null) {
     const el = this.el['save-stamp'];
+    if (!el) return;
     el.classList.toggle('saving', kind === 'saving');
     el.classList.toggle('saved', kind === 'saved');
-    el.querySelector('span').textContent = text || (kind === 'saving' ? 'ticket in press' : kind === 'saved' ? 'ticket stamped' : 'ticket drying');
+    el.classList.remove('settled');
+    const label = text || (kind === 'saving' ? 'ticket in press' : kind === 'saved' ? 'ticket stamped' : 'ticket drying');
+    el.querySelector('span').textContent = label;
+    el.setAttribute('aria-label', label);
+    clearTimeout(this._saveStampTimer);
+    // The stamp is a small ink tick, not a line of text: it shows while the
+    // ticket is in press, holds a moment after it lands, then fades away.
+    if (kind === 'saved') this._saveStampTimer = setTimeout(() => el.classList.add('settled'), 2200);
   }
 
   toast(text, kind = 'info', duration = 3600) {

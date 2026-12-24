@@ -184,6 +184,21 @@ class RainApp {
       this.applySettingClasses(this.previewState.settings);
       this.resetTitleAmble();
       this.ui.setLoading(58, 'Waking Purl beneath the bench…');
+      // Canvas-painted lettering (station name board, route board, plot
+      // stakes, district signs) uses the handwritten webfonts, and canvas
+      // text never waits for a font to load. Decode the faces before the
+      // renderer builds the station (the constructor loads the first region)
+      // so the signs never bake in a fallback during the loading screen.
+      if (typeof document !== 'undefined' && document.fonts?.load) {
+        await Promise.all([
+          document.fonts.load('400 16px "Trattatello"'),
+          document.fonts.load('400 16px "Shantell Sans"'),
+          document.fonts.load('500 16px "Shantell Sans"'),
+          document.fonts.load('600 16px "Shantell Sans"'),
+          document.fonts.load('700 16px "Shantell Sans"'),
+          document.fonts.load('800 16px "Shantell Sans"'),
+        ]).catch(() => {});
+      }
       this.renderer = new GameRenderer(this.ui.el.world, this.previewState, {
         preserveDrawingBuffer: false,
       });
@@ -530,19 +545,20 @@ class RainApp {
     this.ui.setSaveStamp('saving', 'ticket in press');
   }
 
-  async saveNow() {
+  async saveNow(options = {}) {
+    const quiet = Boolean(options && options.quiet);
     if (this.qaMode || !this.state || this.view === 'title' || this.view === 'loading') return;
     if (this.state.status === 'memorial') return;
     if (this.savePromise) {
       this.saveQueued = true;
       return this.savePromise;
     }
-    this.ui.setSaveStamp('saving', 'ticket in press');
+    if (!quiet) this.ui.setSaveStamp('saving', 'ticket in press');
     this.savePromise = (async () => {
       try {
         await this.store.commit(this.state, { expectedRevision: this.state.revision, owner: this.store.owner });
         await this.refreshSlots();
-        this.ui.setSaveStamp('saved', 'ticket stamped');
+        if (!quiet) this.ui.setSaveStamp('saved', 'ticket stamped');
         this.lastSavedLabel = this.state.updatedAt;
         if (this.state.achievements.profile?.length || this.state.achievements.profileEvidence?.length) {
           this.profile = {
@@ -751,7 +767,9 @@ class RainApp {
     this.saveTimer += realDt;
     if (this.saveTimer >= 5.5) {
       this.saveTimer = 0;
-      this.saveNow().catch(() => {});
+      // Routine heartbeat saves stay silent: the save tick is for actions, not
+      // a dot blinking every five seconds while the keeper stands still.
+      this.saveNow({ quiet: true }).catch(() => {});
     }
   }
 
@@ -844,20 +862,39 @@ class RainApp {
         state.player.lastMovedMinute = absoluteMinute(state.calendar);
       }
       // A blocked click-path route is re-planned once, then abandoned cleanly.
-      if (this.moveTarget && Math.hypot(vx, vz) * dt > 1e-4 && walked < Math.hypot(vx, vz) * dt * 0.25) {
-        this.moveStall += dt;
-        if (this.moveStall > 0.3) {
+      // Progress is measured over a short window by where Purl actually got
+      // to: resolveStep reports a full-length slide every frame even while she
+      // orbits a blocking corner without getting anywhere, so a test built on
+      // the nominal step length could never see that stall. Covering less
+      // than a third of a metre in roughly half a second is a stall.
+      if (this.moveTarget && Math.hypot(vx, vz) * dt > 1e-4) {
+        if (wrapDx || this.moveStallX == null) {
+          this.moveStallX = nx;
+          this.moveStallZ = nz;
           this.moveStall = 0;
-          const again = this.moveLoop && this.moveClick ? this.moveClick : this.moveTarget;
-          const replanned = this.moveReplans < 1 && this.setMoveTarget(again.x, again.z, { silent: true, loop: this.moveLoop });
-          if (!replanned) {
-            this.clearMoveTarget();
-          } else {
-            this.moveReplans += 1;
+        } else if (Math.hypot(nx - this.moveStallX, nz - this.moveStallZ) > 0.3) {
+          this.moveStallX = nx;
+          this.moveStallZ = nz;
+          this.moveStall = 0;
+        } else {
+          this.moveStall += dt;
+          if (this.moveStall > 0.55) {
+            this.moveStall = 0;
+            this.moveStallX = null;
+            this.moveStallZ = null;
+            const again = this.moveLoop && this.moveClick ? this.moveClick : this.moveTarget;
+            const replanned = this.moveReplans < 1 && this.setMoveTarget(again.x, again.z, { silent: true, loop: this.moveLoop });
+            if (!replanned) {
+              this.clearMoveTarget();
+            } else {
+              this.moveReplans += 1;
+            }
           }
         }
       } else {
         this.moveStall = 0;
+        this.moveStallX = null;
+        this.moveStallZ = null;
       }
       state.player.sheltered = this.isSheltered(state);
       const enteredRegion = world.regionAt(state.player.x, state.player.z);
@@ -869,7 +906,7 @@ class RainApp {
         this.audio.startScore?.(this.regionMotif(enteredRegion));
         this.lastWeatherId = null;
         this.contextSignature = '';
-        this.ui.toast(REGIONS[enteredRegion]?.name || enteredRegion, 'info', 2200);
+        // The region chip greets the new district on arrival; no double toast.
         this.scheduleSave(80);
       } else {
         state.player.corridorLabel = enteredRegion ? null : world.nearestConnectionLabel(state.player.x, state.player.z);
@@ -2189,7 +2226,7 @@ class RainApp {
     this.syncSignature = '';
     this.contextSignature = '';
     this.syncRendererState(true);
-    this.ui.toast(REGIONS[region]?.name || region, 'info', 2200);
+    // The region chip greets the new district on arrival; no double toast.
     this.scheduleSave(80);
   }
 
@@ -3055,6 +3092,8 @@ class RainApp {
     this.moveTarget = null;
     this.movePath = null;
     this.moveStall = 0;
+    this.moveStallX = null;
+    this.moveStallZ = null;
     this.moveClick = null;
     this.moveLoop = false;
     this.moveReplans = 0;
@@ -3101,6 +3140,8 @@ class RainApp {
     this.moveLoop = loop;
     if (!opts.silent) this.moveReplans = 0;
     this.moveStall = 0;
+    this.moveStallX = null;
+    this.moveStallZ = null;
     this.renderer.setTargetMarker(goal.x, goal.z);
     if (!opts.silent) this.audio.sfx?.('click');
     return true;

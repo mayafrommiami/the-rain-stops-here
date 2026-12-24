@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildRegion } from '../render/region-kit.js';
+import { REGION_WALK_AREAS } from '../render/open-world.js';
 import {
   createPurl, createResident, createPainterlyMaterials, createPlant,
 } from '../render/asset-kit.js';
@@ -8,6 +9,215 @@ import { invariantAt } from '../sim/invariant.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------------------------------------------------------------------------
+// Film look: the valley's grey last light, not a bright studio lamp.
+//
+// The live world lights its districts through render/lighting.js: a rainy,
+// cool-grey key, fuller mist, and a soft vignette/tint grade over the canvas.
+// The film stage used to light its sets on its own with plain warm lamps, half
+// the fog, and no grade at all, so every shot came out brighter and far more
+// saturated than the game the film is cut from, and the edges of the frame
+// stayed as bright as the middle. These values bring that look back inside
+// the film renderer. The grade runs as a full-screen pass over a render
+// target, so snapshots, the poster, the thumbnail and the real-time WebM
+// capture all carry the same grey wash and vignette.
+// ---------------------------------------------------------------------------
+export const FILM_GRADE = Object.freeze({
+  exposureScale: 0.98,        // day: a touch under the region's own exposure
+  duskExposureScale: 0.82,    // dusk shots already dim; keep them moody
+  fogScale: 0.86,             // fraction of the region's fog density (was half)
+  duskFogScale: 1.0,
+  hemi: 1.16,                 // damped from 1.5: the sets were over-lit
+  duskHemi: 0.92,
+  key: 2.15,                  // damped from 2.8
+  duskKey: 1.62,
+  rim: 0.95,                  // damped from 1.05
+  duskRim: 1.2,
+  ambient: 0.26,
+  saturation: 0.84,           // day: pull the warm oversaturation back toward grey
+  duskSaturation: 0.78,
+  insertSaturation: 0.88,
+  invariantSaturation: 0.88,
+  tint: [0.96, 0.985, 1.02],  // cool grey wash the film sits in
+  duskTint: [1.02, 0.99, 0.96],
+  tintMix: 0.2,               // how far the remaining colour leans to that grey
+  duskTintMix: 0.2,
+  lift: 0.012,                // lifted blacks, like mist in the shadows
+  vignette: 0.36,             // soft dark edge (the live canvas vignette)
+  duskVignette: 0.42,
+  insertVignette: 0.3,
+  invariantVignette: 0.26,
+});
+
+/** Pure look-up of the light values the film uses for a region plan. */
+export function filmEnvironment(env, plan = {}) {
+  const g = FILM_GRADE;
+  const dusk = plan?.light === 'dusk';
+  return {
+    exposure: (env?.exposure ?? 1.08) * (dusk ? g.duskExposureScale : g.exposureScale),
+    fogDensity: Math.max(0.0035, (env?.fogDensity ?? 0.01) * (dusk ? g.duskFogScale : g.fogScale)),
+    hemi: dusk ? g.duskHemi : g.hemi,
+    key: dusk ? g.duskKey : g.key,
+    rim: dusk ? g.duskRim : g.rim,
+    ambient: g.ambient,
+  };
+}
+
+/** Pure look-up of the grade uniforms for a plan. */
+export function filmGradeFor(plan = {}) {
+  const g = FILM_GRADE;
+  const dusk = plan?.light === 'dusk';
+  if (plan?.kind === 'invariant') {
+    return { saturation: g.invariantSaturation, tint: g.tint, tintMix: g.tintMix, vignette: g.invariantVignette, lift: g.lift };
+  }
+  if (plan?.kind === 'insert') {
+    return { saturation: g.insertSaturation, tint: g.tint, tintMix: g.tintMix, vignette: g.insertVignette, lift: g.lift };
+  }
+  return {
+    saturation: dusk ? g.duskSaturation : g.saturation,
+    tint: dusk ? g.duskTint : g.tint,
+    tintMix: dusk ? g.duskTintMix : g.tintMix,
+    vignette: dusk ? g.duskVignette : g.vignette,
+    lift: g.lift,
+  };
+}
+
+const GRADE_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+// The scene is rendered into a linear render target (ACES tone-mapped). This
+// pass decodes to sRGB, pulls saturation toward a cool grey, lifts the blacks
+// a hair and sinks the corners into a soft vignette, then writes sRGB out.
+const GRADE_FRAGMENT = `
+varying vec2 vUv;
+uniform sampler2D tDiffuse;
+uniform float uSat;
+uniform vec3 uTint;
+uniform float uTintMix;
+uniform float uVig;
+uniform float uLift;
+vec3 toSRGB(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+void main() {
+  vec3 c = toSRGB(texture2D(tDiffuse, vUv).rgb);
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, uSat);
+  c = mix(c, vec3(l) * uTint, uTintMix);
+  c = uLift + c * (1.0 - uLift);
+  vec2 q = (vUv - vec2(0.5, 0.47)) * vec2(1.06, 1.0);
+  float r = length(q);
+  float v = smoothstep(0.34, 0.86, r);
+  c *= 1.0 - uVig * v * v;
+  c *= 1.0 - 0.1 * smoothstep(0.62, 1.0, abs(vUv.y - 0.5) * 2.0);
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}
+`;
+
+// The keeper cemetery's round-topped headstones were assembled from a tilted
+// box and a separate cylinder cap whose yaw did not match the slab, with the
+// carved line sitting flush against the face. Up close (the pipe and kettle
+// shots put the cemetery right in the foreground) the two surfaces crossed in
+// a jagged seam that shimmered as the camera drifted. The film stage repairs
+// its own station instance after the build: each such stone becomes one clean
+// extruded slab, the pointed caps are squared to their stone, and the carved
+// lines are lifted off the face so nothing is coplanar. Matching is by
+// geometry, so this is a no-op once the region kit builds clean stones.
+export function repairKeeperCemetery(root) {
+  if (!root) return 0;
+  let group = null;
+  root.traverse((o) => { if (!group && o.name === 'Keeper cemetery') group = o; });
+  if (!group) return 0;
+  const kids = [...group.children];
+  const params = (o) => o?.geometry?.parameters || {};
+  const isCap = (o) => o.isMesh && o.geometry?.type === 'CylinderGeometry'
+    && Math.abs((params(o).height ?? 0) - 0.14) < 1e-4 && params(o).radialSegments === 12;
+  const isStoneBox = (o) => o.isMesh && o.geometry?.type === 'BoxGeometry'
+    && Math.abs((params(o).depth ?? 0) - 0.14) < 1e-4 && (params(o).height ?? 0) >= 0.55;
+  const isCarvedLine = (o) => o.isMesh && o.geometry?.type === 'BoxGeometry'
+    && Math.abs((params(o).height ?? 0) - 0.035) < 1e-4 && Math.abs((params(o).depth ?? 0) - 0.02) < 1e-4;
+  const isConeCap = (o) => o.isMesh && o.geometry?.type === 'ConeGeometry'
+    && params(o).radialSegments === 4 && Math.abs((params(o).height ?? 0) - 0.26) < 1e-4;
+  const isToppledLine = (o) => o.isMesh && o.geometry?.type === 'BoxGeometry'
+    && Math.abs((params(o).height ?? 0) - 0.03) < 1e-4 && Math.abs((params(o).depth ?? 0) - 0.02) < 1e-4;
+  const used = new Set();
+  const nearest = (from, test) => {
+    let best = null; let bestD = 0.75;
+    for (const o of kids) {
+      if (used.has(o) || !test(o)) continue;
+      const d = Math.hypot(o.position.x - from.position.x, o.position.z - from.position.z);
+      if (d < bestD) { best = o; bestD = d; }
+    }
+    return best;
+  };
+  let rebuilt = 0;
+  for (const cap of kids.filter(isCap)) {
+    if (used.has(cap)) continue;
+    const r = params(cap).radiusTop ?? params(cap).radiusBottom ?? 0.25;
+    const box = nearest(cap, (o) => isStoneBox(o) && Math.abs(params(o).width - 2 * r) < 0.03);
+    if (!box) continue;
+    used.add(cap); used.add(box);
+    const w = params(box).width; const h = params(box).height; const rad = w / 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(-rad, 0);
+    shape.lineTo(rad, 0);
+    shape.lineTo(rad, h);
+    shape.absarc(0, h, rad, 0, Math.PI, false);
+    shape.lineTo(-rad, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false, curveSegments: 10 });
+    geo.translate(0, -h / 2, -0.07);
+    const slab = new THREE.Mesh(geo, box.material);
+    slab.name = 'Headstone slab';
+    slab.position.copy(box.position);
+    slab.quaternion.copy(box.quaternion);
+    slab.scale.copy(box.scale);
+    slab.castShadow = box.castShadow;
+    slab.receiveShadow = box.receiveShadow;
+    group.add(slab);
+    const line = nearest(box, isCarvedLine);
+    if (line) {
+      used.add(line);
+      const carved = new THREE.Mesh(line.geometry, line.material);
+      carved.name = 'Carved line';
+      carved.position.set(0, -h / 2 + h * 0.62, 0.07 + 0.0115);
+      carved.castShadow = false;
+      slab.add(carved);
+      group.remove(line);
+    }
+    group.remove(box);
+    group.remove(cap);
+    rebuilt += 1;
+  }
+  // Pointed stones: square the pyramid cap to its slab instead of letting it
+  // sit at a fixed 45° world yaw across a randomly turned stone.
+  for (const cone of kids.filter(isConeCap)) {
+    if (used.has(cone)) continue;
+    const r = params(cone).radiusTop ?? params(cone).radiusBottom ?? 0.2;
+    const box = nearest(cone, (o) => isStoneBox(o) && !used.has(o) && Math.abs(params(o).width * 0.34 - r) < 0.02);
+    if (!box) continue;
+    used.add(box);
+    const h = params(box).height;
+    cone.position.copy(box.position).add(new THREE.Vector3(0, h / 2 + 0.1, 0).applyQuaternion(box.quaternion));
+    cone.quaternion.copy(box.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 4, 0)));
+  }
+  // Pointed stones keep their slab; pull each carved strip square to its
+  // stone and proud of the face, like the rebuilt ones.
+  for (const line of kids.filter(isCarvedLine)) {
+    if (used.has(line)) continue;
+    const box = nearest(line, (o) => isStoneBox(o) && !used.has(o));
+    if (!box) continue;
+    used.add(box);
+    const h = params(box).height;
+    line.position.copy(box.position).add(new THREE.Vector3(0, h * 0.62 - h / 2, 0.0815).applyQuaternion(box.quaternion));
+    line.quaternion.copy(box.quaternion);
+  }
+  // Toppled slabs: the thin carved strip sat exactly on the slab's top face.
+  for (const line of kids.filter(isToppledLine)) {
+    if (used.has(line)) continue;
+    line.position.y += 0.012;
+  }
+  return rebuilt;
+}
 
 const SHOT_DEFAULTS = {
   wide: { cam: [11, 8.2, 17], look: [0, 1.2, 0], fov: 34 },
@@ -25,7 +235,7 @@ const PLANS = {
   'bench-hand': {
     // Three-quarter view from the east: the kettle house now stands behind
     // the bench, so the old south-west camera was inside its walls.
-    region: 'station', anchor: 'bench', cam: [4.0, 2.4, 4.05], look: [0.45, 0.55, 0], fov: 35,
+    region: 'station', anchor: 'bench', cam: [-1.4, 2.35, 4.1], look: [0.6, 0.35, 0.1], fov: 35,
     purl: { at: [-3.55, 2.55], yaw: -1.25 }, drift: [-0.55, -0.1, -0.45],
   },
   'first-salute': {
@@ -61,12 +271,16 @@ const PLANS = {
     residents: [{ id: 'fen', anchor: 'stones', offset: [1.65, 0.55] }], drift: [0.45, -0.08, -0.4],
   },
   'home-accrues': {
-    region: 'station', lookAt: [0.2, 1.3, 4.6], cam: [-8.4, 9.0, 16.2], fov: 34,
-    purl: { at: [-1.4, 4.15], yaw: 0.35 },
+    // High from the south-east over the terrace, clear of the kettle-house roof
+    // and the lamp arm that used to cover half of this shot.
+    region: 'station', lookAt: [0.6, 1.0, 3.9], cam: [5.2, 9.2, 14.2], fov: 34,
+    purl: { at: [2.6, 4.1], yaw: 0.25 },
     residents: [
-      { id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [9.2, 5.1] }, { id: 'rill', at: [11.8, 6.3] },
+      // Fen and Rill stand on the terrace beside Purl; their old spots deep in
+      // the starter beds fell off the right edge once the camera moved east.
+      { id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [3.6, 5.6] }, { id: 'rill', at: [4.7, 6.3] },
     ],
-    drift: [1.2, -0.25, -1.4],
+    drift: [1.0, -0.22, -1.2],
   },
   'herd-prints': {
     region: 'canopy', anchor: 'prints', cam: [-3.7, 3.3, 6.3], look: [0.25, 0.22, 0], fov: 37,
@@ -74,12 +288,14 @@ const PLANS = {
     residents: [{ id: 'rill', anchor: 'prints', offset: [-1.6, 1.65] }], drift: [0.4, -0.08, -0.45],
   },
   girder: {
-    region: 'canopy', anchor: 'winch', cam: [-0.8, 8.0, 8.4], look: [0.02, 0.12, 1.25], fov: 39,
+    // North of the Refuge tent: the old camera sat beside its canvas roof,
+    // which filled the lower-left corner of the frame.
+    region: 'canopy', anchor: 'winch', cam: [-1.0, 7.2, 3.6], look: [0.15, 0.3, 0.9], fov: 38,
     purl: { anchor: 'winch', offset: [-1.2, 1.55], yaw: 0.75 },
     residents: [{ id: 'rill', anchor: 'winch', offset: [1.25, 1.25] }], drift: [0.7, -0.1, -0.55],
   },
   'migration-work': {
-    region: 'canopy', anchor: 'winch', cam: [0.55, 8.0, 8.8], look: [-0.2, 0.12, 1.35], fov: 39,
+    region: 'canopy', anchor: 'winch', cam: [0.8, 7.6, 3.2], look: [-0.15, 0.25, 0.9], fov: 38,
     purl: { anchor: 'winch', offset: [1.1, 1.9], yaw: -0.65 },
     residents: [{ id: 'rill', anchor: 'winch', offset: [-1.55, 1.1] }], drift: [-0.85, -0.12, -0.65],
   },
@@ -93,8 +309,8 @@ const PLANS = {
     residents: [{ id: 'sedge', anchor: 'bloom', offset: [2.35, 0.45] }], drift: [-0.22, -0.04, -0.3],
   },
   'flower-tests': {
-    region: 'orchard', anchor: 'bench', cam: [0.4, 7.1, 8.1], look: [-0.1, 0.12, 0.55], fov: 39,
-    purl: { anchor: 'bench', offset: [-2.15, 0.55], yaw: 1.2 },
+    region: 'orchard', anchor: 'bench', cam: [1.0, 5.6, 6.2], look: [0.1, 0.7, 0.2], fov: 36,
+    purl: { anchor: 'bench', offset: [-1.6, 0.6], yaw: 1.2 },
     residents: [{ id: 'sedge', anchor: 'bench', offset: [1.85, 0.55] }], drift: [0.45, -0.06, -0.38],
   },
   drawers: {
@@ -109,12 +325,13 @@ const PLANS = {
   'invariant-bird': { kind: 'invariant', excerpt: 'bird' },
   'invariant-laugh': { kind: 'invariant', excerpt: 'laugh' },
   'two-contact': {
-    // The test bench sits beside the station wall. Approach from directly
-    // above its open side: a diagonal camera lets the roof and brick wall
-    // project over Purl even when both actors are on-screen.
-    region: 'station', anchor: 'benchTest', cam: [-1.65, 9.3, 2.25], look: [-0.52, 0.0, 1.62], fov: 38,
-    purl: { anchor: 'benchTest', offset: [0.62, 1.62], yaw: 1.0 },
-    residents: [{ id: 'ilex', anchor: 'benchTest', offset: [-1.62, 1.62] }], drift: [0.42, -0.28, -0.28],
+    // From the open south-east side of the test bench, low enough to read the
+    // two contacts on the bench top and both faces. Purl and Ilex stand side
+    // by side in the clear; the old spot behind the kettle-house side put
+    // Ilex into the wall shadow and left Purl alone in a top-down frame.
+    region: 'station', anchor: 'benchTest', cam: [1.3, 4.4, 4.2], look: [-0.15, 0.35, 1.5], fov: 38,
+    purl: { anchor: 'benchTest', offset: [0.5, 1.62], yaw: 1.0 },
+    residents: [{ id: 'ilex', anchor: 'benchTest', offset: [1.9, 1.62], yaw: -0.9 }], drift: [0.42, -0.28, -0.28],
   },
   'far-shape': {
     region: 'engine', anchor: 'gallery', cam: [-2.8, 3.0, 5.9], look: [0.35, 0.3, 0], fov: 36,
@@ -130,21 +347,27 @@ const PLANS = {
     purl: { anchor: 'levers', offset: [1.5, 1.65], yaw: -0.72 }, drift: [-0.62, -0.08, -0.55],
   },
   wave: {
-    region: 'engine', lookAt: [5.0, 1.3, 5.7], cam: [11.0, 7.2, 16.4], fov: 34,
-    purl: { at: [5.1, 6.4], yaw: 0.4 },
+    // Wide enough to hold Purl at the basin and Oru and Spindle at the far
+    // gallery together, which the old 34 degree lens cut off the right edge.
+    region: 'engine', lookAt: [8.6, 1.2, 5.5], cam: [8.0, 9.6, 17.5], fov: 40,
+    purl: { at: [5.9, 5.8], yaw: 0.4 },
     residents: [{ id: 'oru', at: [16.3, 5.55] }, { id: 'spindle', at: [14.4, 5.25] }],
     drift: [-1.3, -0.2, -1.45],
   },
   'wide-route': {
-    region: 'station', lookAt: [0.4, 1.28, 3.5], cam: [-6.8, 8.6, 15.2], fov: 34,
-    purl: { at: [-1.7, 2.95], yaw: 0.65 },
+    // Same fix as home-accrues: from the south-east so no roof or lamp arm
+    // covers the platform, with Purl in the open east of the station sign.
+    region: 'station', lookAt: [0.2, 1.1, 3.8], cam: [6.5, 9.2, 15.8], fov: 34,
+    purl: { at: [2.0, 3.9], yaw: 0.55 },
     residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'spindle', at: [-3.5, 3.7] }],
     drift: [0.95, -0.18, -1.1],
   },
   'last-light': {
     region: 'station', lookAt: [-0.7, 1.35, 3.2], cam: [7.8, 5.9, 13.2], fov: 35, light: 'dusk',
     purl: { at: [-2.6, 2.9], yaw: 0.78 },
-    residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [8.5, 4.7] }],
+    // Fen stood at x 8.5, past the right edge of the lens; now on the platform
+    // tiles between Purl and the starter beds, in clear view.
+    residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [1.0, 4.6] }],
     drift: [-0.85, -0.12, -1.0],
   },
   'last-gesture': {
@@ -168,6 +391,9 @@ const PLANS = {
   subtitle: { kind: 'card', card: 'subtitle' },
   coda: { kind: 'dynamic' },
 };
+
+// Exposed for the film-stage tests: one authored plan per film act.
+export const FILM_PLANS = PLANS;
 
 function canvasTexture(draw, width = 1200, height = 675) {
   const c = document.createElement('canvas');
@@ -249,12 +475,12 @@ function makeTextCardTexture(kind, edit) {
     brushBackground(ctx, w, h, kind === 'title' ? '#14213d' : '#16233e', '#243752');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#e2ac52';
-    ctx.font = '700 26px "DM Sans", "Fredoka", sans-serif';
+    ctx.font = '700 26px "Shantell Sans", system-ui, sans-serif';
     ctx.letterSpacing = '6px';
     if (kind === 'title') {
       ctx.fillText('A LIVING FILM • THIRTY-SIX FIXED BREATHS', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '700 192px "Caveat", "Fredoka", Georgia, cursive';
+      ctx.font = '400 192px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       ctx.fillText('The Rain', 90, h - 264);
       ctx.fillText('Stops Here', 132, h - 106);
       ctx.fillStyle = '#e64632'; ctx.fillRect(104, h - 86, 430, 12);
@@ -262,29 +488,31 @@ function makeTextCardTexture(kind, edit) {
     } else if (kind === 'credit') {
       ctx.fillText('CREDIT', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '700 94px "Caveat", "Fredoka", Georgia, cursive';
+      ctx.font = '400 94px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       const line = edit.credit || 'An anonymous expedition.';
       wrapCanvasText(ctx, line, 96, 310, w - 192, 96);
       ctx.fillStyle = '#e2ac52'; ctx.fillRect(96, 515, 250, 8);
     } else if (kind === 'maker') {
       ctx.fillText('GAME & MAKER CREDIT', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '700 108px "Caveat", "Fredoka", Georgia, cursive';
+      ctx.font = '400 108px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       ctx.fillText('The Rain Stops Here', 92, 292);
-      ctx.font = '500 32px "DM Sans", "Fredoka", sans-serif';
+      // 28px: the bundled hand-lettered face runs wider than the old sans and
+      // wrapped the final word onto a line of its own.
+      ctx.font = '500 28px "Shantell Sans", system-ui, sans-serif';
       ctx.fillStyle = '#d5ded6';
-      wrapCanvasText(ctx, 'Original procedural world, character, film imagery and score', 98, 370, w - 196, 44);
+      wrapCanvasText(ctx, 'Original procedural world, character, film imagery and score', 98, 370, w - 196, 40);
       ctx.fillText('Three.js 0.180.0 • MIT', 98, 456);
       ctx.fillText('Built with Star by FrontierRL', 98, 506);
       ctx.fillStyle = '#8fe0c0'; ctx.fillRect(98, 558, 210, 8);
     } else {
       ctx.fillText('ONE LOCAL EXPEDITION', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '700 118px "Caveat", "Fredoka", Georgia, cursive';
+      ctx.font = '400 118px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       ctx.fillText(edit.subtitle || 'What We Watered', 94, 304);
       ctx.fillStyle = '#e2ac52';
       ctx.fillRect(96, 350, 420, 8);
-      ctx.font = '600 28px "DM Sans", "Fredoka", sans-serif';
+      ctx.font = '600 28px "Shantell Sans", system-ui, sans-serif';
       ctx.fillText('THE LAST PLATFORM • 18:12', 98, 418);
       drawStitchedFlower(ctx, w - 148, h - 140, 68, true);
     }
@@ -341,12 +569,25 @@ export class FilmStage {
     this.materials = createPainterlyMaterials({ seed: 441 });
     this.regionSets = new Map();
     for (const id of ['station', 'ward', 'canopy', 'orchard', 'engine']) {
-      const set = buildRegion(id, { quality: 'high' });
+      // Walk areas matter: the district life recipes keep tall props off the
+      // lanes through life.inWalk(). Built without them the film sets kept
+      // lane-blocking dressing the live world drops, which put foliage and
+      // posts across the film cameras.
+      const set = buildRegion(id, { quality: 'high', walkAreas: REGION_WALK_AREAS[id] });
+      repairKeeperCemetery(set.group);
       set.group.visible = false;
       set.group.position.set(0, 0, 0);
       this.scene.add(set.group);
       this.regionSets.set(id, set);
     }
+
+    // Grade pass (see FILM_GRADE): scene → linear render target → grey-wash
+    // and vignette quad → canvas.
+    this.gradeScene = null;
+    this.gradeCamera = null;
+    this.gradeMaterial = null;
+    this.gradeUniforms = null;
+    this.gradeTarget = null;
 
     this.cardRoot = new THREE.Group();
     this.cardRoot.visible = false;
@@ -473,10 +714,10 @@ export class FilmStage {
     const dust = new THREE.Group();
     for (let i = 0; i < 20; i++) add(new THREE.SphereGeometry(0.012, 5, 4), new THREE.MeshBasicMaterial({ color: '#ffe8b0', transparent: true, opacity: 0.7 }), 0.4 + Math.sin(i * 2.4) * 0.7, 1.15 + (i % 7) * 0.1, -1.1 + Math.cos(i * 1.7) * 0.55, dust);
     root.add(dust);
-    const sun = new THREE.DirectionalLight('#ffe0a3', 2.4);
+    const sun = new THREE.DirectionalLight('#ffe0a3', 1.85);
     sun.position.set(-5, 6, -4); sun.target.position.set(0.8, 0.6, 0.3);
     root.add(sun, sun.target);
-    root.add(new THREE.HemisphereLight('#d6ddc4', '#6c6863', 1.45));
+    root.add(new THREE.HemisphereLight('#d6ddc4', '#6c6863', 1.05));
     root.userData.parts = { bird, bus, secondHand, minuteHand, drop, sleeve, dust, cityGroup };
     return root;
   }
@@ -528,7 +769,7 @@ export class FilmStage {
       }
       if (coda === 'company') {
         return {
-          region: 'station', lookAt: [-0.4, 1.2, 3.5], cam: [-5.2, 7.6, 13.8], fov: 35, light: 'dusk',
+          region: 'station', lookAt: [0.2, 1.1, 4.0], cam: [4.6, 8.8, 14.6], fov: 34, light: 'dusk',
           purl: { at: [-3.2, 3.0], yaw: 0.7 },
           residents: [{ id: 'ilex', at: [-5.2, 5.3] }, { id: 'fen', at: [7.2, 4.9] }], drift: [0.8, -0.14, -0.9],
         };
@@ -551,17 +792,88 @@ export class FilmStage {
   applyEnvironment(set, plan) {
     const env = set.environment;
     const dusk = plan.light === 'dusk';
+    const look = filmEnvironment(env, plan);
     this.scene.background.set(dusk ? '#18243f' : env.background);
     this.scene.fog.color.set(dusk ? '#52667f' : env.fogColor);
-    this.scene.fog.density = Math.max(0.0035, (env.fogDensity ?? 0.01) * 0.5);
-    this.renderer.toneMappingExposure = (env.exposure ?? 1.08) * (dusk ? 0.9 : 1.0);
+    this.scene.fog.density = look.fogDensity;
+    this.renderer.toneMappingExposure = look.exposure;
     this.hemi.color.set(dusk ? '#91a3cf' : env.hemiSky);
     this.hemi.groundColor.set(dusk ? '#37293f' : env.hemiGround);
-    this.hemi.intensity = dusk ? 1.15 : 1.5;
+    this.hemi.intensity = look.hemi;
     this.key.color.set(dusk ? '#ffb877' : env.sunColor);
-    this.key.intensity = dusk ? 2.0 : 2.8;
+    this.key.intensity = look.key;
     this.rim.color.set(dusk ? '#7e8fd2' : '#7acbd8');
-    this.rim.intensity = dusk ? 1.35 : 1.05;
+    this.rim.intensity = look.rim;
+    this.ambient.intensity = look.ambient;
+    this.setGrade(plan);
+  }
+
+  // ---- in-engine grade pass ------------------------------------------------
+
+  ensureGrade() {
+    if (this.gradeScene) return;
+    this.gradeScene = new THREE.Scene();
+    this.gradeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.gradeUniforms = {
+      tDiffuse: { value: null },
+      uSat: { value: FILM_GRADE.saturation },
+      uTint: { value: new THREE.Vector3(...FILM_GRADE.tint) },
+      uTintMix: { value: FILM_GRADE.tintMix },
+      uVig: { value: FILM_GRADE.vignette },
+      uLift: { value: FILM_GRADE.lift },
+    };
+    this.gradeMaterial = new THREE.ShaderMaterial({
+      uniforms: this.gradeUniforms,
+      vertexShader: GRADE_VERTEX,
+      fragmentShader: GRADE_FRAGMENT,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.gradeMaterial.toneMapped = false;
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.gradeMaterial);
+    quad.frustumCulled = false;
+    this.gradeScene.add(quad);
+  }
+
+  setGrade(plan) {
+    this.ensureGrade();
+    const look = filmGradeFor(plan);
+    const u = this.gradeUniforms;
+    u.uSat.value = look.saturation;
+    u.uTint.value.set(...look.tint);
+    u.uTintMix.value = look.tintMix;
+    u.uVig.value = look.vignette;
+    u.uLift.value = look.lift;
+  }
+
+  gradeRenderTarget() {
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const w = Math.max(1, Math.floor(size.x));
+    const h = Math.max(1, Math.floor(size.y));
+    if (!this.gradeTarget) {
+      this.gradeTarget = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: true, stencilBuffer: false });
+      this.gradeTarget.texture.minFilter = THREE.LinearFilter;
+      this.gradeTarget.texture.magFilter = THREE.LinearFilter;
+    } else if (this.gradeTarget.width !== w || this.gradeTarget.height !== h) {
+      this.gradeTarget.setSize(w, h);
+    }
+    return this.gradeTarget;
+  }
+
+  /** Draw one frame: cards go straight to the canvas, every 3D shot is
+   *  rendered into the grade target and finished by the grey-wash quad. */
+  renderPlan(plan) {
+    if (plan?.kind === 'card') {
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    const target = this.gradeRenderTarget();
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    this.gradeUniforms.tDiffuse.value = target.texture;
+    this.renderer.render(this.gradeScene, this.gradeCamera);
   }
 
   actorPosition(set, target) {
@@ -623,15 +935,20 @@ export class FilmStage {
       this.seamMesh.visible = plan.insert === 'seam';
       this.scene.background.set('#172033');
       this.scene.fog.density = 0.003;
-      this.hemi.color.set('#b9c6d7'); this.hemi.groundColor.set('#302a3b'); this.hemi.intensity = 1.3;
-      this.key.color.set('#ffd3a0'); this.key.intensity = 2.5;
+      this.renderer.toneMappingExposure = 0.96;
+      this.hemi.color.set('#b9c6d7'); this.hemi.groundColor.set('#302a3b'); this.hemi.intensity = 1.15;
+      this.key.color.set('#ffd3a0'); this.key.intensity = 2.1;
+      this.rim.intensity = 0.5; this.ambient.intensity = 0.2;
       this.camera.userData.fixed = false;
+      this.setGrade(plan);
     } else if (plan.kind === 'invariant') {
       this.invariantRoot.visible = true;
       this.scene.background.set('#9b9f91');
       this.scene.fog.density = 0.004;
+      this.renderer.toneMappingExposure = 1.0;
       this.camera.userData.fixed = false;
-      this.key.intensity = 0.4; this.hemi.intensity = 0.75; this.rim.intensity = 0.2;
+      this.key.intensity = 0.4; this.hemi.intensity = 0.75; this.rim.intensity = 0.2; this.ambient.intensity = 0.24;
+      this.setGrade(plan);
     } else {
       const set = this.regionSets.get(plan.region) || this.regionSets.get('station');
       this.activeSet = set;
@@ -651,13 +968,16 @@ export class FilmStage {
       // Stay inside the open dollhouse. An exterior high camera puts the
       // near wall across the lower half of the frame and buries the small
       // bird, cup and clock movements that these two excerpts exist to show.
-      const p0 = bird ? [0.22, 1.48, 0.18] : [1.55, 1.68, 1.02];
-      const p1 = bird ? [0.58, 1.38, -0.42] : [0.76, 1.52, 0.22];
-      const l0 = bird ? [0.66, 0.96, -2.32] : [0.68, 0.94, -2.28];
-      const l1 = bird ? [0.84, 0.95, -2.32] : [0.42, 0.96, -2.34];
+      // Close on the windowsill: the bird lands beside the paper cup at 26.4s
+      // and hops at 31s; at 37.8s it tilts its head to listen. The old wide
+      // lens was mostly blank plaster wall with a thumbnail-sized bird.
+      const p0 = bird ? [0.62, 1.3, -0.95] : [0.12, 1.24, -1.05];
+      const p1 = bird ? [0.88, 1.24, -1.22] : [0.32, 1.18, -1.24];
+      const l0 = bird ? [0.92, 0.97, -2.46] : [0.96, 0.955, -2.46];
+      const l1 = bird ? [0.8, 0.97, -2.46] : [0.98, 0.955, -2.46];
       this.camera.position.set(lerp(p0[0], p1[0], k), lerp(p0[1], p1[1], k), lerp(p0[2], p1[2], k));
       this.camera.lookAt(lerp(l0[0], l1[0], k), lerp(l0[1], l1[1], k), lerp(l0[2], l1[2], k));
-      this.camera.fov = bird ? 44 : 46;
+      this.camera.fov = 36;
       this.camera.updateProjectionMatrix();
       return;
     }
@@ -734,7 +1054,7 @@ export class FilmStage {
     const { plan } = this.activate(slot);
     const u = clamp((time - slot.start) / (slot.end - slot.start), 0, 1);
     if (plan.kind === 'card') {
-      this.renderer.render(this.scene, this.camera);
+      this.renderPlan(plan);
       return;
     }
     if (plan.kind === 'insert') {
@@ -748,7 +1068,7 @@ export class FilmStage {
       this.setCameraForPlan(plan, set, time, u);
       this.animateSet(set, time, 0, u);
     }
-    this.renderer.render(this.scene, this.camera);
+    this.renderPlan(plan);
   }
 
   snapshot(time, width = 1280, height = 720) {
@@ -781,13 +1101,13 @@ export class FilmStage {
     const grad = ctx.createLinearGradient(0, 0, 1600, 0);
     grad.addColorStop(0, 'rgba(9,16,35,.88)'); grad.addColorStop(.58, 'rgba(9,16,35,.2)'); grad.addColorStop(1, 'rgba(9,16,35,.04)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 2400);
-    ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "DM Sans", "Fredoka", sans-serif'; ctx.letterSpacing = '6px';
+    ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "Shantell Sans", system-ui, sans-serif'; ctx.letterSpacing = '6px';
     ctx.fillText(treatment === 'someone-home' ? 'SOMEONE IS HOME' : treatment === 'last-bloom' ? 'THE LAST BLOOM' : 'STILL ON DUTY', 112, 240);
-    ctx.font = '700 208px "Caveat", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#f7e8c8';
+    ctx.font = '400 208px \"Trattatello\", \"Palatino Linotype\", Georgia, serif'; ctx.fillStyle = '#f7e8c8';
     ctx.fillText('The Rain', 100, 1690); ctx.fillText('Stops Here', 150, 1858);
     ctx.fillStyle = '#e64632'; ctx.fillRect(118, 1900, 520, 18);
-    ctx.font = '600 40px "DM Sans", "Fredoka", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
-    ctx.font = '700 38px "Caveat", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
+    ctx.font = '600 40px "Shantell Sans", system-ui, sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
+    ctx.font = '400 38px \"Trattatello\", \"Palatino Linotype\", Georgia, serif'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
     ctx.restore();
     return c.toDataURL('image/png');
   }
@@ -800,16 +1120,19 @@ export class FilmStage {
     const grad = ctx.createLinearGradient(0, 0, 1280, 0);
     grad.addColorStop(0, 'rgba(8,15,33,.86)'); grad.addColorStop(.7, 'rgba(8,15,33,.1)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1280, 720);
-    ctx.fillStyle = '#f7e8c8'; ctx.font = '700 110px "Caveat", "Fredoka", Georgia, cursive';
+    ctx.fillStyle = '#f7e8c8'; ctx.font = '400 110px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
     ctx.fillText('The Rain', 64, 460); ctx.fillText('Stops Here', 82, 550);
     ctx.fillStyle = '#e64632'; ctx.fillRect(70, 574, 310, 10);
-    ctx.font = '700 22px "DM Sans", "Fredoka", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);
+    ctx.font = '700 22px "Shantell Sans", system-ui, sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);
     return c.toDataURL('image/png');
   }
 
   dispose() {
     for (const set of this.regionSets.values()) set.dispose?.();
     this.regionSets.clear();
+    if (this.gradeTarget) { this.gradeTarget.dispose(); this.gradeTarget = null; }
+    if (this.gradeMaterial) { this.gradeMaterial.dispose(); this.gradeMaterial = null; }
+    this.gradeScene = null;
     this.renderer.dispose();
   }
 }

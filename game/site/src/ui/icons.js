@@ -116,7 +116,7 @@ const CI = {
   'tab:home': `<path d="M3.6 11.4L12 4.2l8.4 7.2" stroke-width="1.9"/><path d="M5.8 10.4v9.2h12.4v-9.2z" fill="#f2d79a"/><path d="M9.8 19.4v-5.2h4.4v5.2z" fill="#b65a3f"/><path d="M15.6 7.8v-2.6h2v4.2" fill="#c96a4a"/>`,
   'tab:kitchen': `<path d="M5 11.6h14v6.2a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#c96a4a"/><path d="M3.6 11.6h16.8" stroke-width="2"/><path d="M9.4 8.8c0-1.4 1-2.2 1-3.4M13.8 8.8c0-1.4 1-2.2 1-3.4" stroke="#b9b3aa"/><path d="M7.8 9.8a4.2 4.2 0 0 1 8.4 0" fill="none"/>`,
   'tab:guide': `<path d="M5 4.5c2.3-.8 4.7-.8 7 .4 2.3-1.2 4.7-1.2 7-.4v14c-2.3-.8-4.7-.8-7 .4-2.3-1.2-4.7-1.2-7-.4z" fill="#f6e3b8"/><path d="M12 4.9v14"/><path d="M8 8.6c1.2-.2 2.2.1 3 .6M8 11.8c1.2-.2 2.2.1 3 .6M13 9.2c.8-.5 1.8-.8 3-.6M13 12.4c.8-.5 1.8-.8 3-.6"/>`,
-  'tab:tickets': `<path d="M3.5 8.2h17v2.5a1.4 1.4 0 0 0 0 2.6v2.5h-17v-2.5a1.4 1.4 0 0 0 0-2.6z" fill="#f2c76a"/><path d="M15 8.4v7.2" stroke-dasharray="1.6 1.8"/><circle cx="8.2" cy="12" r="1.9" fill="#b65a3f" stroke="none"/>`,
+  'tab:tickets': `<path d="M3.5 8.2h17v2.5a1.4 1.4 0 0 0 0 2.6v2.5h-17v-2.5a1.4 1.4 0 0 0 0-2.6z" fill="#dcc292"/><path d="M15 8.4v7.2" stroke-dasharray="1.6 1.8"/><circle cx="8.2" cy="12" r="1.9" fill="#96604f" stroke="none"/>`,
   'tab:film': `<path d="M4 10.2h16v8.4H4z" fill="#3a4060"/><path d="M4 10.2l1-3.8 15 1.4-.8 3.2z" fill="#e8b04c"/><path d="M8.5 10.4l1.6-3.6M12.5 10.7l1.6-3.6M16.5 11l1.6-3.6"/>`,
   'tab:settings': `<circle cx="12" cy="12" r="3.2" fill="#e8b04c"/><circle cx="12" cy="12" r="6.4"/><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.9 1.9M16.3 16.3l1.9 1.9M18.2 5.8l-1.9 1.9M7.7 16.3l-1.9 1.9" stroke-width="2"/>`,
 
@@ -168,12 +168,12 @@ const CI = {
   'recipe:_': `<path d="M4.6 11.6h14.8a7.4 7.2 0 0 1-14.8 0z" fill="#e8a85a"/><path d="M3.4 11.6h17.2" stroke-width="1.9"/>`,
 
   // --- tickets --------------------------------------------------------------
-  'ticket:hearth': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#f2c76a"/><path d="M12 14c-1.7-.7-2.5-1.9-2.3-3.4.2-1.2 1-1.8 1.7-2.9.8.9 1.2 1.7 1.2 2.5 1-.5 1.6-1.2 1.8-2.3.8 1.3 1 2.7.4 4.1-.4 1-1.4 1.7-2.8 2z" fill="#e2574a" stroke="none"/>`,
-  'ticket:wanderer': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#bfe0d8"/><circle cx="12" cy="12" r="3.2" fill="#fff8e8"/><path d="M12 9.4l1 1.8 1.8.8-1.8 1-1 1.8-1-1.8-1.8-1 1.8-.8z" fill="#3f8f8a" stroke="none"/>`,
-  'ticket:wild': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#cfe0a8"/><path d="M8.8 14.8c.4-3 2.2-4.9 5-5.4.4 2.8-1.4 4.8-5 5.4z" fill="#5f9a52" stroke="none"/><path d="M9.4 14.6l2.6-2.4" stroke="#2f5a34" stroke-width="1.1"/>`,
-  'ticket:custom': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#d8c8f0"/><path d="M8 10.4h8M8 12.2h8M8 14h8" stroke-width="1.3"/><circle cx="10.4" cy="10.4" r="1.2" fill="#6a4aa0"/><circle cx="14" cy="12.2" r="1.2" fill="#6a4aa0"/><circle cx="11.4" cy="14" r="1.2" fill="#6a4aa0"/>`,
-  'ticket:oneWay': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#f2b8c8"/><path d="M7.4 12h7.4M12.2 9.2l2.8 2.8-2.8 2.8" stroke="#8f2f4a" stroke-width="1.8"/>`,
-  'ticket:_': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#f2c76a"/><circle cx="12" cy="12" r="2.4" fill="#b65a3f" stroke="none"/>`,
+  'ticket:hearth': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#dcc292"/><path d="M12 14c-1.7-.7-2.5-1.9-2.3-3.4.2-1.2 1-1.8 1.7-2.9.8.9 1.2 1.7 1.2 2.5 1-.5 1.6-1.2 1.8-2.3.8 1.3 1 2.7.4 4.1-.4 1-1.4 1.7-2.8 2z" fill="#b98377" stroke="none"/>`,
+  'ticket:wanderer': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#b9cfc9"/><circle cx="12" cy="12" r="3.2" fill="#fff8e8"/><path d="M12 9.4l1 1.8 1.8.8-1.8 1-1 1.8-1-1.8-1.8-1 1.8-.8z" fill="#5a8580" stroke="none"/>`,
+  'ticket:wild': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#c3cda9"/><path d="M8.8 14.8c.4-3 2.2-4.9 5-5.4.4 2.8-1.4 4.8-5 5.4z" fill="#6f8d68" stroke="none"/><path d="M9.4 14.6l2.6-2.4" stroke="#3f5440" stroke-width="1.1"/>`,
+  'ticket:custom': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#c9bfdb"/><path d="M8 10.4h8M8 12.2h8M8 14h8" stroke-width="1.3"/><circle cx="10.4" cy="10.4" r="1.2" fill="#64567f"/><circle cx="14" cy="12.2" r="1.2" fill="#64567f"/><circle cx="11.4" cy="14" r="1.2" fill="#64567f"/>`,
+  'ticket:oneWay': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#d3b0b8"/><path d="M7.4 12h7.4M12.2 9.2l2.8 2.8-2.8 2.8" stroke="#74495a" stroke-width="1.8"/>`,
+  'ticket:_': `<path d="M3.6 7.8h16.8v2.6a1.6 1.6 0 0 0 0 3.2v2.6H3.6v-2.6a1.6 1.6 0 0 0 0-3.2z" fill="#dcc292"/><circle cx="12" cy="12" r="2.4" fill="#96604f" stroke="none"/>`,
 
   // --- materials ------------------------------------------------------------
   'material:brace': `<path d="M5 7h6v4.8h4.8V19H5z" fill="#c9985a"/><circle cx="8" cy="10" r=".9" fill="#5a3a20" stroke="none"/><circle cx="8" cy="16.4" r=".9" fill="#5a3a20" stroke="none"/><circle cx="13" cy="16.4" r=".9" fill="#5a3a20" stroke="none"/>`,
