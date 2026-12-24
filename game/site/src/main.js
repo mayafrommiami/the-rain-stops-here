@@ -49,7 +49,7 @@ import {
 } from './ui/panels.js';
 import { generateValidatedCell } from './sim/frontier.js';
 import { planWalkPath, planStationLoop, resolveStep } from './sim/walk-path.js';
-import { STATION_INSPECT_SPOTS } from './content/anchors.js';
+import { ALL_INSPECT_SPOTS } from './content/anchors.js';
 
 const params = new URLSearchParams(location.search);
 const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -1637,7 +1637,7 @@ class RainApp {
     this.flushInput();
     if (fresh) {
       this.audio.sfx?.('chime', { caption: { text: spot.title, speaker: spot.label } });
-      this.ui.toast(`Finding ${inspectFoundCount(state)}/${STATION_INSPECT_SPOTS.length}: ${spot.label}`, 'achievement', 2600);
+      this.ui.toast(`Finding ${inspectFoundCount(state)}/${ALL_INSPECT_SPOTS.length}: ${spot.label}`, 'achievement', 2600);
       this.scheduleSave(180);
     }
     await this.ui.showDialogue({ speaker: spot.title, text: spot.note });

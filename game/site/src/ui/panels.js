@@ -10,7 +10,7 @@ import { formatClock, weatherAt, nextSignalAbsolute, dayFromAbsolute, minuteFrom
 import { generateValidatedCell } from '../sim/frontier.js';
 import { onboardingHint } from '../sim/state.js';
 import { openingDone, openingTabAllowed, openingGoal, inspectSpotFound } from '../sim/opening.js';
-import { STATION_INSPECT_SPOTS } from '../content/anchors.js';
+import { ALL_INSPECT_SPOTS } from '../content/anchors.js';
 import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
 export function esc(value) {
@@ -149,7 +149,7 @@ function renderLeads(state) {
   if (state.station.kettleHeated) clue('misc', 'flame', 'Kettle warm');
   if (state.clues.liftedPin) clue('misc', 'spark', 'Lifted pin');
   if (state.clues.drawings.length) state.clues.drawings.forEach((d) => clue('tab', 'guide', `Drawing: ${d}`));
-  for (const spot of STATION_INSPECT_SPOTS) {
+  for (const spot of ALL_INSPECT_SPOTS) {
     if (inspectSpotFound(state, spot.id)) {
       clueItems.push(`<span class="ichip clue-chip" title="${esc(spot.note)}">${ci('misc', 'eye')}<span>${esc(spot.title)}</span></span>`);
     }

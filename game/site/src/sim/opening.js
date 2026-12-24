@@ -40,7 +40,7 @@
 // simulation flags, so saves, tests and the UI agree without extra plumbing.
 // ─────────────────────────────────────────────────────────────────────────────
 import { SIGNAL_MINUTE } from '../content/world.js';
-import { STATION_INSPECT_SPOTS, inspectSpotFor } from '../content/anchors.js';
+import { ALL_INSPECT_SPOTS, INSPECT_REGION_ORIGINS, inspectSpotsForRegion, inspectSpotFor } from '../content/anchors.js';
 
 // Station anchor positions (region-local = world; the station layout is 0,0).
 // Used by the pure completion rules and as a fallback for the world bubble.
@@ -338,12 +338,18 @@ export function openingGoal(state, options = {}) {
 export const INSPECT_ONCE_PREFIX = 'inspect:';
 
 export function inspectSpotNear(state, x, z, pad = 0) {
-  if (!state || state.player?.region !== 'station') return null;
+  const region = state?.player?.region;
+  if (!region) return null;
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  // x and z arrive in world metres; the spots live in their region's local
+  // frame (the station's origin is 0, 0, so station math is unchanged).
+  const origin = INSPECT_REGION_ORIGINS[region];
+  if (!origin) return null;
+  const lx = x - origin.x, lz = z - origin.z;
   let best = null, bestD = Infinity;
-  for (const spot of STATION_INSPECT_SPOTS) {
+  for (const spot of inspectSpotsForRegion(region)) {
     if (state.oneShots?.[INSPECT_ONCE_PREFIX + spot.id]) continue;
-    const d = Math.hypot(x - spot.x, z - spot.z);
+    const d = Math.hypot(lx - spot.x, lz - spot.z);
     if (d <= spot.radius + pad && d < bestD) { best = spot; bestD = d; }
   }
   return best;
@@ -354,7 +360,7 @@ export function inspectSpotFound(state, id) {
 }
 
 export function inspectFoundCount(state) {
-  return STATION_INSPECT_SPOTS.reduce((n, spot) => n + (inspectSpotFound(state, spot.id) ? 1 : 0), 0);
+  return ALL_INSPECT_SPOTS.reduce((n, spot) => n + (inspectSpotFound(state, spot.id) ? 1 : 0), 0);
 }
 
 export function markInspectSpotFound(state, id) {

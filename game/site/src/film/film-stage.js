@@ -979,6 +979,7 @@ export class FilmStage {
       this.camera.lookAt(lerp(l0[0], l1[0], k), lerp(l0[1], l1[1], k), lerp(l0[2], l1[2], k));
       this.camera.fov = 36;
       this.camera.updateProjectionMatrix();
+      this.resetShadowFrustum();
       return;
     }
     const anchor = set ? this.regionAnchor(set, plan.anchor || 'flag', plan.lookAt || [0, 1, 4]) : new THREE.Vector3(0, 0, 0);
@@ -1003,6 +1004,97 @@ export class FilmStage {
     this.camera.lookAt(baseLook.x, baseLook.y, baseLook.z);
     this.camera.fov = plan.fov || SHOT_DEFAULTS[plan.shot || 'medium'].fov || 36;
     this.camera.updateProjectionMatrix();
+    if (plan.kind === 'insert') this.resetShadowFrustum();
+    else this.frameShadowForCamera(baseLook);
+  }
+
+  // The live rig moves the key light's shadow target along with the keeper.
+  // The film camera roams the whole station instead, and the constructor's
+  // fixed 40 x 30 m shadow box around the middle of the platform stopped
+  // short of the keeper cemetery: the stepping stones by the gate sat right
+  // on the shadow map's bottom clip edge (acne stripes across their tops)
+  // and the headstones, fence and bushes out there cast no shadows at all.
+  // Fit the shadow frustum to the ground footprint of the current camera, in
+  // the light's own basis, so every framed area gets full shadows the way
+  // the live game does.
+  frameShadowForCamera(lookPoint) {
+    const cam = this.camera;
+    const key = this.key;
+    cam.updateMatrixWorld(true);
+    cam.updateProjectionMatrix();
+    const groundY = 0.3;
+    const pts = [];
+    const p = new THREE.Vector3();
+    for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 0.6]]) {
+      p.set(nx, ny, 0.999).unproject(cam);
+      const dir = p.sub(cam.position);
+      if (dir.y >= -0.03) continue;
+      const t = (groundY - cam.position.y) / dir.y;
+      if (t > 0 && t < 160) pts.push(cam.position.clone().addScaledVector(dir, t));
+    }
+    if (pts.length < 3) { this.resetShadowFrustum(); return; }
+    // A grazing camera can see scores of metres of ground (the top rays of a
+    // low shot run out to the horizon). Cap the footprint at 44 m square
+    // around the point the shot is actually looking at, so the box follows
+    // the subject instead of being dragged off by far horizon samples.
+    const cap = 44;
+    const centre = lookPoint ? { x: lookPoint.x, z: lookPoint.z } : null;
+    if (!centre) {
+      centre.x = 0; centre.z = 0;
+      for (const q of pts) { centre.x += q.x; centre.z += q.z; }
+      centre.x /= pts.length; centre.z /= pts.length;
+    }
+    const fit = pts.map((q) => new THREE.Vector3(
+      clamp(q.x, centre.x - cap / 2, centre.x + cap / 2), q.y, clamp(q.z, centre.z - cap / 2, centre.z + cap / 2),
+    ));
+    // Fit to the bounding box of the (capped) ground footprint.
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const q of fit) {
+      minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x);
+      minZ = Math.min(minZ, q.z); maxZ = Math.max(maxZ, q.z);
+    }
+    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+    const offset = new THREE.Vector3(-7, 12, 6); // target up to light: the constructor's direction
+    key.target.position.set(cx, 0, cz);
+    key.position.copy(key.target.position).add(offset);
+    key.target.updateMatrixWorld();
+    key.updateMatrixWorld(true);
+    const look = new THREE.Matrix4().lookAt(key.position, key.target.position, new THREE.Vector3(0, 1, 0));
+    const inv = look.clone().invert();
+    let lx0 = Infinity, lx1 = -Infinity, ly0 = Infinity, ly1 = -Infinity;
+    const v = new THREE.Vector3();
+    for (const q of fit) {
+      v.copy(q).sub(key.position).applyMatrix4(inv);
+      lx0 = Math.min(lx0, v.x); lx1 = Math.max(lx1, v.x);
+      ly0 = Math.min(ly0, v.y); ly1 = Math.max(ly1, v.y);
+    }
+    // Slide the light (and its target) so the footprint is centred on the
+    // shadow camera's axis, in the light's right/up basis.
+    const right = new THREE.Vector3().setFromMatrixColumn(look, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(look, 1);
+    key.target.position.addScaledVector(right, (lx0 + lx1) / 2).addScaledVector(up, (ly0 + ly1) / 2);
+    key.position.copy(key.target.position).add(offset);
+    key.target.updateMatrixWorld();
+    key.updateMatrixWorld(true);
+    const halfX = Math.max(9, (lx1 - lx0) / 2 + 2.5);
+    const halfY = Math.max(9, (ly1 - ly0) / 2 + 2.5);
+    const sc = key.shadow.camera;
+    sc.left = -halfX; sc.right = halfX; sc.top = halfY; sc.bottom = -halfY;
+    sc.near = 1; sc.far = 70;
+    sc.updateProjectionMatrix();
+  }
+
+  // The constructor's original shadow box, used for the invariant dollhouse
+  // and the insert shots (and as the fallback when a view has no ground).
+  resetShadowFrustum() {
+    const key = this.key;
+    key.position.set(-7, 12, 8);
+    key.target.position.set(0, 0, 2);
+    key.target.updateMatrixWorld();
+    key.updateMatrixWorld(true);
+    const sc = key.shadow.camera;
+    sc.left = -20; sc.right = 20; sc.top = 18; sc.bottom = -12; sc.near = 1; sc.far = 55;
+    sc.updateProjectionMatrix();
   }
 
   animateSet(set, time, dt, u) {

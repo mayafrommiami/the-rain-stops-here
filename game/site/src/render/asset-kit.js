@@ -226,62 +226,177 @@ function brushCanvas(ctx, size, base, accent, seed, mode = 'daub') {
   }
 }
 
-function buildFlagTexture() {
+// Flag cloth with two stitched cream blossoms, like the model plate's flag.
+// The cloth is a 2.125 : 1 plane (0.68 x 0.32), so the canvas is drawn at the
+// same aspect: the blossoms stay round instead of stretching across the cloth.
+// Each blossom has five notched petals, a crease, a dashed stitch line and a
+// golden centre with stamens. Painting them into the cloth (rather than
+// floating stamped spheres in front of it) means they ripple with the waves
+// and read the same in the live game and in the film stage.
+const FLAG_TEX_W = 680;
+const FLAG_TEX_H = 320;
+
+function flagCanvasTexture(draw) {
   if (!hasDocument()) return null;
-  return canvasTexture(512, (ctx, size) => {
-    brushCanvas(ctx, size, '#b9332f', '#e65a3c', 71, 'cloth');
+  const canvas = document.createElement('canvas');
+  canvas.width = FLAG_TEX_W;
+  canvas.height = FLAG_TEX_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  draw(ctx, FLAG_TEX_W, FLAG_TEX_H);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function drawFlagBlossom(ctx, cx, cy, R, rot) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  // A soft shadow lifts the blossom off the red cloth.
+  ctx.shadowColor = 'rgba(44, 10, 12, 0.55)';
+  ctx.shadowBlur = R * 0.24;
+  ctx.shadowOffsetY = R * 0.1;
+  for (let i = 0; i < 5; i += 1) {
     ctx.save();
-    // A warm stitched seam, frayed patches and open patches of underpaint.
+    ctx.rotate((i / 5) * TAU);
+    // One narrow petal with a notched tip: the five petals stay apart so the
+    // blossom keeps a star-like silhouette even at film distance.
+    ctx.beginPath();
+    ctx.moveTo(R * 0.16, 0);
+    ctx.bezierCurveTo(R * 0.3, -R * 0.36, R * 0.66, -R * 0.38, R * 0.98, -R * 0.21);
+    ctx.lineTo(R * 0.8, 0);
+    ctx.lineTo(R * 0.98, R * 0.21);
+    ctx.bezierCurveTo(R * 0.66, R * 0.38, R * 0.3, R * 0.36, R * 0.16, 0);
+    ctx.closePath();
+    const grad = ctx.createRadialGradient(R * 0.26, 0, R * 0.04, R * 0.58, 0, R * 0.78);
+    grad.addColorStop(0, '#fff8e6');
+    grad.addColorStop(0.5, '#f9ebcd');
+    grad.addColorStop(0.86, '#eed6a8');
+    grad.addColorStop(1, '#d9b884');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineJoin = 'round';
+    // A warm dark outline holds the cream against the red cloth.
+    ctx.strokeStyle = 'rgba(104, 36, 26, 0.85)';
+    ctx.lineWidth = Math.max(1.2, R * 0.055);
+    ctx.stroke();
+    // Crease down the middle of the petal and a dashed stitch inside the edge.
+    ctx.strokeStyle = 'rgba(150, 104, 58, 0.55)';
+    ctx.lineWidth = Math.max(1, R * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(R * 0.24, 0);
+    ctx.quadraticCurveTo(R * 0.52, -R * 0.02, R * 0.78, 0);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(126, 82, 48, 0.7)';
+    ctx.lineWidth = Math.max(1, R * 0.04);
+    ctx.setLineDash([R * 0.12, R * 0.075]);
+    ctx.beginPath();
+    ctx.moveTo(R * 0.26, 0);
+    ctx.bezierCurveTo(R * 0.34, -R * 0.28, R * 0.64, -R * 0.32, R * 0.86, -R * 0.18);
+    ctx.moveTo(R * 0.26, 0);
+    ctx.bezierCurveTo(R * 0.34, R * 0.28, R * 0.64, R * 0.32, R * 0.86, R * 0.18);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  // Golden heart with a ring of stamens.
+  ctx.beginPath();
+  ctx.arc(0, 0, R * 0.26, 0, TAU);
+  const core = ctx.createRadialGradient(-R * 0.07, -R * 0.08, R * 0.02, 0, 0, R * 0.26);
+  core.addColorStop(0, '#ffeeaf');
+  core.addColorStop(0.55, '#f1b657');
+  core.addColorStop(1, '#b2742b');
+  ctx.fillStyle = core;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(88, 52, 18, 0.78)';
+  ctx.lineWidth = Math.max(1.1, R * 0.045);
+  ctx.stroke();
+  ctx.fillStyle = '#7c4a1c';
+  for (let k = 0; k < 8; k += 1) {
+    const a = k * (TAU / 8) + 0.22;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * R * 0.17, Math.sin(a) * R * 0.17, Math.max(0.9, R * 0.042), 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function buildFlagTexture() {
+  return flagCanvasTexture((ctx, W, H) => {
+    const rand = mulberry32(71);
+    ctx.fillStyle = '#b4342e';
+    ctx.fillRect(0, 0, W, H);
+    // Broad painterly pigment planes, as on the rest of the kit cloth.
+    const tones = ['#e65a3c', '#d94a34', '#9c2a2b', '#c23d30', '#ef6a44'];
+    for (let i = 0; i < 260; i += 1) {
+      ctx.save();
+      ctx.translate(rand() * W, rand() * H);
+      ctx.rotate((rand() - 0.5) * 0.6);
+      ctx.globalAlpha = 0.1 + rand() * 0.2;
+      ctx.fillStyle = tones[Math.floor(rand() * tones.length)];
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14 + rand() * 46, 5 + rand() * 16, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Woven threads.
+    ctx.globalAlpha = 0.1;
+    ctx.strokeStyle = '#3d1516';
+    ctx.lineWidth = 1;
+    for (let y = 2; y < H; y += 4) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (let x = 2; x < W; x += 5) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    // Lit at the hoist, shaded toward the fly and the hem.
+    const fold = ctx.createLinearGradient(0, 0, W, 0);
+    fold.addColorStop(0, 'rgba(255, 226, 186, 0.16)');
+    fold.addColorStop(0.4, 'rgba(255, 226, 186, 0)');
+    fold.addColorStop(1, 'rgba(58, 12, 16, 0.24)');
+    ctx.fillStyle = fold;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(52, 12, 14, 0.2)';
+    ctx.fillRect(0, H - 8, W, 8);
+    ctx.fillStyle = 'rgba(255, 236, 208, 0.1)';
+    ctx.fillRect(0, 0, W, 4);
+
+    ctx.save();
+    // A warm stitched seam running from the hoist toward the fly.
     ctx.globalAlpha = 0.92;
     ctx.strokeStyle = '#efb46a';
-    ctx.lineWidth = 7;
-    ctx.setLineDash([15, 9]);
+    ctx.lineWidth = 5;
+    ctx.setLineDash([16, 10]);
     ctx.beginPath();
-    ctx.moveTo(18, size * 0.6);
-    ctx.bezierCurveTo(size * 0.24, size * 0.54, size * 0.31, size * 0.66, size * 0.45, size * 0.58);
+    ctx.moveTo(20, H * 0.72);
+    ctx.bezierCurveTo(W * 0.26, H * 0.62, W * 0.42, H * 0.84, W * 0.62, H * 0.72);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Stitched flower with one petal deliberately absent (upper right).
-    const cx = size * 0.27;
-    const cy = size * 0.35;
-    ctx.strokeStyle = '#ffd59a';
-    ctx.fillStyle = 'rgba(255,210,154,.23)';
-    ctx.lineWidth = 5;
-    for (let i = 0; i < 6; i++) {
-      if (i === 1) continue;
-      const a = -Math.PI / 2 + i * TAU / 6;
-      const px = cx + Math.cos(a) * 42;
-      const py = cy + Math.sin(a) * 42;
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 31, 15, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.fillStyle = '#f5c847';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 14, 0, TAU);
-    ctx.fill();
+    // Two cream blossoms: a large one near the hoist, a smaller one to its fly.
+    drawFlagBlossom(ctx, W * 0.3, H * 0.44, H * 0.19, -0.16);
+    drawFlagBlossom(ctx, W * 0.56, H * 0.63, H * 0.105, 0.36);
 
-    // Two small mended punctures.
-    for (const [px, py, r] of [[size * 0.70, size * 0.30, 10], [size * 0.76, size * 0.71, 7]]) {
-      ctx.fillStyle = 'rgba(43,24,33,.48)';
+    // Two small mended punctures, sewn shut with bright thread.
+    for (const [px, py, r] of [[W * 0.79, H * 0.3, 8], [W * 0.86, H * 0.7, 6]]) {
+      ctx.fillStyle = 'rgba(43,24,33,.5)';
       ctx.beginPath();
       ctx.arc(px, py, r, 0, TAU);
       ctx.fill();
       ctx.strokeStyle = '#e9b985';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(px - r * 2.2, py);
       ctx.lineTo(px + r * 2.2, py);
+      ctx.moveTo(px, py - r * 2.2);
+      ctx.lineTo(px, py + r * 2.2);
       ctx.stroke();
     }
     ctx.restore();
-  }, { clamp: true, anisotropy: 8 });
+  });
 }
 
 /**
@@ -824,22 +939,39 @@ export function createPurl(opts = {}) {
 
   // Two long dark-wire antennae arching up and out of the crown like the
   // model plate, each ending in a cream teardrop bud.
-  const antennaMat = new THREE.MeshStandardMaterial({ color: 0x5b4030, roughness: 0.7, emissive: 0x1e120a, emissiveIntensity: 0.25 });
+  // The wire is three overlapping sections with joint beads, seated with a
+  // small base bead on the crown, so it reads as one continuous antenna from
+  // the film camera as well as in close-up. A cream bead welds the wire to
+  // its teardrop bud; the wire tone is warmed so it stays legible against
+  // the grey film grade and dark foliage.
+  const antennaMat = new THREE.MeshStandardMaterial({ color: 0x6a4a35, roughness: 0.62, emissive: 0x2a1a10, emissiveIntensity: 0.4 });
   localMats.push(antennaMat);
-  const feelerBase = { L: [-0.07, 0.38, -0.03], R: [0.07, 0.38, -0.03] };
+  // The base sits a touch forward on the crown so the antennae arch over the
+  // brow and stay in front of the flag cloth that hangs behind the right shoulder.
+  const feelerBase = { L: [-0.07, 0.38, 0.045], R: [0.07, 0.38, 0.045] };
+  const feelerJointGeo = cache.cache('feelerJoint', () => new THREE.SphereGeometry(1, 7, 5));
   const feelers = {};
   for (const side of ['L', 'R']) {
     const dir = side === 'L' ? -1 : 1;
     const pivot = addGroup(head, ...feelerBase[side]);
+    const seat = addMesh(pivot, feelerJointGeo, antennaMat, 0, 0.004, 0, false);
+    seat.scale.setScalar(0.024);
     const seg1 = addGroup(pivot);
     cylinderBetween([0, 0, 0], [dir * 0.035, 0.15, 0.0], 0.022, 0.016, antennaMat, seg1, 6);
+    const elbow1 = addMesh(seg1, feelerJointGeo, antennaMat, dir * 0.035, 0.15, 0, false);
+    elbow1.scale.setScalar(0.0165);
     const seg2 = addGroup(seg1, dir * 0.035, 0.15, 0.0);
     cylinderBetween([0, 0, 0], [dir * 0.06, 0.115, 0.01], 0.016, 0.011, antennaMat, seg2, 6);
+    const elbow2 = addMesh(seg2, feelerJointGeo, antennaMat, dir * 0.06, 0.115, 0.01, false);
+    elbow2.scale.setScalar(0.0115);
     const seg3 = addGroup(seg2, dir * 0.06, 0.115, 0.01);
-    cylinderBetween([0, 0, 0], [dir * 0.055, 0.075, 0.012], 0.011, 0.007, antennaMat, seg3, 5);
-    const leaf = addMesh(seg3, cache.cache('feelerTip', () => new THREE.SphereGeometry(0.034, 9, 6)), creamTip, dir * 0.06, 0.088, 0.014);
-    leaf.scale.set(0.72, 1.55, 0.5);
+    cylinderBetween([0, 0, 0], [dir * 0.055, 0.075, 0.012], 0.011, 0.007, antennaMat, seg3, 6);
+    const weld = addMesh(seg3, feelerJointGeo, creamTip, dir * 0.056, 0.077, 0.012, false);
+    weld.scale.setScalar(0.0105);
+    const leaf = addMesh(seg3, cache.cache('feelerTip', () => new THREE.SphereGeometry(0.036, 10, 7)), creamTip, dir * 0.058, 0.088, 0.014);
+    leaf.scale.set(0.74, 1.58, 0.52);
     leaf.rotation.z = dir * -0.32;
+    leaf.name = side === 'L' ? 'feelerBudL' : 'feelerBudR';
     feelers[side] = { pivot, seg1, seg2, seg3 };
   }
 
@@ -930,28 +1062,21 @@ export function createPurl(opts = {}) {
     addMesh(bob, cache.cache('strapBuckle', () => new THREE.BoxGeometry(0.036, 0.03, 0.02)), mat.brass, side * 0.118, 0.4, 0.125, false);
   }
 
-  // Flag pole in a small socket at Purl's own right shoulder.
-  const flagPivot = addGroup(bob, -0.205, 0.41, -0.015);
-  const socket = addMesh(flagPivot, cache.cache('flagSocket', () => new THREE.TorusGeometry(0.037, 0.014, 6, 12)), mat.brass, 0.035, 0.02, 0);
+  // Flag pole in a small socket at Purl's own right shoulder, set behind the
+  // shoulder and taller than before so the cloth hangs above and behind the
+  // antennae rather than across them: the hem used to sit level with the
+  // feeler tips and cover the left antenna from the three-quarter camera.
+  const flagPivot = addGroup(bob, -0.245, 0.41, -0.075);
+  const socket = addMesh(flagPivot, cache.cache('flagSocket', () => new THREE.TorusGeometry(0.037, 0.014, 6, 12)), mat.brass, 0.04, 0.02, 0);
   socket.rotation.x = Math.PI / 2;
-  const pole = addMesh(flagPivot, cache.cache('flagPole', () => new THREE.CylinderGeometry(0.012, 0.016, 1.18, 7)), mat.brass, 0.02, 0.55, 0);
-  pole.rotation.z = 0.025;
-  const finial = addMesh(flagPivot, cache.cache('poleFinial', () => new THREE.SphereGeometry(0.038, 9, 7)), mat.brass, 0.004, 1.145, 0);
+  const pole = addMesh(flagPivot, cache.cache('flagPole', () => new THREE.CylinderGeometry(0.012, 0.016, 1.48, 7)), mat.brass, 0.0, 0.71, 0);
+  pole.rotation.z = -0.055;
+  const finial = addMesh(flagPivot, cache.cache('poleFinial', () => new THREE.SphereGeometry(0.038, 9, 7)), mat.brass, -0.041, 1.448, 0);
   const flag = buildFlagMesh({ flag: flagMat });
-  flag.position.set(0.02, 0.94, 0);
+  flag.position.set(-0.03, 1.26, 0);
   flagPivot.add(flag);
-  // Cream flower stamps on the cloth, like the model plate's flag.
-  const stampGeo = cache.cache('flagStamp', () => new THREE.SphereGeometry(1, 6, 4));
-  for (const [fx, fy, fs] of [[0.21, 0.045, 0.022], [0.4, -0.035, 0.015]]) {
-    for (let i = 0; i < 5; i += 1) {
-      const a = (i / 5) * TAU + 0.3;
-      const p = addMesh(flag, stampGeo, catchMat, fx + Math.cos(a) * fs, fy + Math.sin(a) * fs * 0.8 - fx * 0.11, 0.04, false);
-      p.scale.set(fs * 0.95, fs * 0.72, 0.012);
-      p.name = 'flagBloom';
-    }
-    const c = addMesh(flag, stampGeo, catchMat, fx, fy - fx * 0.11, 0.042, false);
-    c.scale.set(fs * 0.5, fs * 0.46, 0.014);
-  }
+  // The cream blossoms are painted into the flag cloth itself (buildFlagTexture)
+  // so they ripple with the waves instead of floating as pale blobs in front.
 
   // Three iridescent stones in the brass receiver, modest glints on the silhouette.
   for (let i = 0; i < 3; i++) {
@@ -1172,15 +1297,17 @@ export function createPurl(opts = {}) {
       // A slow idle flick (a sharp pulse now and then) plus a wind-swept lean
       // that grows with speed.
       const flick = Math.pow(Math.max(0, Math.sin(time * 1.25 + dir * 1.3)), 10) * idle;
-      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.12 * (1 + run * 0.7) - blend * (0.14 + 0.18 * run) + 0.10 * Math.sin(phase * 2 + dir * 0.8) * blend - flick * 0.55 + (airborne ? -0.3 : 0);
-      f.pivot.rotation.z = Math.sin(time * 1.35 + dir) * 0.13 + dir * 0.04 - flick * dir * 0.3;
-      f.seg2.rotation.x = 0.08 + Math.sin(time * 2.1 + dir * 0.6) * 0.14 * (1 + run * 0.5) + flick * 0.3;
+      f.pivot.rotation.x = Math.sin(time * 1.65 + dir * 0.7) * 0.085 * (1 + run * 0.6) - blend * (0.04 + 0.05 * run) + 0.06 * Math.sin(phase * 2 + dir * 0.8) * blend + flick * 0.42 + (airborne ? 0.08 : 0);
+      f.pivot.rotation.z = Math.sin(time * 1.35 + dir) * 0.12 + dir * 0.04 - flick * dir * 0.24;
+      f.seg2.rotation.x = 0.06 + Math.sin(time * 2.1 + dir * 0.6) * 0.11 * (1 + run * 0.5) + flick * 0.2;
       f.seg3.rotation.z = Math.sin(time * 2.45 + dir) * 0.18 * (1 + run * 0.6);
     }
     wingL.rotation.y = -0.28 + Math.sin(time * 2.2) * 0.12 + blend * 0.2 + run * 0.2 + 0.08 * Math.sin(phase * 2) * blend + (airborne ? 0.5 : 0);
     wingR.rotation.y = 0.28 - Math.sin(time * 2.2) * 0.12 - blend * 0.2 - run * 0.2 - 0.08 * Math.sin(phase * 2) * blend - (airborne ? 0.5 : 0);
     flagPivot.rotation.z = 0.025 + Math.sin(time * 1.25) * 0.018 - blend * 0.05 + 0.04 * stride - run * 0.12;
-    flagPivot.rotation.x = Math.sin(time * 1.65) * 0.02 + blend * (0.09 + 0.16 * run + 0.07 * Math.sin(phase * 2 + 0.6)) - idle * Math.sin(time * 0.9) * 0.02 + (airborne ? -0.18 : 0);
+    // The flag streams behind the shoulder as Purl walks or runs, instead of
+    // leaning forward across the crown where the antennae rise.
+    flagPivot.rotation.x = -0.05 + Math.sin(time * 1.65) * 0.014 - blend * (0.07 + 0.10 * run + 0.03 * Math.sin(phase * 2 + 0.6)) - idle * Math.sin(time * 0.9) * 0.014 + (airborne ? -0.12 : 0);
     flag.position.y = rest.flagBaseY + Math.sin(time * 1.4) * 0.005 + 0.012 * Math.abs(swing) * blend;
 
     // Pack bounce lag, the lantern orb's warm flicker and a soft blink.
@@ -1256,8 +1383,10 @@ export function createPurl(opts = {}) {
       else {
         const w = Math.sin(Math.PI * Math.min(1, u * 1.2));
         const sway = Math.sin(u * Math.PI * 6) * w;
-        flagPivot.rotation.x -= 0.3 * w;
-        flagPivot.rotation.z += 0.28 * sway;
+        // A compact wave: a pitch and only a small side sway, so the cloth
+        // dips and swings without ever crossing the crown or the antennae.
+        flagPivot.rotation.x -= 0.20 * w;
+        flagPivot.rotation.z += 0.09 * sway;
         arms.L.pivot.rotation.x -= 0.85 * w;
         arms.L.pivot.rotation.z -= 0.25 * w;
         headPivot.rotation.z += 0.1 * sway;

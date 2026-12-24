@@ -21,6 +21,7 @@
 // pass; none of the new materials request renderOrder beyond the surface
 // decals already there.
 import * as THREE from 'three';
+import { signPost, fingerPost } from './common.js';
 
 const TAU = Math.PI * 2;
 
@@ -373,6 +374,59 @@ function addNorthIce(life) {
   void ringMat;
 }
 
+
+// ---------------------------------------------------------------------------
+// Lettered hand-painted waymarkers and trail posts. Every district beyond
+// the Last Platform carries a named painted board on its border and a
+// fingerpost of arrow boards pointing on to the next stops. Red Orchard,
+// Weather Engine and Ember Coast already have their named board from their
+// own detail modules, so they only add the fingerpost. Everything stands just
+// outside the walk rects (checked with a downward raycast for the foot
+// height) and is flagged noBlocker, so no lane is fenced or moved.
+// ---------------------------------------------------------------------------
+const WAYMARKERS = {
+  ward: {
+    sign: { x: -7.0, z: 8.0, y: 0.08, rotY: 0.06, text: 'DROWNED WARD', sub: 'tea below the tide' },
+    post: { x: 6.4, z: 2.7, y: 0.05, rotY: 0.05, boards: [{ text: 'LAST PLATFORM', dir: 1 }, { text: 'OUTER SOUND', dir: 1 }] },
+  },
+  canopy: {
+    sign: { x: -8.0, z: 10.7, y: -0.06, rotY: 0.04, text: 'SAFFRON CANOPY', sub: 'look up, walk soft' },
+    post: { x: 11.2, z: 10.7, y: -0.08, rotY: -0.04, boards: [{ text: 'LAST PLATFORM', dir: -1 }, { text: 'RED ORCHARD', dir: 1 }] },
+  },
+  lungworks: {
+    sign: { x: 3.2, z: 2.55, y: -0.08, rotY: 0.03, text: 'LUNGWORKS', sub: 'the valley breathes' },
+    post: { x: 10.4, z: 2.5, y: -0.05, rotY: 0.04, boards: [{ text: 'SAFFRON CANOPY', dir: -1 }, { text: 'SALT STAIR', dir: 1 }] },
+  },
+  salt: {
+    sign: { x: -8.6, z: 9.05, y: -0.08, rotY: 0.04, text: 'SALT CATHEDRAL', sub: 'measure the light' },
+    post: { x: -5.4, z: 9.05, y: -0.08, rotY: -0.03, boards: [{ text: 'LUNGWORKS', dir: -1 }, { text: 'CALIBRATION STAIR', dir: 1 }] },
+  },
+  orchard: {
+    post: { x: -11.3, z: 11.0, y: -0.08, rotY: 0.03, boards: [{ text: 'SAFFRON CANOPY', dir: -1 }, { text: 'ENGINE AQUEDUCT', dir: 1 }] },
+  },
+  engine: {
+    post: { x: 5.2, z: 9.05, y: 0.36, rotY: 0.03, boards: [{ text: 'SALT CATHEDRAL', dir: -1 }, { text: 'EMBER COAST', dir: 1 }, { text: 'RED ORCHARD', dir: -1 }] },
+  },
+  sound: {
+    sign: { x: -11.8, z: 7.0, y: 0.03, rotY: 0.05, text: 'OUTER SOUND', sub: 'ferry landing' },
+    post: { x: 4.4, z: 7.1, y: 0.05, rotY: -0.04, boards: [{ text: 'DROWNED WARD', dir: -1 }, { text: 'THE FEEDING FANS', dir: 1 }] },
+  },
+  northIce: {
+    sign: { x: 2.4, z: 8.1, y: 0.13, rotY: 0.04, text: 'LANTERN PACK', sub: 'mind the open lead' },
+    post: { x: 6.6, z: 8.25, y: 0.07, rotY: -0.04, boards: [{ text: 'LAST PLATFORM', dir: 1 }, { text: 'THE OPEN LEAD', dir: -1 }] },
+  },
+  southCoast: {
+    post: { x: 3.0, z: 7.9, y: 0.39, rotY: 0.04, boards: [{ text: 'WEATHER ENGINE', dir: -1 }, { text: 'THE ROOKERY', dir: 1 }] },
+  },
+};
+
+function placeWaymarkers(life, id) {
+  const spec = WAYMARKERS[id];
+  if (!spec) return;
+  if (spec.sign) signPost(life, { ...spec.sign });
+  if (spec.post) fingerPost(life, { ...spec.post, name: `Trail post: ${id}` });
+}
+
 const BUILDERS = {
   ward: addWard,
   lungworks: addLungworks,
@@ -386,4 +440,5 @@ const BUILDERS = {
 export function dressDistrictDetail(life, id) {
   const fn = BUILDERS[id];
   if (typeof fn === 'function') fn(life);
+  placeWaymarkers(life, id);
 }

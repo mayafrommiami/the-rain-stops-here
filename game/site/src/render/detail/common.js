@@ -237,6 +237,7 @@ export function signPost(life, opts) {
   const { ctx, m } = life;
   const { x, z, y = 0, rotY = 0, text, sub = '', w = 1.6, h = 0.72, postH = 1.62, parent } = opts;
   const g = ctx.group(`Painted sign: ${text}`, x, y, z, parent ?? ctx.root);
+  g.userData.noBlocker = true;
   g.rotation.y = rotY;
   const post = opts.postMat ?? m.woodDark;
   for (const sx of [-w * 0.42, w * 0.42]) {
@@ -257,6 +258,89 @@ export function signPost(life, opts) {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     ctx.sphere(0.03, m.brass, sx * (w / 2 - 0.06), cy + sy * (h / 2 - 0.05), 0.12, { parent: g, seg: 6, cast: false });
   }
+  return g;
+}
+
+// ---- fingerposts: arrow-shaped trail boards on one post -------------------
+
+function makeFingerTexture(text, { bg = '#ecd7a6', fg = '#26324e', edge = '#8e4028' } = {}) {
+  if (typeof document === 'undefined') return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const rand = mulberry32(0x7a11);
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 90; i += 1) {
+      g.fillStyle = `rgba(96,62,32,${(0.03 + rand() * 0.05).toFixed(3)})`;
+      g.fillRect(rand() * 512, rand() * 128, 8 + rand() * 40, 1 + rand() * 2);
+    }
+    for (let i = 0; i < 5; i += 1) {
+      g.fillStyle = `rgba(255,250,235,${(0.05 + rand() * 0.06).toFixed(3)})`;
+      g.fillRect(rand() * 512, rand() * 128, 50 + rand() * 80, 2 + rand() * 3);
+    }
+    g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(9, 9, 494, 110);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = 58;
+    do { g.font = `600 ${size}px "Shantell Sans", cursive, serif`; size -= 3; } while (g.measureText(text).width > 430 && size > 22);
+    g.fillText(text, 256, 67);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One post carrying painted arrow boards. `boards` is a list of
+ * { text, dir, len?, h?, yaw?, tilt? }; `dir` is the side the arrow tip
+ * points (1 right, -1 left). The board faces look toward +z before `rotY`,
+ * the same convention as signPost. `y` is the foot height.
+ */
+export function fingerPost(life, opts) {
+  const { ctx, m } = life;
+  const { x, z, y = 0, rotY = 0, postH = 2.05, boards = [], parent } = opts;
+  const label = boards.map((b) => b.text).join(' / ');
+  const g = ctx.group(opts.name ?? `Trail post: ${label}`, x, y, z, parent ?? ctx.root);
+  g.userData.noBlocker = true;
+  g.rotation.y = rotY;
+  const post = opts.postMat ?? m.woodDark;
+  ctx.cyl(0.085, 0.11, postH, post, 0, postH / 2, 0, { parent: g, seg: 7 });
+  ctx.sphere(0.115, m.brass, 0, postH + 0.03, 0, { parent: g, seg: 8, scale: [1, 0.7, 1] });
+  ctx.cyl(0.17, 0.22, 0.09, m.stoneDark, 0, 0.045, 0, { parent: g, seg: 8 });
+  boards.forEach((b, i) => {
+    const len = b.len ?? 1.36, h = b.h ?? 0.28;
+    const dir = b.dir === -1 ? -1 : 1;
+    const cy = postH - 0.3 - i * 0.37;
+    const bg = ctx.group('Arrow board', 0, cy, 0, g);
+    bg.rotation.y = b.yaw ?? dir * 0.07;
+    bg.rotation.z = b.tilt ?? (i % 2 ? -0.018 : 0.016);
+    const tip = 0.24;
+    const bodyEnd = dir * (len - tip);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -h / 2);
+    shape.lineTo(bodyEnd, -h / 2);
+    shape.lineTo(dir * len, 0);
+    shape.lineTo(bodyEnd, h / 2);
+    shape.lineTo(0, h / 2);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.055, bevelEnabled: false, curveSegments: 1 });
+    const board = ctx.mesh(geo, m.wood, 0, 0, -0.028, { parent: bg });
+    board.name = 'Arrow board plank';
+    // Painted face on the plank only, stopping short of the arrow tip.
+    const faceW = (len - tip) * 0.94;
+    const tex = makeFingerTexture(b.text, b);
+    if (tex) {
+      const mat = new THREE.MeshStandardMaterial({
+        name: 'Finger post face', map: tex, roughness: 0.75, metalness: 0.02,
+        emissive: 0x3a2812, emissiveIntensity: 0.2,
+      });
+      ctx.plane(faceW, h * 0.78, mat, dir * (0.02 + faceW / 2), 0, 0.03, { parent: bg, cast: false });
+    }
+  });
   return g;
 }
 

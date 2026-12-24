@@ -469,8 +469,17 @@ export function makeLife(ctx, spec, id) {
     return lamp;
   };
 
-  /** Grounded tree cluster (wraps the kit's createTree). */
-  life.tree = (x, z, opts = {}) => ctx.tree(x, z, { style: opts.style ?? 'round', scale: opts.scale ?? 1, y: opts.y ?? 0, seed: opts.seed, parent: opts.parent });
+  /** Grounded tree cluster (wraps the kit's createTree). Painted bark comes
+   *  from the district's surface set when the region kit made one. */
+  life.tree = (x, z, opts = {}) => {
+    const surf = ctx._surfaces?.[id] || null;
+    return ctx.tree(x, z, {
+      style: opts.style ?? 'round', scale: opts.scale ?? 1, y: opts.y ?? 0, seed: opts.seed, parent: opts.parent,
+      bark: opts.bark ?? surf?.bark ?? null, barkViolet: opts.barkViolet ?? surf?.barkViolet ?? null,
+    });
+  };
+  /** Painted bark material for this district (null in headless builds). */
+  life.bark = ctx._surfaces?.[id]?.bark ?? null;
 
   /** Flat upright disc used for suns, moons, halos and valve faces. */
   life.halo = (x, y, z, r, opts = {}) => {

@@ -97,3 +97,94 @@ test('the film stage cemetery repair has nothing left to rebuild', async () => {
   assert.equal(typeof repairKeeperCemetery, 'function');
   assert.equal(repairKeeperCemetery(built.group), 0, 'the region kit now builds the clean stones the film stage used to patch in');
 });
+
+test('stepping stones are spaced clear of each other and of the headstones, with distinct top heights', () => {
+  const boxes = [];
+  const worldBox = (o) => {
+    // Compute world AABB by hand from the mesh's geometry bounding box.
+    o.updateWorldMatrix(true, false);
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox;
+    const pts = [];
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+      const v = { x, y, z };
+      const e = o.matrixWorld.elements;
+      pts.push({ x: e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12], y: e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13], z: e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14] });
+    }
+    return {
+      minX: Math.min(...pts.map((p) => p.x)), maxX: Math.max(...pts.map((p) => p.x)),
+      minY: Math.min(...pts.map((p) => p.y)), maxY: Math.max(...pts.map((p) => p.y)),
+      minZ: Math.min(...pts.map((p) => p.z)), maxZ: Math.max(...pts.map((p) => p.z)),
+    };
+  };
+  cemetery.updateMatrixWorld(true);
+  cemetery.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.parameters || {};
+    const step = o.geometry.type === 'CylinderGeometry' && Math.abs((p.height ?? 0) - 0.09) < 1e-4 && (p.radialSegments ?? 0) === 9;
+    if (step) boxes.push({ kind: 'step', box: worldBox(o), name: o.name, o });
+    if (o.geometry.type === 'ExtrudeGeometry' || (o.geometry.type === 'BoxGeometry' && Math.abs((p.depth ?? 0) - 0.14) < 1e-4 && (p.height ?? 0) >= 0.55)) {
+      boxes.push({ kind: 'headstone', box: worldBox(o), name: o.name, o });
+    }
+  });
+  const steps = boxes.filter((b) => b.kind === 'step');
+  const heads = boxes.filter((b) => b.kind === 'headstone');
+  assert.ok(steps.length >= 5, `found stepping stones (${steps.length})`);
+  assert.ok(heads.length >= 10, `found headstones (${heads.length})`);
+  const overlap = (a, b, pad = 0.01) => Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > pad
+    && Math.min(a.minZ, b.maxZ) - Math.max(a.minZ, b.minZ) > pad
+    && Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY) > pad;
+  for (let i = 0; i < steps.length; i += 1) {
+    for (let j = i + 1; j < steps.length; j += 1) {
+      assert.ok(!overlap(steps[i].box, steps[j].box), 'stepping stones do not overlap each other (coplanar tops z-fought in the film)');
+    }
+    for (const h of heads) {
+      assert.ok(!overlap(steps[i].box, h.box), 'a stepping stone must not run into a headstone base');
+    }
+  }
+  // Any two stones whose footprints come within 0.25 m must not share a top
+  // height either: near neighbours at the same height are what z-fought.
+  for (let i = 0; i < steps.length; i += 1) {
+    for (let j = i + 1; j < steps.length; j += 1) {
+      const A = steps[i].box, B = steps[j].box;
+      const gap = Math.max(A.minX - B.maxX, B.minX - A.maxX, A.minZ - B.maxZ, B.minZ - A.maxZ);
+      if (gap < 0.25) assert.ok(Math.abs(A.maxY - B.maxY) > 0.002, 'nearby stepping stones must not share a top plane');
+    }
+  }
+});
+
+test('the back iron fence stands behind the toppled slabs instead of passing through them', () => {
+  cemetery.updateMatrixWorld(true);
+  const slabBoxes = [];
+  const postBoxes = [];
+  cemetery.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.parameters || {};
+    if (o.geometry.type === 'BoxGeometry' && Math.abs((p.depth ?? 0) - 0.13) < 1e-4 && (p.width ?? 0) >= 0.35) {
+      o.updateWorldMatrix(true, false);
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      const e = o.matrixWorld.elements;
+      const xs = [], ys = [], zs = [];
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+        xs.push(e[0] * x + e[4] * y + e[8] * z + e[12]);
+        ys.push(e[1] * x + e[5] * y + e[9] * z + e[13]);
+        zs.push(e[2] * x + e[6] * y + e[10] * z + e[14]);
+      }
+      slabBoxes.push({ minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+    }
+    if (o.geometry.type === 'CylinderGeometry' && Math.abs((p.radiusBottom ?? 0) - 0.045) < 1e-4) {
+      o.updateWorldMatrix(true, false);
+      const x = o.matrixWorld.elements[12], z = o.matrixWorld.elements[14];
+      postBoxes.push({ minX: x - 0.1, maxX: x + 0.1, minZ: z - 0.1, maxZ: z + 0.1 });
+    }
+  });
+  assert.ok(slabBoxes.length >= 3, `found toppled slabs (${slabBoxes.length})`);
+  assert.ok(postBoxes.length >= 6, `found fence posts (${postBoxes.length})`);
+  for (const s of slabBoxes) {
+    for (const p of postBoxes) {
+      const hit = Math.min(s.maxX, p.maxX) - Math.max(s.minX, p.minX) > 0.01 && Math.min(s.maxZ, p.maxZ) - Math.max(s.minZ, p.minZ) > 0.01;
+      assert.ok(!hit, 'a fence post must not rise through a toppled slab');
+    }
+  }
+});
