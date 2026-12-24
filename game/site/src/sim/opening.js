@@ -377,12 +377,12 @@ export function markInspectSpotFound(state, id) {
 export const EVADE_MOMENT = Object.freeze({
   laneZ: 0.15,        // the clear lane along the track side of the platform
   startX: -12.0, endX: 16.0,
-  speed: 4.1,         // metres per second: about 6.8 s to cross
-  nearX: 1.9,         // live window ahead of Purl
+  speed: 3.8,         // metres per second: about 7.4 s to cross
+  nearX: 3.2,         // live window ahead of Purl: about 1.05 s of reaction time
   nearZ: 1.15,        // how far off the lane still counts as in its path
-  firstDelay: 12,     // seconds of station play after Evade unlocks
-  interval: 30,       // seconds between pods
-  retry: 8,           // delay after a pod ends early (panel, leaving the station)
+  firstDelay: 8,      // seconds of station play after Evade unlocks
+  interval: 26,       // seconds between pods
+  retry: 7,           // delay after a pod ends early (panel, leaving the station)
 });
 const POD_TUTORIAL = 'evade:seedpod-tutorial';
 const POD_GIFT = 'evade:seedpod-gift';

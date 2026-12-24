@@ -13,6 +13,7 @@ import {
   openingFeature, advanceOpening, OPENING_STAGE_DEFS, OPENING_TARGETS,
 } from '../site/src/sim/opening.js';
 import { STORY_THREADS } from '../site/src/content/world.js';
+import { renderCatchTrayPanel } from '../site/src/ui/panels.js';
 
 const fresh = () => createInitialState({ seed: 612, slotId: 'test-ux' });
 
@@ -125,6 +126,8 @@ test('seed-pod evade moment: pure phases are forgiving and never punishing', () 
   assert.ok(EVADE_MOMENT.startX >= -19 && EVADE_MOMENT.endX <= 24);
   assert.ok(EVADE_MOMENT.endX - EVADE_MOMENT.startX >= 18, 'a visible roll across the tiles');
   assert.ok(EVADE_MOMENT.speed > 2 && EVADE_MOMENT.speed < 8);
+  const liveSeconds = (EVADE_MOMENT.nearX + 0.85) / EVADE_MOMENT.speed;
+  assert.ok(liveSeconds >= 0.9, `expected at least ~0.9 s to react, got ${liveSeconds.toFixed(2)} s`);
   const pod = { x: 0 };
   // Standing in the lane: coming, then live, then passed (a small window either side).
   assert.equal(seedPodAtPlayer(null, 0, lane), 'none');
@@ -223,6 +226,10 @@ test('drawer_open grants the same keepsakes and opens the catch_tray panel', () 
   assert.ok((state.inventory.items.chalk || 0) >= 1);
   assert.ok((state.inventory.items.loan_cloth || 0) >= 1);
   assert.ok((state.inventory.items.spoon || 0) >= 1);
+  assert.equal(state.inventory.seeds.pocket_bean, 6, 'the drawer also tucks in two pocket-bean seeds');
+  const tray = renderCatchTrayPanel(state);
+  assert.match(tray.content, /Seeds/, 'the catch tray shows a Seeds icon tile');
+  assert.match(tray.content, /×6/, 'the Seeds tile carries the packet count');
   assert.match(res.inventoryNotice, /brass nut/i);
   // The informational panel accepts a submit/close cleanly.
   const sub = submitPanel(state, 'catch_tray', {});

@@ -369,33 +369,41 @@ function renderRecipes(state) {
 }
 
 function renderField(state) {
-  const speciesCards = Object.entries(SPECIES).map(([id, s]) => {
-    const seen = Boolean(state.world.speciesSeen?.[id]);
-    if (!seen) {
-      return `<article class="field-card">
-        <div class="card-head">
-          <span class="plan-art species-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span>
-          <div class="card-head-copy"><span class="panel-kicker">NOT YET MET</span><h4>${esc(s.name)}</h4></div>
-        </div>
-        <details class="entry-more"><summary>Hint</summary><p>${esc(s.tell)}</p><p><strong>Lives:</strong> ${esc(s.link)}</p></details>
-      </article>`;
-    }
-    return `<article class="field-card seen">
+  const entries = Object.entries(SPECIES);
+  const seenEntries = entries.filter(([id]) => Boolean(state.world.speciesSeen?.[id]));
+  const unseenEntries = entries.filter(([id]) => !state.world.speciesSeen?.[id]);
+  const seenCards = seenEntries.map(([id, s]) => `<article class="field-card seen">
       <div class="card-head">
         <span class="plan-art species-art">${ci('species', id)}</span>
         <div class="card-head-copy"><span class="panel-kicker">SEEN</span><h4>${esc(s.name)}</h4></div>
       </div>
       <div class="plan-meta"><span class="ichip">${ci('misc', 'eye')}<span>${esc(s.habitat)}</span></span></div>
       <details class="entry-more"><summary>Field notes</summary><p>${esc(s.tell)}</p><p>${esc(s.link)}</p></details>
-    </article>`;
+    </article>`).join('');
+  // Unseen neighbours wait as one quiet reminder with hints tucked away,
+  // instead of a wall of "not yet met" cards. The guide fills in as the
+  // keeper actually meets things.
+  const unseenSummary = unseenEntries.length ? `<article class="field-card unseen-summary">
+      <div class="card-head">
+        <span class="plan-art species-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span>
+        <div class="card-head-copy"><span class="panel-kicker">STILL TO MEET</span><h4>${unseenEntries.length} unseen neighbour${unseenEntries.length === 1 ? '' : 's'}</h4></div>
+      </div>
+      <details class="entry-more"><summary>Hints</summary>${unseenEntries.map(([, s]) => `<p><strong>${esc(s.name)}:</strong> ${esc(s.tell)}</p>`).join('')}</details>
+    </article>` : '';
+  const speciesCards = seenCards + unseenSummary;
+  const people = Object.values(RESIDENTS).map((r) => {
+    const rs = state.residents?.[r.id];
+    const met = Boolean(rs && ((rs.lastSeenDay || 0) > 0 || (rs.trust || 0) > 0));
+    return `<div class="person-card">
+      <span class="tile-art">${met ? ci('person', r.id) : contentIcon('mark', 'hidden', 'ui-icon ci art')}</span>
+      <div class="tile-copy">
+        <strong>${esc(r.name)} <small>${esc(r.role)}</small></strong>
+        ${met
+          ? `<div class="chiprow"><span class="ichip"><b class="ichip-k">wants</b><span>${esc(r.wants)}</span></span><span class="ichip"><b class="ichip-k">fears</b><span>${esc(r.fear)}</span></span></div>`
+          : '<span class="ichip"><span>Not met yet</span></span>'}
+      </div>
+    </div>`;
   }).join('');
-  const people = Object.values(RESIDENTS).map((r) => `<div class="person-card">
-    <span class="tile-art">${ci('person', r.id)}</span>
-    <div class="tile-copy">
-      <strong>${esc(r.name)} <small>${esc(r.role)}</small></strong>
-      <div class="chiprow"><span class="ichip"><b class="ichip-k">wants</b><span>${esc(r.wants)}</span></span><span class="ichip"><b class="ichip-k">fears</b><span>${esc(r.fear)}</span></span></div>
-    </div>
-  </div>`).join('');
   const optional = Object.entries(OPTIONAL_QUESTS).map(([id, q]) => `<div class="person-card">
     <span class="tile-art">${ci('region', q.region)}</span>
     <div class="tile-copy">

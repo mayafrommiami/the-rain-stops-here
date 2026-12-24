@@ -61,7 +61,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // bench's keep-out, so she never clips the armrest); she pauses at each one
 // to look at something, pick up the cup, wave or hop, then pads on.
 const TITLE_AMBLE_ROUTE = [
-  { x: -2.85, z: 3.7, pause: 2.2, lookAt: [-5.0, 2.55], action: 'hop' },     // in front of the bench
+  { x: -2.85, z: 3.7, pause: 1.0, lookAt: [-5.0, 2.55], action: 'hop' },     // in front of the bench
   { x: -2.6, z: 3.16, pause: 1.5, lookAt: [-2.05, 2.35], action: 'wave' },   // beside the red flag
   { x: -0.72, z: 3.18, pause: 2.4, lookAt: [0.25, 3.42], action: 'pickup' }, // by the cup
   { x: -1.9, z: 3.42, pause: 1.35, lookAt: null, action: 'hop' },            // back toward the arbor
