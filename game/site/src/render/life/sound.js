@@ -9,6 +9,7 @@ const TAU = Math.PI * 2;
 
 export default function dress(life) {
   const { m, rand, ctx, THREE } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const seaY = 0.03;
   const dockY = 0.72;
   const plankY = 0.868;                       // top of the landing's plank treads
@@ -124,16 +125,16 @@ export default function dress(life) {
   // ---- a second small jetty on the east -------------------------------------
   const jx = 17.6, jz = 2.45;
   const jetty = life.group('Eastern weather jetty', ctx.root);
-  ctx.box(4.2, 0.12, 0.95, m.woodDark, jx, 0.42, jz, { parent: jetty });
-  for (let i = 0; i < 7; i += 1) ctx.box(0.5, 0.05, 1.0, i % 2 ? m.wood : m.brass, jx - 1.8 + i * 0.6, 0.5, jz, { parent: jetty, cast: false });
+  ctx.box(4.2, 0.12, 0.95, surf.timber ?? m.woodDark, jx, 0.42, jz, { parent: jetty });
+  for (let i = 0; i < 7; i += 1) ctx.box(0.5, 0.05, 1.0, i % 2 ? (surf.timber ?? m.wood) : m.brass, jx - 1.8 + i * 0.6, 0.5, jz, { parent: jetty, cast: false });
   for (const px of [jx - 1.95, jx + 1.95]) for (const pz of [jz - 0.42, jz + 0.42]) {
-    ctx.cyl(0.085, 0.12, 1.15, m.woodDark, px, 0.36, pz, { parent: jetty, seg: 7 });
+    ctx.cyl(0.085, 0.12, 1.15, surf.timber ?? m.woodDark, px, 0.36, pz, { parent: jetty, seg: 7 });
     ctx.sphere(0.1, m.brass, px, 0.95, pz, { parent: jetty, seg: 7, cast: false });
   }
   ctx.torus(0.2, 0.06, m.clothCream, jx + 1.95, 0.6, jz, { parent: jetty, seg: 12, cast: false });
   // dinghy tied at the jetty
   const dinghy = ctx.group('Tied dinghy', jx + 0.6, 0.06, jz + 1.45, jetty);
-  ctx.sphere(1.0, m.wood, 0, 0.12, 0, { parent: dinghy, scale: [1.5, 0.3, 0.62], seg: 16 });
+  ctx.sphere(1.0, surf.timber ?? m.wood, 0, 0.12, 0, { parent: dinghy, scale: [1.5, 0.3, 0.62], seg: 16 });
   ctx.sphere(0.82, m.woodDark, 0, 0.16, 0, { parent: dinghy, scale: [1.45, 0.22, 0.56], seg: 14 });
   ctx.torus(0.6, 0.06, m.brass, 0, 0.24, 0, { parent: dinghy, rot: [Math.PI / 2, 0, 0], scale: [1.4, 1, 0.62], seg: 16, cast: false });
   ctx.beam([-0.9, 0.27, 0.1], [0.95, 0.27, 0.05], 0.03, 0.03, m.wood, { parent: dinghy, seg: 6 });
@@ -373,11 +374,11 @@ export default function dress(life) {
   {
     const g = life.group('Sound jetty cargo', ctx.root);
     g.userData.noBlocker = true;
-    ctx.box(0.55, 0.5, 0.55, m.wood, 16.1, 0.775, 2.2, { parent: g, rot: [0, 0.25, 0] });
+    ctx.box(0.55, 0.5, 0.55, surf.timber ?? m.wood, 16.1, 0.775, 2.2, { parent: g, rot: [0, 0.25, 0] });
     ctx.box(0.58, 0.06, 0.1, m.brass, 16.1, 0.86, 2.2, { parent: g, rot: [0, 0.25, 0], cast: false });
-    ctx.box(0.42, 0.36, 0.44, m.woodDark, 16.2, 1.205, 2.14, { parent: g, rot: [0, -0.15, 0] });
-    ctx.box(0.5, 0.42, 0.46, m.wood, 18.9, 0.735, 2.1, { parent: g, rot: [0, 0.5, 0] });
-    ctx.cyl(0.26, 0.3, 0.7, m.woodDark, 17.2, 0.875, 2.86, { parent: g, seg: 12 });
+    ctx.box(0.42, 0.36, 0.44, surf.timber ?? m.woodDark, 16.2, 1.205, 2.14, { parent: g, rot: [0, -0.15, 0] });
+    ctx.box(0.5, 0.42, 0.46, surf.timber ?? m.wood, 18.9, 0.735, 2.1, { parent: g, rot: [0, 0.5, 0] });
+    ctx.cyl(0.26, 0.3, 0.7, surf.timber ?? m.woodDark, 17.2, 0.875, 2.86, { parent: g, seg: 12 });
     for (const y of [0.64, 0.86, 1.08]) ctx.torus(0.27, 0.022, m.brass, 17.2, y, 2.86, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
     ctx.torus(0.22, 0.06, m.clothCream, 18.3, 0.585, 2.9, { parent: g, rot: [Math.PI / 2, 0, 0.2], seg: 12 });
     ctx.beam([16.6, 0.585, 2.05], [19.2, 0.56, 1.95], 0.035, 0.035, m.wood, { parent: g, seg: 6 });
@@ -443,7 +444,7 @@ export default function dress(life) {
   {
     const g = life.group('Sound tide line', ctx.root);
     g.userData.noBlocker = true;
-    const logMat = life.mat(0x7c6a5e, { roughness: 0.9, flat: false });
+    const logMat = surf.bark ?? life.mat(0x7c6a5e, { roughness: 0.9, flat: false });
     const logMat2 = life.mat(0x988676, { roughness: 0.9, flat: false });
     const logs = [[-8.6, 7.6, 1.5, 0.1], [-2.6, 7.9, 1.1, -0.2], [4.4, 7.7, 1.4, 0.16], [10.8, 7.85, 1.2, -0.1], [13.6, 7.4, 0.9, 0.3]];
     for (const [x, z, len, ry] of logs) {
@@ -452,7 +453,7 @@ export default function dress(life) {
       ctx.beam([x + dx, seaY + 0.055, z + dz], [x + dx + Math.cos(ry + 0.5) * 0.3, seaY + 0.07, z + dz + Math.sin(ry + 0.5) * 0.3], 0.06, 0.02, logMat2, { parent: g, seg: 6, cast: false });
     }
     for (const [x, z, ry, len] of [[-4.8, 8.3, 0.4, 0.75], [6.8, 8.45, -0.3, 0.62], [12.4, 8.1, 0.8, 0.7]]) {
-      ctx.box(len, 0.05, 0.16, m.wood, x, seaY + 0.045, z, { parent: g, rot: [0, -ry, 0.04], cast: false });
+      ctx.box(len, 0.05, 0.16, surf.timber ?? m.wood, x, seaY + 0.045, z, { parent: g, rot: [0, -ry, 0.04], cast: false });
     }
     ctx.sphere(0.12, m.coral, 1.8, seaY + 0.06, 8.15, { parent: g, seg: 7, cast: false, scale: [1, 0.8, 1] });
     ctx.cyl(0.035, 0.05, 0.24, m.glassWarm, 8.9, seaY + 0.06, 7.6, { parent: g, seg: 7, rot: [Math.PI / 2, 0, 0.5], cast: false });

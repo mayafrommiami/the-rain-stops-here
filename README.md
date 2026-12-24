@@ -19,7 +19,7 @@ A small stationkeeper wakes under a bench at the Last Platform, finds one cracke
 | Path | What it is |
 | --- | --- |
 | [`game/`](game/README.md) | Complete game source, tests, tools, documentation and the offline build. Start with the game's own [README](game/README.md). |
-| [`game/dist/The-Rain-Stops-Here.html`](game/dist/The-Rain-Stops-Here.html) | The whole game in one 1.2 MB offline HTML file. Open it in Chrome, Edge, Firefox or Safari. |
+| [`game/dist/The-Rain-Stops-Here.html`](game/dist/The-Rain-Stops-Here.html) | The whole game in one offline HTML file (about 4.9 MB in this fork; see the build notes below). Open it in Chrome, Edge, Firefox or Safari. |
 | [`prompt/`](prompt/README.md) | The complete brief that produced the game, preserved as submitted. |
 
 ![The ticket desk: Hearth, Wanderer, Wild, Custom and One-Way Ticket](docs/ticket.jpg)
@@ -59,7 +59,7 @@ npm run serve
 
 ```sh
 cd game
-npm test             # 51 production, story, film, audio and frontier tests
+npm test             # 224 production, story, film, audio and frontier tests
 npm run build        # rebuilds dist/The-Rain-Stops-Here.html
 npm run check        # tests plus a clean headless Chrome boot
 ```
@@ -135,6 +135,15 @@ Changes layered on top of v5 (source under `game/site/src/`, offline build in `g
 - **Film cemetery**: the film camera's shadow frustum now fits each shot's ground footprint, so the cemetery gets full stone, fence and bush shadows instead of sitting on the shadow map's edge; the stepping stones were re-spaced and staggered (overlapping coplanar tops were z-fighting into hatched stripes in the two kettle shots), the toppled slabs no longer reach the back fence, and the headstones take the painted stone maps tinted cool grey.
 - **Tests**: new suites `purl-flag` (2), `purl-antennae` (3), `district-inspect` (6) and `district-surfaces` (7); `cemetery-flicker` grew to 7; full suite 224 passed, 0 failed.
 
+**Six-hour polish pass (2026-12-24)**
+- **Painted prop surfaces**: extending the painted district work, timber planks, flagstone paving, glacier and lead ice, salt-crystal columns, canopy tent canvas, six more bark tones and orchard masonry now dress the districts' props as well as their floors: boardwalks, skiffs, piers, tables, decks, crates, trees, floes and glacier cones. Painted props rose from 139 to 512 meshes across the nine districts (18 to 39 painted materials). Distant hill silhouettes and small metalwork stay on the shared 256 px brush materials on purpose.
+- **Waymarker placement**: the WEATHER ENGINE board stood inside the aqueduct approach swath where the keeper could walk through its post. It moved to the north band beside the model basins, off the lane and on screen at spawn, and its Inspect spot moved with it; a new test keeps every pair of district Inspect reaches from overlapping.
+- **Film slot determinism**: insert cards and Invariant shots now set all their own fog, hemisphere, sun, rim and ambient colours and exposure instead of inheriting the previous shot's district tint, so the same timestamp renders identically whichever slot played before. Card text tracking resets after each kicker, and the film stage disposes its card and seam resources.
+- **Export stills guard**: Thumbnail.png and Poster.png re-render the live canvas at another size and time, so while a clean WebM recording runs those buttons are disabled and refuse with a toast instead of splicing frames into the recording.
+- **Audio**: the offline score now keeps the `released` fact, so the latch-release click at 301.6 s plays in the film preview and recording. The audio README now says six motifs, describes the 36-voice cap as applying to effects, and drops the unused setScene option; the root README's stale size, test count and old font notes were corrected.
+- **Left-handed HUD**: the prompt used to shift toward the left-hand action cluster and clipped off the left edge on phones; it now shifts away on desktop and stays centred on touch, and the left-handed class is re-asserted from saved settings on every HUD update.
+- **Tests**: new suites `district-prop-textures` (4) and `six-hour-polish` (4); `district-inspect` grew to 7; full suite 233 passed, 0 failed.
+
 **Moving and controls**
 - **Click-to-move with pathfinding** (`game/site/src/sim/walk-path.js`, wired into `main.js`): clicking or tapping the ground plans a walkable route around benches, beds, plots and pillars, with a target marker and clean arrival/cancel. Clicking a plot, anchor or obstacle centre walks Purl up to its edge. Clicks land on the raised deck under the cursor (the pick plane is the local ground height, not y = 0), accurate to a few centimetres on desktop and on phone viewports.
 - **Sprint**: hold Shift (desktop), push the touch ring to the edge, or push a gamepad stick; holding Shift while click-walking also hurries along the planned path.
@@ -153,14 +162,14 @@ Changes layered on top of v5 (source under `game/site/src/`, offline build in `g
 - **Region life** (`game/site/src/render/region-life.js` + `life/*.js`): every district gained ground paint, feathered grass, blooms, lanterns, pools, backdrop silhouettes, mist, birds and drifters — 790–1,849 meshes per district.
 - **Lighting** (`lighting.js` + `game-render.js`): a time-of-day and weather rig (golden hour → sunset → blue hour → night; rain dims and cools), lantern halos and light pools, a glow cloud for bright emissives, drifting mist, a warm/cool grade overlay, and rain in the opening scene. The Kettle room fades to a 40 % ghost while it would hide Purl (its interior linings fade with it); the Greenhouse stays fully visible.
 - **Speed**: `transmission` was removed from the glass materials and only the active district keeps its point lights on. Headless Chrome for Testing on this machine (software WebGL) measures ~14–18 fps in the station/cemetery with ~2,000–3,500 draw calls; that figure was already ~16 fps at the cemetery before the third pass, so it is a software-rendering limitation rather than a new regression. Real-browser GPU performance was not measured; draw-call reduction is a candidate for the next pass.
-- **UI**: Chewy display lettering (the platform-sign face) leads every screen after the third pass, with Fredoka/DM Sans body copy; hand-cut keycaps and buttons; brush-sketched HUD icons; 143 painted content icons across the journal, travel atlas, build, shop and guide; trimmed panel copy; the missing "Name the shelter" panel added.
+- **UI**: lettering was reworked in the later passes below (Trattatello title and loading screen, Shantell Sans everywhere else); earlier passes had Chewy display lettering with Fredoka/DM Sans body copy; hand-cut keycaps and buttons; brush-sketched HUD icons; 143 painted content icons across the journal, travel atlas, build, shop and guide; trimmed panel copy; the missing "Name the shelter" panel added.
 
 **Endgame**
 - **Last Evening** (`sim/evening.js`, `content/endgame.js`, `ui/endgame-panels.js`, 11 tests): four guests with small asks (Brazier, Sallow, the Loose Winds, the Trundle), corner lanterns, flag words, shared tea, and five morning-after rounds with a card epilogue.
 
 **Tests and build**
-- `node --test tests/*.test.mjs` → **224 passed, 0 failed** (walk-path includes the unconditional loop and real-open-world regressions; world-feedback includes the clock-clear-of-roof-bounds regression; world-feedback, ux-feedback and film-export-setup suites cover the third pass; watering 15, one-shots 31, ripe-glow 6, frontier 16, audio 9, endgame 11, features 9, opening 9, core 12, story 5; district detail: detail-districts 7, detail-ward-salt-sound 10, region-detail-bcn 3; fonts and HUD: hud-quiet 8; film and world: cemetery-flicker 7, film-stage 4, walk-path 25; district surfaces and inspect: district-inspect 6, district-surfaces 7, purl-flag 2, purl-antennae 3, ux-feedback 11).
-- `game/dist/The-Rain-Stops-Here.html` is rebuilt with `node game/tools/build-single-offline.mjs` (a dependency-free Node bundler; esbuild is not installed here): unminified, 4.91 MiB, sha256 `d195a917bcb299ca03aeded895c893bccff99b2f8f8947664c1afb284ed8fa51`. The "matches a fresh `npm run build` bit for bit" note above applies to the original v5 commit, not to this fork's dist.
+- `node --test tests/*.test.mjs` → **233 passed, 0 failed** (walk-path includes the unconditional loop and real-open-world regressions; world-feedback includes the clock-clear-of-roof-bounds regression; world-feedback, ux-feedback and film-export-setup suites cover the third pass; watering 15, one-shots 31, ripe-glow 6, frontier 16, audio 9, endgame 11, features 9, opening 9, core 12, story 5; district detail: detail-districts 7, detail-ward-salt-sound 10, region-detail-bcn 3; fonts and HUD: hud-quiet 8; film and world: cemetery-flicker 7, film-stage 4, walk-path 25; district surfaces and inspect: district-inspect 7, district-surfaces 7, district-prop-textures 4, purl-flag 2, purl-antennae 3, ux-feedback 11; polish: six-hour-polish 4).
+- `game/dist/The-Rain-Stops-Here.html` is rebuilt with `node game/tools/build-single-offline.mjs` (a dependency-free Node bundler; esbuild is not installed here): unminified, 4.94 MiB, sha256 `f7fd273e5c5030f77733f72fd89256e9ec22f82bb85f7fe14730e9eb6090a3f8`. The "matches a fresh `npm run build` bit for bit" note above applies to the original v5 commit, not to this fork's dist.
 - Browser playtests (Chrome for Testing, 1440×900 and 390×844, plus an independent QA pass): the 12-beat opening plays end to end through the real controls; the ticket desk with train scribble logos and selected boarding state, journal book, torn-parchment atlas, catch tray icon panel (with Seeds), full-screen dusk/dawn rest, hidden-until-enemy HP petals, loop seams with all roads open, cemetery pond and creatures, starter squares, bean grow-in, inspect findings and seed-pod evade all work with zero page/console errors. The built offline HTML boots from `file://`, starts a journey and plays cleanly.
 
 ## Credits

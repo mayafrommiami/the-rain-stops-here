@@ -9,6 +9,7 @@ const TAU = Math.PI * 2;
 
 export default function dress(life) {
   const { m, rand, ctx, THREE } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const G = -0.08;                 // salt flats ground plane
   const anchors = Object.values(ctx.anchors || {});
   const anchorClear = (x, z, pad = 0.4) => anchors.every((a) => {
@@ -115,9 +116,9 @@ export default function dress(life) {
   const brazier = (x, z, lit = false) => {
     if (!solidOk(x, z)) return;
     const g = life.group('Salt brazier', ctx.root);
-    ctx.box(0.38, 0.24, 0.38, m.salt, x, G + 0.12, z, { parent: g });
+    ctx.box(0.38, 0.24, 0.38, surf.crystal ?? m.salt, x, G + 0.12, z, { parent: g });
     ctx.box(0.28, 0.08, 0.28, m.stonePale, x, G + 0.28, z, { parent: g, cast: false });
-    ctx.cyl(0.1, 0.155, 0.74, m.salt, x, G + 0.69, z, { parent: g, seg: 8 });
+    ctx.cyl(0.1, 0.155, 0.74, surf.crystal ?? m.salt, x, G + 0.69, z, { parent: g, seg: 8 });
     ctx.cyl(0.13, 0.15, 0.09, m.brass, x, G + 1.1, z, { parent: g, seg: 10 });
     ctx.torus(0.2, 0.05, m.brass, x, G + 1.18, z, { parent: g, rot: [Math.PI / 2, 0, 0] });
     ctx.sphere(0.13, m.lamp, x, G + 1.2, z, { parent: g, scale: [1, 0.62, 1], seg: 9, cast: false });
@@ -258,7 +259,7 @@ export default function dress(life) {
     const petalGeo = new THREE.ConeGeometry(0.8, 1, 6);
     petalGeo.translate(0, 0.5, 0);
     const petalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, flatShading: true, side: THREE.DoubleSide });
-    const barkMat = life.mat(0x5d4840, { roughness: 0.85, flat: false });
+    const barkMat = life.bark ?? life.mat(0x5d4840, { roughness: 0.85, flat: false });
     const hubMat = life.mat(0xd9a75a, { roughness: 0.4, metalness: 0.5, flat: false });
     const petals = [];
     const tones = [0xe8694a, 0xf28a6a, 0xf5b7c2, 0xe8694a, 0xf6c9a8];
@@ -355,7 +356,7 @@ export default function dress(life) {
   {
     const g = life.group('Salt dripstones', ctx.root);
     g.userData.noBlocker = true;
-    const dripMat = m.salt;
+    const dripMat = surf.crystal ?? m.salt;
     const dripMat2 = life.mat(0xfff0e6, { roughness: 0.4, flat: true, emissive: 0x4a3f92, emissiveIntensity: 0.18 });
     const drip = (x, yTop, z, len, r) => {
       ctx.cyl(r * 0.3, r, len, dripMat, x, yTop - len / 2, z, { parent: g, seg: 6, cast: false });

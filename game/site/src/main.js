@@ -3469,8 +3469,8 @@ class RainApp {
       <div class="btn-row">
         <button class="btn btn-primary btn-small" data-film-action="export-record" ${caps.mediaRecorder && caps.captureStream ? '' : 'disabled'}>Record clean WebM</button>
         <button class="btn btn-small" data-film-action="export-package">Package files</button>
-        <button class="btn btn-small" data-film-action="export-thumbnail">Thumbnail.png</button>
-        <button class="btn btn-small" data-film-action="export-poster">Poster.png</button>
+        <button class="btn btn-small" data-film-action="export-thumbnail" ${this.recording ? 'disabled' : ''}>Thumbnail.png</button>
+        <button class="btn btn-small" data-film-action="export-poster" ${this.recording ? 'disabled' : ''}>Poster.png</button>
         <button class="btn btn-small" data-film-action="export-recipe">Recipe.json</button>
         <button class="btn btn-small" data-film-action="export-instructions">MP4 instructions</button>
       </div>
@@ -3570,6 +3570,8 @@ class RainApp {
   }
 
   async downloadThumbnail() {
+    // Stills re-render the canvas at another size and time; during a live recording that would splice frames into the WebM.
+    if (this.recording) { this.ui.toast('Capturing: stills wait until the recording ends.', 'info', 2600); return; }
     const data = await this.filmStage.thumbnailDataUrl(14);
     downloadDataUrl('Thumbnail.png', data);
     this.recordExport('thumbnail', 'Thumbnail.png', data.length);
@@ -3577,6 +3579,7 @@ class RainApp {
   }
 
   async downloadPoster() {
+    if (this.recording) { this.ui.toast('Capturing: stills wait until the recording ends.', 'info', 2600); return; }
     const data = await this.filmStage.posterDataUrl(14, 'empty-third');
     downloadDataUrl('Poster.png', data);
     this.recordExport('poster', 'Poster.png', data.length);

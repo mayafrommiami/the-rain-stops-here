@@ -2994,6 +2994,11 @@ function makeDistrictMasonryTexture(id) {
       bricks: ['#5e5962', '#4c4850', '#68636c', '#484450'],
       moss: 'rgba(100,136,78,0.52)', rows: 6, cols: 3,
     },
+    orchard: {
+      seed: 1019, base: '#7a3f36', mortar: '#3a2420',
+      bricks: ['#8a4a3c', '#7a4034', '#9a5646', '#6e382e'],
+      moss: 'rgba(200,90,60,0.3)', rows: 6, cols: 3,
+    },
     lungworks: {
       seed: 1013, base: '#463d74', mortar: '#241f42',
       bricks: ['#4f4582', '#3f376a', '#5a4f8e', '#393162'],
@@ -3155,10 +3160,19 @@ function makeDistrictSnowTexture() {
 }
 
 // --- bark: warm umber or canopy violet, with ridges, knots and moss
+const BARK_TONES = Object.freeze({
+  warm: { seed: 1109, base: '#4c3a2e', groove: 'rgba(18,10,6,0.62)', ridge: 'rgba(186,146,100,0.34)', moss: 'rgba(112,140,84,0.34)' },
+  violet: { seed: 1103, base: '#5b5170', groove: 'rgba(24,18,40,0.62)', ridge: 'rgba(178,164,214,0.34)', moss: 'rgba(126,156,104,0.32)' },
+  moss: { seed: 1117, base: '#3f4a3c', groove: 'rgba(12,18,10,0.64)', ridge: 'rgba(128,150,96,0.36)', moss: 'rgba(106,142,82,0.46)' },
+  red: { seed: 1123, base: '#5a3428', groove: 'rgba(24,10,6,0.64)', ridge: 'rgba(196,112,72,0.36)', moss: 'rgba(190,86,52,0.34)' },
+  salt: { seed: 1129, base: '#b9a898', groove: 'rgba(92,78,68,0.52)', ridge: 'rgba(246,238,224,0.46)', moss: 'rgba(186,150,190,0.28)' },
+  drift: { seed: 1153, base: '#8f897c', groove: 'rgba(46,42,36,0.56)', ridge: 'rgba(214,208,192,0.42)', moss: 'rgba(120,150,140,0.3)' },
+  frost: { seed: 1163, base: '#59627c', groove: 'rgba(18,20,40,0.62)', ridge: 'rgba(190,200,240,0.44)', moss: 'rgba(230,236,255,0.4)' },
+  ember: { seed: 1171, base: '#3a3532', groove: 'rgba(10,8,8,0.66)', ridge: 'rgba(150,120,100,0.32)', moss: 'rgba(194,90,46,0.36)' },
+});
+
 function makeBarkTexture(tone = 'warm') {
-  const cfg = tone === 'violet'
-    ? { seed: 1103, base: '#5b5170', groove: 'rgba(24,18,40,0.62)', ridge: 'rgba(178,164,214,0.34)', moss: 'rgba(126,156,104,0.32)' }
-    : { seed: 1109, base: '#4c3a2e', groove: 'rgba(18,10,6,0.62)', ridge: 'rgba(186,146,100,0.34)', moss: 'rgba(112,140,84,0.34)' };
+  const cfg = BARK_TONES[tone] ?? BARK_TONES.warm;
   return stationCanvas(256, 256, (g, W, H) => {
     const rand = mulberry32(cfg.seed);
     g.fillStyle = cfg.base;
@@ -3217,6 +3231,335 @@ function makeBarkTexture(tone = 'warm') {
       });
     }
     paintSurfaceSpecks(g, W, H, rand, 'rgba(220,220,190,0.35)', 'rgba(0,0,0,0.34)', 240);
+  }, { repeat: [1, 1], anisotropy: 8 });
+}
+
+
+// --- timber: weathered district planks for boardwalks, piers, docks, decks and crates
+function makeDistrictTimberTexture(id) {
+  const cfg = {
+    ward: { seed: 1311, base: '#4d5a55', tones: ['#55645e', '#465350', '#5c6c64', '#3f4b48'], seam: '#1b2523', light: 'rgba(186,206,196,0.22)', dark: 'rgba(10,16,14,0.40)', nail: '#8a8f86', damp: 'rgba(34,60,44,0.5)', specks: ['rgba(170,200,170,0.14)', 'rgba(8,14,12,0.32)'] },
+    canopy: { seed: 1319, base: '#7a5a3a', tones: ['#83613f', '#6f5233', '#8f6b45', '#644a2e'], seam: '#2a1b0e', light: 'rgba(236,196,130,0.24)', dark: 'rgba(36,20,8,0.40)', nail: '#c9a15a', damp: 'rgba(70,96,44,0.42)', specks: ['rgba(244,214,150,0.16)', 'rgba(28,14,6,0.34)'] },
+    lungworks: { seed: 1321, base: '#4a3d5e', tones: ['#54456a', '#423659', '#5d4c76', '#382d4e'], seam: '#161020', light: 'rgba(190,160,240,0.2)', dark: 'rgba(8,4,18,0.44)', nail: '#b48a3c', damp: 'rgba(255,170,70,0.2)', specks: ['rgba(232,180,90,0.2)', 'rgba(6,4,14,0.36)'] },
+    orchard: { seed: 1327, base: '#6e4131', tones: ['#774636', '#63392b', '#844e3a', '#573124'], seam: '#25120b', light: 'rgba(246,176,130,0.22)', dark: 'rgba(28,10,6,0.42)', nail: '#c47a3e', damp: 'rgba(200,70,52,0.22)', specks: ['rgba(250,180,130,0.16)', 'rgba(24,8,6,0.36)'] },
+    engine: { seed: 1361, base: '#3e4a68', tones: ['#44516f', '#37425e', '#4d5a7c', '#2e3750'], seam: '#11162a', light: 'rgba(170,190,240,0.22)', dark: 'rgba(6,8,20,0.44)', nail: '#d8a84e', damp: 'rgba(226,172,82,0.16)', specks: ['rgba(232,190,110,0.22)', 'rgba(4,6,16,0.36)'] },
+    sound: { seed: 1367, base: '#8a8272', tones: ['#948b79', '#7d7565', '#a19884', '#6f6858'], seam: '#332e24', light: 'rgba(250,244,226,0.26)', dark: 'rgba(40,34,26,0.36)', nail: '#59605e', damp: 'rgba(28,70,84,0.34)', specks: ['rgba(250,246,232,0.22)', 'rgba(30,28,22,0.3)'] },
+    northIce: { seed: 1373, base: '#6f7890', tones: ['#78819b', '#656e86', '#848da8', '#59627a'], seam: '#262b3a', light: 'rgba(226,232,255,0.28)', dark: 'rgba(20,24,40,0.42)', nail: '#cfd8ee', damp: 'rgba(228,236,255,0.42)', specks: ['rgba(240,244,255,0.3)', 'rgba(22,26,44,0.32)'] },
+    southCoast: { seed: 1379, base: '#4a423c', tones: ['#524942', '#413a34', '#5c5248', '#352f2a'], seam: '#15110e', light: 'rgba(210,170,130,0.2)', dark: 'rgba(8,6,6,0.48)', nail: '#b0562e', damp: 'rgba(194,90,46,0.26)', specks: ['rgba(210,140,90,0.18)', 'rgba(8,6,6,0.4)'] },
+  }[id];
+  if (!cfg) return null;
+  return stationCanvas(512, 512, (g, W, H) => {
+    const rand = mulberry32(cfg.seed);
+    g.fillStyle = cfg.seam;
+    g.fillRect(0, 0, W, H);
+    const rows = 6;
+    const rh = H / rows;
+    for (let r = 0; r < rows; r += 1) {
+      const y = r * rh;
+      const j = 2 + rand() * 2;
+      g.fillStyle = cfg.tones[r % cfg.tones.length];
+      g.beginPath();
+      g.moveTo(-6, y + j + (rand() - 0.5) * 2);
+      g.lineTo(W + 6, y + j + (rand() - 0.5) * 2);
+      g.lineTo(W + 6, y + rh - j + (rand() - 0.5) * 2);
+      g.lineTo(-6, y + rh - j + (rand() - 0.5) * 2);
+      g.closePath();
+      g.fill();
+      // Long grain strokes along the plank.
+      const grains = 10 + Math.floor(rand() * 6);
+      for (let i = 0; i < grains; i += 1) {
+        const gy = y + j + 5 + rand() * (rh - j * 2 - 10);
+        const gx = rand() * W;
+        const gl = 30 + rand() * 110;
+        g.strokeStyle = rand() < 0.6 ? cfg.dark : cfg.light;
+        g.lineWidth = 0.8 + rand() * 1.6;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(gx, gy);
+        g.quadraticCurveTo(gx + gl * 0.5, gy + (rand() - 0.5) * 5, gx + gl, gy + (rand() - 0.5) * 3);
+        g.stroke();
+      }
+      // A knot or two.
+      const knots = 1 + Math.floor(rand() * 2);
+      for (let i = 0; i < knots; i += 1) {
+        const kx = 40 + rand() * (W - 80);
+        const ky = y + rh * (0.3 + rand() * 0.4);
+        const krx = 5 + rand() * 7;
+        const kry = krx * (0.5 + rand() * 0.3);
+        g.strokeStyle = cfg.dark;
+        g.lineWidth = 1.6;
+        g.beginPath(); g.ellipse(kx, ky, krx, kry, 0, 0, TAU); g.stroke();
+        g.fillStyle = cfg.dark;
+        g.beginPath(); g.ellipse(kx, ky, krx * 0.45, kry * 0.45, 0, 0, TAU); g.fill();
+      }
+      // Butt joints with a dark seam and nail heads either side.
+      const joints = 1 + Math.floor(rand() * 2);
+      for (let i = 0; i < joints; i += 1) {
+        const jx = 30 + rand() * (W - 60);
+        g.strokeStyle = cfg.seam;
+        g.lineWidth = 3;
+        g.beginPath(); g.moveTo(jx, y + j + 1); g.lineTo(jx + (rand() - 0.5) * 3, y + rh - j - 1); g.stroke();
+        for (const dx of [-9, 9]) {
+          for (const dy of [rh * 0.28, rh * 0.72]) {
+            g.fillStyle = cfg.nail;
+            g.beginPath(); g.arc(jx + dx, y + dy, 2.6, 0, TAU); g.fill();
+            g.fillStyle = 'rgba(0,0,0,0.35)';
+            g.beginPath(); g.arc(jx + dx + 0.8, y + dy + 0.8, 1.1, 0, TAU); g.fill();
+          }
+        }
+      }
+      // Shadow under the plank above and a pale worn lip on the lower edge.
+      g.fillStyle = cfg.dark;
+      g.fillRect(0, y, W, 3);
+      g.fillStyle = cfg.light;
+      g.fillRect(0, y + rh - 4, W, 1.6);
+    }
+    // Damp and wear patches across the boards.
+    paintSurfaceDaubs(g, W, H, rand, [cfg.damp, cfg.light, cfg.dark], 26, 24, 70, 0.5);
+    paintSurfaceSpecks(g, W, H, rand, cfg.specks[0], cfg.specks[1], 700);
+  }, { repeat: [1, 1], anisotropy: 8 });
+}
+
+// --- paving: hand-laid flagstones for the ward boardwalks and the lungworks decks
+function makeDistrictPavingTexture(id) {
+  const cfg = {
+    ward: { seed: 1409, base: '#3d4a4c', tones: ['#485655', '#3c4a4c', '#526260', '#354241'], grout: '#1a2426', light: 'rgba(190,214,206,0.2)', moss: 'rgba(92,130,88,0.5)', wear: 'rgba(170,198,190,0.2)', specks: ['rgba(190,220,210,0.16)', 'rgba(6,12,14,0.36)'] },
+    lungworks: { seed: 1423, base: '#3a3160', tones: ['#463c70', '#352c58', '#4f4480', '#2e2650'], grout: '#150f26', light: 'rgba(196,170,246,0.2)', moss: 'rgba(255,196,80,0.32)', wear: 'rgba(190,160,240,0.2)', specks: ['rgba(240,190,90,0.26)', 'rgba(6,4,16,0.38)'] },
+  }[id];
+  if (!cfg) return null;
+  return stationCanvas(512, 512, (g, W, H) => {
+    const rand = mulberry32(cfg.seed);
+    g.fillStyle = cfg.grout;
+    g.fillRect(0, 0, W, H);
+    const cols = 4, rows = 4;
+    const cw = W / cols, rh = H / rows;
+    const edge = (r, x) => r * rh + Math.sin(x * 0.021 + r * 1.3) * 4;
+    for (let r = 0; r < rows; r += 1) {
+      const off = r % 2 ? cw * 0.5 : 0;
+      for (let c = -1; c <= cols; c += 1) {
+        const x0 = c * cw + off, x1 = x0 + cw;
+        const yt = edge(r, (x0 + x1) / 2) + 4 + rand() * 2;
+        const yb = edge(r + 1, (x0 + x1) / 2) - 4 - rand() * 2;
+        const xl = x0 + 4 + rand() * 2, xr = x1 - 4 - rand() * 2;
+        g.fillStyle = cfg.tones[Math.floor(rand() * cfg.tones.length)];
+        g.beginPath();
+        if (typeof g.roundRect === 'function') g.roundRect(xl, yt, xr - xl, yb - yt, 6 + rand() * 5);
+        else g.rect(xl, yt, xr - xl, yb - yt);
+        g.fill();
+        // Chiselled edge: pale lip on top, shade along the bottom.
+        g.fillStyle = cfg.light;
+        g.fillRect(xl + 4, yt + 2, xr - xl - 8, 2.4);
+        g.fillStyle = 'rgba(0,0,0,0.24)';
+        g.fillRect(xl + 4, yb - 4, xr - xl - 8, 3);
+        // Worn centre.
+        const wx = xl + (xr - xl) * (0.3 + rand() * 0.4), wy = yt + (yb - yt) * (0.3 + rand() * 0.4);
+        const wg = g.createRadialGradient(wx, wy, 1, wx, wy, 46);
+        wg.addColorStop(0, cfg.wear);
+        wg.addColorStop(1, cfg.wear.replace(/[\d.]+\)$/, '0)'));
+        g.fillStyle = wg;
+        g.fillRect(xl, yt, xr - xl, yb - yt);
+        // A wandering hairline crack on some slabs.
+        if (rand() < 0.4) {
+          g.strokeStyle = 'rgba(0,0,0,0.4)';
+          g.lineWidth = 1 + rand() * 0.8;
+          let px = xl + rand() * (xr - xl);
+          let py = yt;
+          g.beginPath(); g.moveTo(px, py);
+          for (let k = 1; k <= 3; k += 1) { px += (rand() - 0.5) * 34; py = yt + ((yb - yt) * k) / 3; g.lineTo(px, py); }
+          g.stroke();
+        }
+        // Moss or mineral bloom packed into a corner joint.
+        if (rand() < 0.45) {
+          const mx = rand() < 0.5 ? xl : xr, my = rand() < 0.5 ? yt : yb;
+          g.fillStyle = cfg.moss;
+          for (let k = 0; k < 4; k += 1) {
+            g.beginPath();
+            g.ellipse(mx + (rand() - 0.5) * 16, my + (rand() - 0.5) * 8, 3 + rand() * 5, 1.6 + rand() * 2.4, rand() * 3, 0, TAU);
+            g.fill();
+          }
+        }
+      }
+    }
+    paintSurfaceDaubs(g, W, H, rand, [cfg.wear, 'rgba(0,0,0,0.2)'], 18, 20, 54, 0.5);
+    paintSurfaceSpecks(g, W, H, rand, cfg.specks[0], cfg.specks[1], 900);
+  }, { repeat: [1, 1], anisotropy: 8 });
+}
+
+// --- ice: northIce floe tops and the Ember Coast glacier shelf
+function makeDistrictIceTexture(id) {
+  const cfg = {
+    northIce: { seed: 1511, base: '#b8c2ec', tones: ['#c6cef6', '#a9b4e2', '#d4daf8', '#9aa6d8', '#bcc6f0'], crack: 'rgba(255,255,255,0.66)', deep: 'rgba(70,82,160,0.46)', frost: 'rgba(240,244,255,0.46)' },
+    southCoast: { seed: 1523, base: '#8adccc', tones: ['#9be6d6', '#76ccc0', '#b0f0e2', '#63bcb2', '#86d8c8'], crack: 'rgba(236,255,248,0.62)', deep: 'rgba(20,82,86,0.42)', frost: 'rgba(232,250,242,0.42)' },
+  }[id];
+  if (!cfg) return null;
+  return stationCanvas(512, 512, (g, W, H) => {
+    const rand = mulberry32(cfg.seed);
+    g.fillStyle = cfg.base;
+    g.fillRect(0, 0, W, H);
+    // Faceted plates: irregular polygons in slightly different tones, wrapped.
+    for (let i = 0; i < 46; i += 1) {
+      const cx = rand() * W, cy = rand() * H;
+      const r = 30 + rand() * 88;
+      const n = 4 + Math.floor(rand() * 2);
+      const a0 = rand() * TAU;
+      const pts = [];
+      for (let k = 0; k < n; k += 1) pts.push([cx + Math.cos(a0 + (k / n) * TAU) * r * (0.7 + rand() * 0.5), cy + Math.sin(a0 + (k / n) * TAU) * r * (0.55 + rand() * 0.4)]);
+      const tone = cfg.tones[Math.floor(rand() * cfg.tones.length)];
+      const alpha = 0.35 + rand() * 0.3;
+      for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) {
+        if (cx + ox + r < 0 || cx + ox - r > W || cy + oy + r < 0 || cy + oy - r > H) continue;
+        g.globalAlpha = alpha;
+        g.fillStyle = tone;
+        g.beginPath();
+        pts.forEach(([px, py], k) => { if (k === 0) g.moveTo(px + ox, py + oy); else g.lineTo(px + ox, py + oy); });
+        g.closePath();
+        g.fill();
+        g.globalAlpha = alpha * 0.6;
+        g.strokeStyle = cfg.crack;
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    // Long fracture lines running across the tile: a deep groove with a bright lip.
+    for (let i = 0; i < 16; i += 1) {
+      const x0 = rand() * W, y0 = rand() * H, len = 90 + rand() * 200;
+      const a = (rand() - 0.5) * 1.2 + (i % 2 ? 0 : Math.PI / 2);
+      const jit = [];
+      for (let k = 1; k <= 4; k += 1) jit.push([(rand() - 0.5) * 16, (rand() - 0.5) * 16]);
+      for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) {
+        for (const [dxx, dyy, col, lw] of [[0, 0, cfg.deep, 2.4 + rand() * 2.2], [1.4, 1.4, cfg.crack, 1.3]]) {
+          g.strokeStyle = col;
+          g.lineWidth = lw;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(x0 + ox + dxx, y0 + oy + dyy);
+          for (let k = 1; k <= 4; k += 1) g.lineTo(x0 + ox + dxx + Math.cos(a) * len * (k / 4) + jit[k - 1][0], y0 + oy + dyy + Math.sin(a) * len * (k / 4) + jit[k - 1][1]);
+          g.stroke();
+        }
+      }
+    }
+    // Trapped bubbles and frost dust.
+    for (let i = 0; i < 70; i += 1) {
+      const x = rand() * W, y = rand() * H, rr = 1.2 + rand() * 2.6;
+      paintWrapped(W, H, x, y, rr * 2, rr * 2, (px, py) => {
+        g.fillStyle = cfg.frost;
+        g.beginPath(); g.arc(px, py, rr, 0, TAU); g.fill();
+        g.fillStyle = cfg.deep;
+        g.beginPath(); g.arc(px + 0.6, py + 0.6, rr * 0.45, 0, TAU); g.fill();
+      });
+    }
+    paintSurfaceDaubs(g, W, H, rand, [cfg.frost, cfg.deep, cfg.tones[0]], 30, 26, 80, 0.34);
+    paintSurfaceSpecks(g, W, H, rand, 'rgba(255,255,255,0.6)', cfg.deep, 700);
+  }, { repeat: [1, 1], anisotropy: 8 });
+}
+
+// --- salt crystal: fluted halite for the cathedral columns and braziers
+function makeSaltCrystalTexture() {
+  return stationCanvas(512, 512, (g, W, H) => {
+    const rand = mulberry32(1601);
+    g.fillStyle = '#eadccb';
+    g.fillRect(0, 0, W, H);
+    // Vertical crystal flutes: a lit face beside a shaded groove.
+    const n = 12;
+    const fw = W / n;
+    for (let i = 0; i < n; i += 1) {
+      const x = i * fw;
+      const gr = g.createLinearGradient(x, 0, x + fw, 0);
+      const lit = 0.55 + rand() * 0.45;
+      gr.addColorStop(0, `rgba(120,96,84,${(0.28 * (1 - lit * 0.4)).toFixed(3)})`);
+      gr.addColorStop(0.35, `rgba(255,250,240,${(0.5 * lit).toFixed(3)})`);
+      gr.addColorStop(0.7, 'rgba(255,244,232,0.16)');
+      gr.addColorStop(1, 'rgba(96,74,66,0.34)');
+      g.fillStyle = gr;
+      g.fillRect(x, 0, fw, H);
+    }
+    // Wavy growth bands.
+    for (let i = 0; i < 12; i += 1) {
+      const y = (i + 0.5) * (H / 12) + (rand() - 0.5) * 8;
+      g.strokeStyle = i % 2 ? 'rgba(255,250,242,0.42)' : 'rgba(150,112,102,0.3)';
+      g.lineWidth = 1.6 + rand() * 2.2;
+      g.beginPath();
+      g.moveTo(0, y);
+      for (let x = 16; x <= W; x += 16) g.lineTo(x, y + Math.sin(x * 0.03 + i * 1.7) * 4 + (rand() - 0.5) * 2);
+      g.stroke();
+    }
+    // Pink salt dust in the grooves and bright crystal glints (little four-point stars).
+    paintSurfaceDaubs(g, W, H, rand, ['rgba(232,170,164,0.32)', 'rgba(190,150,190,0.24)', 'rgba(255,250,240,0.4)'], 40, 10, 34, 0.5);
+    for (let i = 0; i < 90; i += 1) {
+      const x = rand() * W, y = rand() * H, r = 0.8 + rand() * 2;
+      g.strokeStyle = rand() < 0.6 ? 'rgba(255,255,252,0.85)' : 'rgba(255,226,220,0.7)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(x - r, y); g.lineTo(x + r, y);
+      g.moveTo(x, y - r); g.lineTo(x, y + r);
+      g.stroke();
+    }
+    paintSurfaceSpecks(g, W, H, rand, 'rgba(255,255,250,0.5)', 'rgba(120,90,80,0.26)', 500);
+  }, { repeat: [1, 1], anisotropy: 8 });
+}
+
+// --- canopy canvas: the dyed gold tent cloth of the refuge, seamed and mended
+function makeCanopyCanvasTexture() {
+  return stationCanvas(512, 512, (g, W, H) => {
+    const rand = mulberry32(1663);
+    g.fillStyle = '#c9b54a';
+    g.fillRect(0, 0, W, H);
+    // Sun-faded panels (2 x 2) with slightly different dye loads.
+    for (let py = 0; py < 2; py += 1) for (let px = 0; px < 2; px += 1) {
+      g.fillStyle = rand() < 0.5 ? 'rgba(226,206,110,0.3)' : 'rgba(176,156,60,0.28)';
+      g.fillRect(px * W / 2 + 3, py * H / 2 + 3, W / 2 - 6, H / 2 - 6);
+    }
+    // Coarse canvas weave.
+    for (let y = 0; y < H; y += 3) { g.fillStyle = `rgba(60,46,14,${(0.04 + rand() * 0.05).toFixed(3)})`; g.fillRect(0, y, W, 1); }
+    for (let x = 0; x < W; x += 4) { g.fillStyle = `rgba(255,244,200,${(0.04 + rand() * 0.05).toFixed(3)})`; g.fillRect(x, 0, 1, H); }
+    // Stitched seams where the panels join, plus a couple of mended patches.
+    g.strokeStyle = 'rgba(252,240,196,0.62)';
+    g.lineWidth = 2;
+    g.setLineDash([6, 5]);
+    g.beginPath(); g.moveTo(W / 2, 6); g.lineTo(W / 2 + 3, H - 6); g.stroke();
+    g.beginPath(); g.moveTo(6, H / 2); g.lineTo(W - 6, H / 2 - 2); g.stroke();
+    g.setLineDash([]);
+    for (let i = 0; i < 2; i += 1) {
+      const pw = 54 + rand() * 46, ph = 42 + rand() * 38;
+      const px = 30 + rand() * (W - 140), py = 30 + rand() * (H - 120);
+      g.save();
+      g.translate(px + pw / 2, py + ph / 2);
+      g.rotate((rand() - 0.5) * 0.4);
+      g.fillStyle = 'rgba(170,146,60,0.75)';
+      g.fillRect(-pw / 2, -ph / 2, pw, ph);
+      g.strokeStyle = 'rgba(252,240,196,0.7)';
+      g.lineWidth = 1.6;
+      g.setLineDash([4, 3]);
+      g.strokeRect(-pw / 2 + 3, -ph / 2 + 3, pw - 6, ph - 6);
+      g.setLineDash([]);
+      g.restore();
+    }
+    // Leaf-dye stains, rain streaks running down the slope and shadowed hems.
+    for (let i = 0; i < 7; i += 1) {
+      const x = rand() * W, y = rand() * H, rad = 26 + rand() * 56;
+      const rg = g.createRadialGradient(x, y, 2, x, y, rad);
+      const tone = rand() < 0.5 ? '110,84,22' : '236,214,120';
+      rg.addColorStop(0, `rgba(${tone},0.26)`);
+      rg.addColorStop(1, `rgba(${tone},0)`);
+      g.fillStyle = rg;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 10; i += 1) {
+      const x = rand() * W, y = rand() * H * 0.7, len = 40 + rand() * 130;
+      const sg = g.createLinearGradient(0, y, 0, y + len);
+      sg.addColorStop(0, 'rgba(84,64,16,0.22)');
+      sg.addColorStop(1, 'rgba(84,64,16,0)');
+      g.fillStyle = sg;
+      g.fillRect(x, y, 3 + rand() * 5, len);
+    }
+    const hemT = g.createLinearGradient(0, 0, 0, 16);
+    hemT.addColorStop(0, 'rgba(70,52,14,0.42)'); hemT.addColorStop(1, 'rgba(70,52,14,0)');
+    g.fillStyle = hemT; g.fillRect(0, 0, W, 16);
+    const hemB = g.createLinearGradient(0, H, 0, H - 16);
+    hemB.addColorStop(0, 'rgba(70,52,14,0.44)'); hemB.addColorStop(1, 'rgba(70,52,14,0)');
+    g.fillStyle = hemB; g.fillRect(0, H - 16, W, 16);
+    paintSurfaceSpecks(g, W, H, rand, 'rgba(255,244,190,0.3)', 'rgba(60,44,10,0.3)', 400);
   }, { repeat: [1, 1], anisotropy: 8 });
 }
 
@@ -3281,6 +3624,44 @@ function districtSurfaces(ctx, id) {
     if (violet) {
       violet.repeat.set(1, 2);
       out.barkViolet = new THREE.MeshStandardMaterial({ name: 'canopy painted violet bark', map: violet, color: 0xffffff, roughness: 0.9 });
+    }
+  }
+  // Timber, paving, ice, crystal, canvas and bark for the districts' props.
+  const timberTex = makeDistrictTimberTexture(id);
+  if (timberTex) {
+    timberTex.repeat.set(4, 4);
+    out.timber = new THREE.MeshStandardMaterial({ name: `${id} painted timber`, map: timberTex, color: 0xffffff, roughness: 0.86, metalness: 0.02 });
+  }
+  const pavingTex = makeDistrictPavingTexture(id);
+  if (pavingTex) {
+    pavingTex.repeat.set(5, 2);
+    out.paving = new THREE.MeshStandardMaterial({ name: `${id} painted paving`, map: pavingTex, color: 0xffffff, roughness: 0.8, metalness: 0.02 });
+  }
+  const iceTex = makeDistrictIceTexture(id);
+  if (iceTex) {
+    iceTex.repeat.set(2, 2);
+    out.ice = new THREE.MeshStandardMaterial({ name: `${id} painted ice`, map: iceTex, color: 0xffffff, roughness: 0.3, metalness: 0.04 });
+  }
+  if (id === 'salt') {
+    const crystalTex = makeSaltCrystalTexture();
+    if (crystalTex) {
+      crystalTex.repeat.set(2, 2);
+      out.crystal = new THREE.MeshStandardMaterial({ name: 'salt painted crystal', map: crystalTex, color: 0xffffff, roughness: 0.42, metalness: 0.04 });
+    }
+  }
+  if (id === 'canopy') {
+    const canvasTex = makeCanopyCanvasTexture();
+    if (canvasTex) {
+      canvasTex.repeat.set(2, 2);
+      out.canvas = new THREE.MeshStandardMaterial({ name: 'canopy painted canvas', map: canvasTex, color: 0xffffff, roughness: 0.88, side: THREE.DoubleSide });
+    }
+  }
+  const barkTone = { ward: 'moss', orchard: 'red', salt: 'salt', sound: 'drift', northIce: 'frost', southCoast: 'ember' }[id];
+  if (barkTone) {
+    const bTex = makeBarkTexture(barkTone);
+    if (bTex) {
+      bTex.repeat.set(1, 2);
+      out.bark = new THREE.MeshStandardMaterial({ name: `${id} painted bark`, map: bTex, color: 0xffffff, roughness: 0.9 });
     }
   }
   ctx._surfaces[id] = out;
@@ -5016,8 +5397,8 @@ function wardBlock(ctx) {
   }
 
   // Main elevated route from the left lift to the mail-skiff landing.
-  addBoardwalk(ctx, -8.0, 5.0, 18.0, 2.55, 0.72, { name: 'Upper arcade', material: m.stoneWet, rails: true, thickness: 0.46 });
-  addBoardwalk(ctx, 10.7, 5.0, 12.0, 2.55, 0.72, { name: 'Ward approach', material: m.stoneWet, rails: true, thickness: 0.46 });
+  addBoardwalk(ctx, -8.0, 5.0, 18.0, 2.55, 0.72, { name: 'Upper arcade', material: surf.paving ?? m.stoneWet, rails: true, thickness: 0.46 });
+  addBoardwalk(ctx, 10.7, 5.0, 12.0, 2.55, 0.72, { name: 'Ward approach', material: surf.paving ?? m.stoneWet, rails: true, thickness: 0.46 });
   // A grounded floating roof bridges the central gap.
   const roofBridge = ctx.group('Grounded floating roof', 0.95, 0.72, 5.0);
   ctx.sphere(1.6, m.brickDark, 0, -0.16, 0, { parent: roofBridge, scale: [1.5, 0.26, 0.86], seg: 18 });
@@ -5067,7 +5448,7 @@ function wardBlock(ctx) {
 
   // Rope tray launch, its rope anchored to a leaning post.
   const tray = ctx.group('Rope tray', -2.9, 0.72, 5.35);
-  ctx.box(2.25, 0.16, 1.25, m.wood, 0, 0.08, 0, { parent: tray });
+  ctx.box(2.25, 0.16, 1.25, surf.timber ?? m.wood, 0, 0.08, 0, { parent: tray });
   ctx.box(2.05, 0.08, 1.05, m.water, 0, 0.19, 0, { parent: tray, cast: false });
   for (const x of [-0.9, 0.9]) ctx.torus(0.42, 0.035, m.brass, x, 0.2, 0, { parent: tray, rot: [0, Math.PI / 2, 0], arc: Math.PI });
   ctx.tube([[-1.0, 0.18, 0.5], [-1.15, 0.62, 1.0], [-0.8, 1.8, 1.35], [-0.72, 2.5, 1.55]], 0.032, m.clothCream, { parent: tray, segments: 18 });
@@ -5090,7 +5471,7 @@ function wardBlock(ctx) {
   const lift = ctx.group('Ward lift', -16.8, 0.72, 5.05);
   ctx.box(3.4, 4.6, 0.55, m.stoneDark, 0, 2.3, -0.65, { parent: lift });
   addArch(ctx, 0, 0, -0.3, 2.2, 2.3, { parent: lift, material: m.brass, thick: 0.19, brassBand: true });
-  ctx.box(2.05, 0.18, 1.25, m.woodDark, 0, 0.1, 0.35, { parent: lift });
+  ctx.box(2.05, 0.18, 1.25, surf.timber ?? m.woodDark, 0, 0.1, 0.35, { parent: lift });
   for (const x of [-0.86, 0.86]) ctx.cyl(0.035, 0.035, 2.85, m.iron, x, 1.65, -0.3, { parent: lift, seg: 5 });
   ctx.circle(0.54, m.ceramic, 1.86, 1.45, -0.28, { parent: lift });
   ctx.torus(0.58, 0.075, m.brass, 1.86, 1.45, -0.25, { parent: lift });
@@ -5103,8 +5484,8 @@ function wardBlock(ctx) {
 
   // Mail-skiff pier and water stairs at the east end.
   const pier = ctx.group('Mail-skiff pier', 17.6, 0.72, 4.55);
-  ctx.box(3.0, 0.42, 4.2, m.woodDark, 0, 0.0, 0, { parent: pier });
-  for (let i = 0; i < 5; i++) ctx.box(0.28, 0.09, 4.35, i % 2 ? m.wood : m.brass, -1.15 + i * 0.58, 0.26, 0, { parent: pier });
+  ctx.box(3.0, 0.42, 4.2, surf.timber ?? m.woodDark, 0, 0.0, 0, { parent: pier });
+  for (let i = 0; i < 5; i++) ctx.box(0.28, 0.09, 4.35, i % 2 ? (surf.timber ?? m.wood) : m.brass, -1.15 + i * 0.58, 0.26, 0, { parent: pier });
   for (const x of [-1.28, 1.28]) {
     ctx.cyl(0.09, 0.12, 1.5, m.brass, x, 0.9, -1.8, { parent: pier, seg: 8 });
     ctx.sphere(0.14, m.brass, x, 1.68, -1.8, { parent: pier, seg: 8 });
@@ -5132,7 +5513,7 @@ function wardBlock(ctx) {
     ctx.plant(x, 0.42, z, i % 3 === 0 ? 'reed' : i % 3 === 1 ? 'moss' : 'fern', { growth: 0.8 + ctx.rand() * 0.5, scale: 1.1 });
   }
   for (const [x, z, style] of [[-20, 9.5, 'round'], [22, 9.7, 'violet'], [17.5, -9.3, 'round'], [-19.5, -9.0, 'violet']]) {
-    ctx.tree(x, z, { style, scale: 1.05, y: 0.44 });
+    ctx.tree(x, z, { style, scale: 1.05, y: 0.44, bark: surf.bark });
   }
   // Water ripples as real geometry, cheap and legible.
   const ripples = [];
@@ -5311,15 +5692,15 @@ function canopyBlock(ctx) {
   ctx.sphere(0.11, m.copper, 0.68, 0.26, 0, { parent: crank, seg: 8 });
   ctx.tube([[-0.55, 0.9, 0], [-1.5, 1.65, -0.2], [-3.4, 1.85, -0.5]], 0.032, m.clothCream, { parent: winch, segments: 14 });
   ctx.box(3.1, 0.16, 0.30, m.iron, 0.45, 1.45, -0.45, { parent: winch, rot: [0, 0, -0.09] });
-  for (const x of [-0.85, 1.45]) ctx.cyl(0.08, 0.12, 1.7, m.woodDark, x, 0.85, 0.3, { parent: winch, seg: 7 });
+  for (const x of [-0.85, 1.45]) ctx.cyl(0.08, 0.12, 1.7, surf.timber ?? m.woodDark, x, 0.85, 0.3, { parent: winch, seg: 7 });
   ctx.addAnimated(winch, (t) => { crank.rotation.z = Math.sin(t * 0.35) * 0.4; });
 
   // Refuge beneath the canopy, its roof painted in the same gold as the path.
-  const refugeMat = new THREE.MeshStandardMaterial({ color: 0xc9b54a, roughness: 0.85, side: THREE.DoubleSide });
+  const refugeMat = surf.canvas ?? new THREE.MeshStandardMaterial({ color: 0xc9b54a, roughness: 0.85, side: THREE.DoubleSide });
   addRefugeTent(ctx, 3.95, 0.22, 9.55, refugeMat, { w: 5.1, d: 3.5, h: 2.65, light: true, color: 0xffe28b });
   // Rill's wind organ: hollow seedpods with a visible note stream.
   const report = ctx.group('Visitors book and wind organ', 12.1, 0.18, 3.7);
-  ctx.box(2.6, 0.55, 0.85, m.woodDark, 0, 0.28, 0, { parent: report });
+  ctx.box(2.6, 0.55, 0.85, surf.timber ?? m.woodDark, 0, 0.28, 0, { parent: report });
   ctx.box(2.35, 0.07, 0.64, m.ceramic, 0, 0.59, 0.02, { parent: report });
   for (let i = 0; i < 7; i++) {
     const h = 0.9 + (i % 3) * 0.34;
@@ -5443,8 +5824,8 @@ function lungworksBlock(ctx) {
   for (const x of [-17, -7, 3, 12]) ctx.torus(0.52, 0.09, m.brass, x, 7.65, -6.8, { rot: [0, 0, Math.PI / 2] });
 
   // Walkable decks and rails.
-  ctx.box(38, 0.28, 4.3, m.stoneDark, 0, 0.2, 5.2);
-  ctx.box(36, 0.08, 1.4, m.violet, 0, 0.4, 5.25);
+  ctx.box(38, 0.28, 4.3, surf.paving ?? m.stoneDark, 0, 0.2, 5.2);
+  ctx.box(36, 0.08, 1.4, surf.masonry ?? m.violet, 0, 0.4, 5.25);
   for (let i = 0; i < 18; i++) {
     const x = -17.2 + i * 2.0;
     ctx.box(0.62, 0.08, 2.8, i % 2 ? m.stoneDark : m.brass, x, 0.42, 5.2, { cast: false });
@@ -5498,7 +5879,7 @@ function lungworksBlock(ctx) {
 
   // Hanging kitchen platform, pulley stamp and lens grinder.
   const kitchen = ctx.group('Hanging kitchen', 7.8, 3.2, -1.9);
-  ctx.box(4.5, 0.28, 2.15, m.woodDark, 0, 0, 0, { parent: kitchen });
+  ctx.box(4.5, 0.28, 2.15, surf.timber ?? m.woodDark, 0, 0, 0, { parent: kitchen });
   for (const x of [-1.8, 1.8]) ctx.tube([[x, 0.08, 0], [x * 0.72, 2.6, 0.2], [x * 0.35, 4.1, 0.5]], 0.05, m.brass, { parent: kitchen, segments: 10 });
   ctx.box(2.3, 0.65, 0.75, m.iron, 0.4, 0.65, 0, { parent: kitchen });
   ctx.sphere(0.32, m.copper, 0.4, 1.17, 0, { parent: kitchen, scale: [1.25, 0.85, 0.9] });
@@ -5540,7 +5921,7 @@ function lungworksBlock(ctx) {
   }
   // Survey drum / assembly / work table anchors in the east yard.
   const table = ctx.group('Assembly worktable', 9.7, 0.42, 8.7);
-  ctx.box(3.25, 0.18, 1.5, m.wood, 0, 1.05, 0, { parent: table });
+  ctx.box(3.25, 0.18, 1.5, surf.timber ?? m.wood, 0, 1.05, 0, { parent: table });
   for (const x of [-1.25, 1.25]) for (const z of [-0.48, 0.48]) ctx.cyl(0.085, 0.11, 1.05, m.iron, x, 0.52, z, { parent: table, seg: 7 });
   ctx.box(1.25, 0.08, 0.8, m.ceramic, -0.72, 1.19, 0, { parent: table });
   for (let i = 0; i < 4; i++) ctx.box(0.16, 0.34, 0.62, i % 2 ? m.woodDark : m.brass, 0.1 + i * 0.2, 1.31, 0, { parent: table, rot: [0, 0, i % 2 ? 0.15 : -0.12] });
@@ -5594,11 +5975,12 @@ function lungworksBlock(ctx) {
 function addSaltColumn(ctx, x, z, h, r, o = {}) {
   const g = ctx.group('Fluted salt column', x, 0, z);
   const mat = o.material ?? ctx.materials.salt;
+  const accent = o.accent ?? ctx.materials.ceramic;
   // Bundle of tapered flutes gives the cathedral an unmistakable silhouette.
   ctx.cyl(r * 0.62, r, h, mat, 0, h / 2, 0, { parent: g, seg: 14 });
   for (let i = 0; i < 6; i++) {
     const a = i * TAU / 6;
-    ctx.cyl(r * 0.18, r * 0.36, h * 0.86, i % 2 ? mat : ctx.materials.ceramic, Math.cos(a) * r * 0.66, h * 0.45, Math.sin(a) * r * 0.66, { parent: g, seg: 7 });
+    ctx.cyl(r * 0.18, r * 0.36, h * 0.86, i % 2 ? mat : accent, Math.cos(a) * r * 0.66, h * 0.45, Math.sin(a) * r * 0.66, { parent: g, seg: 7 });
   }
   ctx.cyl(r * 0.88, r * 0.7, 0.58, ctx.materials.salt, 0, h + 0.05, 0, { parent: g, seg: 12 });
   ctx.torus(r * 0.76, r * 0.11, ctx.materials.brass, 0, h * 0.56, 0, { parent: g, rot: [Math.PI / 2, 0, 0] });
@@ -5655,12 +6037,13 @@ function saltBlock(ctx) {
   for (const sx of [-0.55, 0.55]) ctx.tube([[sx, 0, 0], [sx, 1.25, 0.06], [sx, 2.5, -0.15], [sx, 3.7, -0.55]], 0.065, m.brass, { parent: ladder, segments: 18 });
   for (let i = 0; i < 7; i++) ctx.beam([-0.55, 0.35 + i * 0.47, 0.02 + Math.max(0, i - 3) * 0.12], [0.55, 0.35 + i * 0.47, 0.02 + Math.max(0, i - 3) * 0.12], 0.04, 0.04, i === 6 ? m.coral : m.ceramic, { parent: ladder, seg: 6 });
   // Tall fluted salt columns and the diagonal morning shade.
-  addSaltColumn(ctx, -20.2, -6.0, 11.5, 1.05);
-  addSaltColumn(ctx, -13.0, -11.0, 12.8, 0.82);
-  addSaltColumn(ctx, -5.6, -10.2, 10.4, 0.76);
-  addSaltColumn(ctx, 2.8, -11.1, 12.0, 0.9);
-  addSaltColumn(ctx, 10.8, -10.0, 11.2, 0.8);
-  addSaltColumn(ctx, 18.8, -7.6, 9.5, 0.92);
+  const colMat = { material: surf.crystal ?? m.salt };
+  addSaltColumn(ctx, -20.2, -6.0, 11.5, 1.05, colMat);
+  addSaltColumn(ctx, -13.0, -11.0, 12.8, 0.82, colMat);
+  addSaltColumn(ctx, -5.6, -10.2, 10.4, 0.76, colMat);
+  addSaltColumn(ctx, 2.8, -11.1, 12.0, 0.9, colMat);
+  addSaltColumn(ctx, 10.8, -10.0, 11.2, 0.8, colMat);
+  addSaltColumn(ctx, 18.8, -7.6, 9.5, 0.92, colMat);
   ctx.tube([[-22, 9.5, -9.4], [-10, 10.4, -8.7], [4, 10.0, -8.8], [19, 9.6, -8.3]], 0.48, m.salt, { segments: 46, radial: 10 });
   // Gargantuan diagonal shade cuts the pale space.
   const shadeMat = new THREE.MeshBasicMaterial({ color: 0x1d3458, transparent: true, opacity: 0.20, depthWrite: false });
@@ -5775,6 +6158,7 @@ function styleSaltChair(ctx, x, y, z, parent, s = 1) {
 function addUpsideDownTree(ctx, x, z, s = 1, o = {}) {
   const g = ctx.group('Upside-down orchard tree', x, o.y ?? 0, z);
   g.scale.setScalar(s);
+  const barkMat = o.bark ?? ctx.materials.woodDark;
   // Trestle holds the old roots above the red pond.
   for (const sx of [-1.2, 1.2]) {
     ctx.beam([sx, 0, -0.65], [sx * 0.72, 2.5, 0], 0.13, 0.09, ctx.materials.iron, { parent: g, seg: 7 });
@@ -5782,7 +6166,7 @@ function addUpsideDownTree(ctx, x, z, s = 1, o = {}) {
   }
   ctx.box(3.3, 0.2, 1.15, ctx.materials.woodDark, 0, 2.52, 0, { parent: g });
   // Trunk reaches up into root crown, with fine white roots drifting down.
-  ctx.tube([[0, 2.6, 0], [-0.18, 4.1, 0.08], [0.22, 5.7, 0], [0.02, 7.0, 0.06]], 0.36, ctx.materials.woodDark, { parent: g, segments: 22, radial: 8 });
+  ctx.tube([[0, 2.6, 0], [-0.18, 4.1, 0.08], [0.22, 5.7, 0], [0.02, 7.0, 0.06]], 0.36, barkMat, { parent: g, segments: 22, radial: 8 });
   const crown = ctx.group('Root crown', 0.02, 6.9, 0.06, g);
   for (let i = 0; i < 10; i++) {
     const a = i * TAU / 10 + ctx.rand() * 0.35;
@@ -5844,11 +6228,11 @@ function orchardBlock(ctx) {
       { scale: [1.5, 0.12, 0.46], rot: [0, 0, 0] });
   }
   // Upside-down orchard trees on trestles.
-  addUpsideDownTree(ctx, -16.8, -2.0, 1.0);
-  addUpsideDownTree(ctx, -10.5, -5.1, 0.92);
-  addUpsideDownTree(ctx, -5.2, 8.9, 0.82);
-  addUpsideDownTree(ctx, 12.8, -6.7, 1.03);
-  addUpsideDownTree(ctx, 18.1, 8.2, 0.84);
+  addUpsideDownTree(ctx, -16.8, -2.0, 1.0, { bark: surf.bark });
+  addUpsideDownTree(ctx, -10.5, -5.1, 0.92, { bark: surf.bark });
+  addUpsideDownTree(ctx, -5.2, 8.9, 0.82, { bark: surf.bark });
+  addUpsideDownTree(ctx, 12.8, -6.7, 1.03, { bark: surf.bark });
+  addUpsideDownTree(ctx, 18.1, 8.2, 0.84, { bark: surf.bark });
   // Oldest tree grows through two closed train doors.
   const oldTree = ctx.group('Oldest tree and closed train doors', -19.2, 0.04, 3.4);
   ctx.box(0.32, 3.6, 2.55, m.iron, 0.0, 1.8, 0, { parent: oldTree });
@@ -5858,7 +6242,7 @@ function orchardBlock(ctx) {
     ctx.box(0.13, 0.83, 0.76, m.glassWarm, 0.31, 2.15, z, { parent: oldTree, cast: false });
     ctx.torus(0.15, 0.035, m.brass, 0.43, 1.42, z, { parent: oldTree, rot: [0, Math.PI / 2, 0] });
   }
-  ctx.tube([[0.42, 0, 0], [0.65, 1.4, 0.12], [0.28, 3.4, 0], [0.8, 5.4, -0.2], [1.8, 6.6, 0]], 0.42, m.woodDark, { parent: oldTree, segments: 28, radial: 9 });
+  ctx.tube([[0.42, 0, 0], [0.65, 1.4, 0.12], [0.28, 3.4, 0], [0.8, 5.4, -0.2], [1.8, 6.6, 0]], 0.42, surf.bark ?? m.woodDark, { parent: oldTree, segments: 28, radial: 9 });
   for (let i = 0; i < 8; i++) {
     const a = i * 1.6;
     ctx.leaf(0.8 + Math.cos(a) * 1.15, 5.45 + Math.sin(a) * 0.6, Math.sin(a) * 1.0, i % 2 ? m.jade : m.coral,
@@ -5867,7 +6251,7 @@ function orchardBlock(ctx) {
 
   // Circular archive: cups in rows, ceramic casts and drawers, long low eaves.
   const archive = ctx.group('Seed archive', 7.3, 0.0, -1.7);
-  ctx.cyl(4.6, 4.9, 0.62, m.brickDark, 0, 0.31, 0, { parent: archive, seg: 20 });
+  ctx.cyl(4.6, 4.9, 0.62, surf.masonry ?? m.brickDark, 0, 0.31, 0, { parent: archive, seg: 20 });
   ctx.cyl(4.25, 4.25, 0.12, m.ceramic, 0, 0.62, 0, { parent: archive, seg: 20 });
   ctx.torus(4.45, 0.26, m.brass, 0, 3.15, 0, { parent: archive, rot: [Math.PI / 2, 0, 0] });
   ctx.cyl(4.55, 4.8, 0.5, m.coral, 0, 3.32, 0, { parent: archive, seg: 20 });
@@ -5901,7 +6285,7 @@ function orchardBlock(ctx) {
     ctx.box(0.37, 0.30, 0.15, (r + c) % 7 === 0 ? m.woodDark : m.ceramic, x, y, 0, { parent: drawers });
     ctx.cyl(0.035, 0.035, 0.07, m.brass, x, y, 0.11, { parent: drawers, rot: [Math.PI / 2, 0, 0], seg: 7 });
   }
-  ctx.box(2.7, 0.18, 0.65, m.woodDark, 0, 0.08, 0, { parent: drawers });
+  ctx.box(2.7, 0.18, 0.65, surf.timber ?? m.woodDark, 0, 0.08, 0, { parent: drawers });
   // Last Bell bloom on its ceramic stand.
   const stand = ctx.group('Last Bell stand', 4.4, 0.22, 4.7);
   ctx.cyl(0.58, 0.74, 0.82, m.ceramic, 0, 0.41, 0, { parent: stand, seg: 14 });
@@ -5913,7 +6297,7 @@ function orchardBlock(ctx) {
   ctx.sphere(0.085, m.jade, 0.25, 1.92, 0.16, { parent: stand, seg: 9 });
   // Graft and tuning bench, archive tools, empty mesh sleeves with watered soil.
   const bench = ctx.group('Field bench', -2.6, 0.22, 6.2);
-  ctx.box(3.8, 0.2, 1.25, m.wood, 0, 1.0, 0, { parent: bench });
+  ctx.box(3.8, 0.2, 1.25, surf.timber ?? m.wood, 0, 1.0, 0, { parent: bench });
   for (const x of [-1.45, 1.45]) for (const z of [-0.42, 0.42]) ctx.cyl(0.07, 0.1, 0.98, m.iron, x, 0.49, z, { parent: bench, seg: 7 });
   ctx.box(1.1, 0.09, 0.72, m.ceramic, -1.1, 1.14, 0, { parent: bench });
   ctx.box(0.62, 0.08, 0.72, m.soil, -1.15, 1.20, 0, { parent: bench });
@@ -5923,7 +6307,7 @@ function orchardBlock(ctx) {
   for (let i = 0; i < 3; i++) ctx.tube([[0.22 + i * 0.16, 1.15, 0.3], [0.38 + i * 0.16, 1.28, 0.46], [0.52 + i * 0.16, 1.24, 0.61]], 0.025, m.brass, { parent: bench, segments: 8 });
   // Tuning bellows with ceramic damper, filter jar and shutter.
   const tuner = ctx.group('Bloom tuner', -6.1, 0.22, 6.1);
-  ctx.box(2.5, 0.52, 0.88, m.woodDark, 0, 0.26, 0, { parent: tuner });
+  ctx.box(2.5, 0.52, 0.88, surf.timber ?? m.woodDark, 0, 0.26, 0, { parent: tuner });
   ctx.cyl(0.42, 0.5, 0.74, m.terracotta, 0, 0.75, 0, { parent: tuner, seg: 12 });
   ctx.cyl(0.48, 0.48, 0.08, m.brass, 0, 1.15, 0, { parent: tuner, seg: 12 });
   ctx.torus(0.44, 0.055, m.brass, 0, 1.15, 0, { parent: tuner, rot: [Math.PI / 2, 0, 0] });
@@ -6013,7 +6397,7 @@ function engineBlock(ctx) {
   const deck = ctx.group('Hydraulic weather deck', 0, 0.25, 0);
   ctx.box(46, 0.42, 24, surf.masonry ?? m.stoneDark, 0, -0.21, -0.5, { parent: deck });
   ctx.box(42, 0.12, 18.5, m.violet, 0, 0.05, 0.2, { parent: deck });
-  ctx.box(37, 0.10, 3.7, m.stonePale, 0, 0.12, 5.25, { parent: deck });
+  ctx.box(37, 0.10, 3.7, surf.timber ?? m.stonePale, 0, 0.12, 5.25, { parent: deck });
   for (let i = 0; i < 20; i++) ctx.box(0.38, 0.11, 4.0, i % 2 ? m.iron : m.brass, -18.2 + i * 1.92, 0.17, 5.2, { parent: deck, cast: false });
   // Massive hydraulic ring.
   const ring = ctx.group('District-sized ascent ring', 8.0, 5.8, -4.5);
@@ -6093,7 +6477,7 @@ function engineBlock(ctx) {
 
   // Far gallery across the river: lens, shutter, Oru's place, counterweighted lift.
   const gallery = ctx.group('Far gallery across the river', 14.2, 0.42, 4.9);
-  ctx.box(9.8, 0.48, 3.5, m.brickDark, 0, 0.13, 0, { parent: gallery });
+  ctx.box(9.8, 0.48, 3.5, surf.masonry ?? m.brickDark, 0, 0.13, 0, { parent: gallery });
   ctx.box(9.2, 0.11, 2.9, m.stonePale, 0, 0.42, 0, { parent: gallery });
   for (let i = 0; i < 10; i++) ctx.cyl(0.05, 0.065, 1.0, m.brass, -4.0 + i * 0.88, 0.92, -1.35, { parent: gallery, seg: 5 });
   ctx.box(8.4, 0.09, 0.1, m.brass, 0, 1.43, -1.35, { parent: gallery });
@@ -6131,7 +6515,7 @@ function engineBlock(ctx) {
   }
   ctx.torus(0.38, 0.035, m.lamp, 0, 0.38, 0, { parent: oruGround, rot: [Math.PI / 2, 0, 0], cast: false });
   // Thin bridge connecting near and far galleries.
-  addBoardwalk(ctx, 10.8, 6.2, 7.2, 1.75, 0.42, { material: m.stoneDark, rails: true, thickness: 0.25, name: 'Gallery bridge' });
+  addBoardwalk(ctx, 10.8, 6.2, 7.2, 1.75, 0.42, { material: surf.masonry ?? m.stoneDark, rails: true, thickness: 0.25, name: 'Gallery bridge' });
   // Giant hydraulic pistons and pressure vessels along edges.
   for (const x of [-22, 20.5]) {
     ctx.cyl(0.85, 1.0, 6.4, m.copper, x, 3.2, -5.7, { seg: 14 });
@@ -6181,6 +6565,7 @@ function soundBlock(ctx) {
     emissive: 0x06204a, emissiveIntensity: 0.55,
   });
   const soundSurf = districtSurfaces(ctx, 'sound');
+  const surf = soundSurf;
   worldGridPlane(ctx, soundSurf.water ?? oceanMat, 76, 58, 0, 0.02, 0);
   const deepMat = new THREE.MeshBasicMaterial({ color: 0x102950, transparent: true, opacity: 0.5, depthWrite: false });
   for (let i = 0; i < 14; i++) {
@@ -6220,8 +6605,8 @@ function soundBlock(ctx) {
   });
   // Main mooring landing and glass-floor skiff.
   const dock = ctx.group('Borrowed mail-skiff landing', -10.2, 0.52, 5.25);
-  ctx.box(7.6, 0.44, 3.1, m.woodDark, 0, -0.02, 0, { parent: dock });
-  for (let i = 0; i < 12; i++) ctx.box(0.42, 0.10, 3.25, i % 2 ? m.wood : m.brass, -3.35 + i * 0.61, 0.29, 0, { parent: dock });
+  ctx.box(7.6, 0.44, 3.1, surf.timber ?? m.woodDark, 0, -0.02, 0, { parent: dock });
+  for (let i = 0; i < 12; i++) ctx.box(0.42, 0.10, 3.25, i % 2 ? (surf.timber ?? m.wood) : m.brass, -3.35 + i * 0.61, 0.29, 0, { parent: dock });
   for (const x of [-3.45, 3.45]) for (const z of [-1.4, 1.4]) {
     ctx.cyl(0.10, 0.14, 1.72, m.brass, x, 0.86, z, { parent: dock, seg: 8 });
     ctx.sphere(0.16, m.brass, x, 1.77, z, { parent: dock, seg: 9 });
@@ -6231,7 +6616,7 @@ function soundBlock(ctx) {
   ctx.circle(1.02, m.glass, 1.2, 0.35, 0, { parent: dock, rot: [-Math.PI / 2, 0, 0], cast: false });
   // Skiff hull with window frame and rope tie.
   const skiff = ctx.group('Three-fan window skiff', -1.0, 0.67, 5.2);
-  ctx.sphere(2.65, m.woodDark, 0, 0, 0, { parent: skiff, scale: [1.85, 0.34, 0.75], seg: 20 });
+  ctx.sphere(2.65, surf.timber ?? m.woodDark, 0, 0, 0, { parent: skiff, scale: [1.85, 0.34, 0.75], seg: 20 });
   ctx.sphere(2.25, m.wood, 0, 0.08, 0.25, { parent: skiff, scale: [1.78, 0.25, 0.64], seg: 18 });
   ctx.torus(1.65, 0.16, m.brass, 0, 0.31, 0, { parent: skiff, rot: [Math.PI / 2, 0, 0], seg: 22 });
   // Arched viewing window rising from the bow.
@@ -6244,7 +6629,7 @@ function soundBlock(ctx) {
   ctx.sphere(0.28, m.wood, -1.9, 0.28, 0.65, { parent: skiff, scale: [1.3, 0.2, 0.72], seg: 9 });
   // Second protected mooring.
   const mooring2 = ctx.group('Eastern protected mooring', 14.2, 0.36, 5.5);
-  ctx.cyl(0.92, 1.15, 0.55, m.woodDark, 0, 0.1, 0, { parent: mooring2, seg: 14 });
+  ctx.cyl(0.92, 1.15, 0.55, surf.timber ?? m.woodDark, 0, 0.1, 0, { parent: mooring2, seg: 14 });
   ctx.torus(0.86, 0.10, m.brass, 0, 0.42, 0, { parent: mooring2, rot: [Math.PI / 2, 0, 0] });
   ctx.cyl(0.11, 0.16, 1.85, m.brass, 0, 1.18, 0, { parent: mooring2, seg: 8 });
   ctx.sphere(0.17, m.brass, 0, 2.16, 0, { parent: mooring2, seg: 9 });
@@ -6370,6 +6755,7 @@ function northIceBlock(ctx) {
     clearcoat: 0.64, depthWrite: false, side: THREE.DoubleSide,
   });
   const iceSurf = districtSurfaces(ctx, 'northIce');
+  const surf = iceSurf;
   worldGridPlane(ctx, iceSurf.water ?? leadMat, 76, 58, 0, 0.02, 0);
   addHills(ctx, [0x302b68, 0x45407d, 0x65619a, 0x8f8bbb], { z: -20, depth: 8, height: 9.5, radius: 5.1, count: 11 });
   // Aurora-like translucent ribbons behind the ridge.
@@ -6388,8 +6774,8 @@ function northIceBlock(ctx) {
   const movingFloes = [];
   floes.forEach(([x, z, rx, rz, ph], i) => {
     const g = addIceFloe(ctx, x, z, rx, rz, {
-      material: i % 3 === 0 ? m.snow : m.ice,
-      lip: i % 2 ? m.ice : m.snow,
+      material: i % 3 === 0 ? (surf.snow ?? m.snow) : (surf.ice ?? m.ice),
+      lip: i % 2 ? (surf.ice ?? m.ice) : (surf.snow ?? m.snow),
     });
     movingFloes.push({ g, x, z, ph, drift: 0.13 + (i % 3) * 0.025 });
   });
@@ -6451,7 +6837,7 @@ function northIceBlock(ctx) {
   const posts = ctx.group('Paired hollow signal posts', 5.4, 0.38, 4.0);
   for (let i = 0; i < 2; i++) {
     const g = ctx.group(`Signal post ${i + 1}`, i * 2.35, 0, i * 0.2, posts);
-    ctx.cyl(0.19, 0.25, 1.45, m.woodDark, 0, 0.72, 0, { parent: g, seg: 9 });
+    ctx.cyl(0.19, 0.25, 1.45, surf.timber ?? m.woodDark, 0, 0.72, 0, { parent: g, seg: 9 });
     ctx.torus(0.21, 0.05, m.brass, 0, 1.08, 0, { parent: g, rot: [Math.PI / 2, 0, 0] });
     ctx.torus(0.21, 0.05, i ? m.sulfur : m.ceramic, 0, 0.72, 0, { parent: g, rot: [Math.PI / 2, 0, 0] });
     ctx.sphere(0.11, i ? m.sulfur : m.ceramic, 0, 1.52, 0, { parent: g, seg: 8 });
@@ -6459,12 +6845,12 @@ function northIceBlock(ctx) {
   ctx.tube([[0.3, 0.8, 0], [1.2, 1.0, 0.1], [2.1, 0.8, 0.2]], 0.035, m.clothCream, { parent: posts, segments: 10 });
   // Marked old survey panel and hoist hooks.
   const panel = ctx.group('Lead marker panel', 12.2, 0.36, 6.1);
-  ctx.box(2.7, 1.55, 0.25, m.woodDark, 0, 1.15, 0, { parent: panel });
+  ctx.box(2.7, 1.55, 0.25, surf.timber ?? m.woodDark, 0, 1.15, 0, { parent: panel });
   ctx.box(2.35, 1.2, 0.12, m.ceramic, 0, 1.15, 0.19, { parent: panel });
   ctx.tube([[-0.85, 0.8, 0.27], [-0.3, 1.45, 0.27], [0.3, 0.84, 0.27], [0.9, 1.42, 0.27]], 0.05, m.coral, { parent: panel, segments: 12 });
   ctx.box(0.65, 0.18, 0.55, m.brass, 0, 0.15, 0, { parent: panel });
   const northMooring = ctx.group('Northern survey mooring post', 18.3, 0.36, 6.8);
-  ctx.cyl(0.52, 0.68, 0.32, m.woodDark, 0, 0.14, 0, { parent: northMooring, seg: 12 });
+  ctx.cyl(0.52, 0.68, 0.32, surf.timber ?? m.woodDark, 0, 0.14, 0, { parent: northMooring, seg: 12 });
   ctx.torus(0.5, 0.065, m.brass, 0, 0.34, 0, { parent: northMooring, rot: [Math.PI / 2, 0, 0] });
   ctx.cyl(0.09, 0.13, 1.65, m.brass, 0, 1.06, 0, { parent: northMooring, seg: 8 });
   ctx.sphere(0.15, m.brass, 0, 1.94, 0, { parent: northMooring, seg: 9 });
@@ -6541,6 +6927,7 @@ function southCoastBlock(ctx) {
     clearcoat: 0.62, clearcoatRoughness: 0.17, depthWrite: false, side: THREE.DoubleSide,
   });
   const coastSurf = districtSurfaces(ctx, 'southCoast');
+  const surf = coastSurf;
   worldGridPlane(ctx, coastSurf.water ?? greenSea, 76, 58, 0, 0.02, 0);
   addHills(ctx, [0x112630, 0x17333b, 0x24474a, 0x3d5f5c], { z: -20, depth: 8, height: 10, radius: 5.4, count: 11 });
   // Grounded glacier shelf projects over the green ocean like pale glass.
@@ -6554,7 +6941,7 @@ function southCoastBlock(ctx) {
   ctx.sphere(4.3, m.ice, 3.4, 1.28, -1.0, { parent: glacier, scale: [1.7, 0.72, 0.55], seg: 18 });
   for (let i = 0; i < 9; i++) {
     const x = -13 + i * 3.2;
-    ctx.cone(0.65 + (i % 3) * 0.27, 2.0 + (i % 4) * 0.72, i % 2 ? m.ice : m.snow, x, 1.45 + (i % 2) * 0.35, -10.0 - (i % 3) * 0.8, {
+    ctx.cone(0.65 + (i % 3) * 0.27, 2.0 + (i % 4) * 0.72, i % 2 ? (surf.ice ?? m.ice) : (surf.snow ?? m.snow), x, 1.45 + (i % 2) * 0.35, -10.0 - (i % 3) * 0.8, {
       parent: glacier, seg: 5, rot: [0.1, i * 0.5, 0.06], cast: false,
     });
   }
@@ -6615,7 +7002,7 @@ function southCoastBlock(ctx) {
   const panel = ctx.group('Wind-torn colony panel', 9.8, 0.44, 5.75);
   ctx.cyl(0.15, 0.22, 2.9, m.iron, 0, 1.45, 0, { parent: panel, seg: 8 });
   const pivot = ctx.group('Panel pivot', 0, 1.95, 0, panel);
-  ctx.box(3.7, 2.05, 0.20, m.woodDark, 1.7, 0, 0, { parent: pivot });
+  ctx.box(3.7, 2.05, 0.20, surf.timber ?? m.woodDark, 1.7, 0, 0, { parent: pivot });
   for (let i = 0; i < 4; i++) ctx.box(0.86, 1.65, 0.14, i % 2 ? m.glass : m.ceramic, 0.46 + i * 0.85, 0, 0.14, { parent: pivot, cast: false });
   ctx.tube([[0, 0, 0.2], [1.7, 0.35, 0.5], [3.45, -0.18, 0.25]], 0.045, m.brass, { parent: pivot, segments: 16 });
   ctx.addAnimated(panel, (t) => {
@@ -6624,7 +7011,7 @@ function southCoastBlock(ctx) {
   });
   // Old low service tunnel through basalt.
   const tunnel = ctx.group('Old low service tunnel', -5.9, 0.44, 6.65);
-  ctx.box(4.1, 1.7, 2.7, m.stoneDark, 0, 0.85, 0, { parent: tunnel });
+  ctx.box(4.1, 1.7, 2.7, surf.masonry ?? m.stoneDark, 0, 0.85, 0, { parent: tunnel });
   ctx.torus(0.94, 0.28, m.iron, 0, 0.83, 1.38, { parent: tunnel, arc: Math.PI });
   ctx.box(1.4, 1.1, 0.16, m.iron, 0, 0.55, 1.38, { parent: tunnel });
   ctx.cyl(0.08, 0.1, 1.35, m.brass, -0.75, 0.85, 1.5, { parent: tunnel, seg: 7 });
@@ -6635,7 +7022,7 @@ function southCoastBlock(ctx) {
   // Snow/ice shelf path back to glacier and protected mooring at right.
   ctx.box(28, 0.10, 1.55, m.ice, 1.5, 0.43, -5.3, { cast: false });
   const mooring = ctx.group('Southern survey mooring', 15.8, 0.44, 5.45);
-  ctx.cyl(0.9, 1.12, 0.44, m.stoneDark, 0, 0.12, 0, { parent: mooring, seg: 13 });
+  ctx.cyl(0.9, 1.12, 0.44, surf.masonry ?? m.stoneDark, 0, 0.12, 0, { parent: mooring, seg: 13 });
   ctx.torus(0.82, 0.10, m.brass, 0, 0.39, 0, { parent: mooring, rot: [Math.PI / 2, 0, 0] });
   ctx.cyl(0.10, 0.15, 1.8, m.brass, 0, 1.15, 0, { parent: mooring, seg: 8 });
   ctx.sphere(0.16, m.brass, 0, 2.1, 0, { parent: mooring, seg: 9 });

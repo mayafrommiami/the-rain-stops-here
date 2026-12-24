@@ -14,6 +14,7 @@ import { commonLife } from './common.js';
 
 export default function dress(life) {
   const { m, rand, ctx, THREE } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const TAU = Math.PI * 2;
   const WATER_Y = 0.045;   // water plane sits at y 0.02
   const DECK_Y = 0.74;     // boardwalk walking surface
@@ -532,13 +533,13 @@ export default function dress(life) {
     const g = life.group('Drowned cafe table', ctx.root);
     g.position.set(11.8, WATER_Y, 0.15);
     g.userData.noBlocker = true;
-    ctx.cyl(0.72, 0.72, 0.06, m.woodDark, 0, 0.34, 0, { parent: g, seg: 18 });
+    ctx.cyl(0.72, 0.72, 0.06, surf.timber ?? m.woodDark, 0, 0.34, 0, { parent: g, seg: 18 });
     ctx.cyl(0.8, 0.84, 0.045, m.clothCream, 0, 0.355, 0, { parent: g, seg: 18, cast: false });
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * TAU;
       ctx.leaf(Math.cos(a) * 0.82, 0.33 + Math.sin(i * 2.3) * 0.02, Math.sin(a) * 0.82, m.clothCream, 0.34, [Math.PI * 0.55 + 0.12 * Math.sin(i), -a + Math.PI / 2, 0], g);
     }
-    ctx.cyl(0.08, 0.11, 0.5, m.woodDark, 0, 0.08, 0, { parent: g, seg: 8 });
+    ctx.cyl(0.08, 0.11, 0.5, surf.timber ?? m.woodDark, 0, 0.08, 0, { parent: g, seg: 8 });
     // Teapot with spout, handle and lid knob.
     ctx.sphere(0.17, m.ceramic, 0.14, 0.52, -0.06, { parent: g, seg: 10, scale: [1.1, 0.9, 1] });
     ctx.tube([[0.28, 0.52, -0.06], [0.4, 0.57, -0.06], [0.45, 0.66, -0.06]], 0.028, m.ceramic, { parent: g, segments: 8, radial: 5, cast: false });
@@ -622,7 +623,7 @@ export default function dress(life) {
     g.position.set(4.2, 0.0, -1.6);
     g.userData.noBlocker = true;
     const deck = ctx.group('Pontoon deck', 0, 0, 0, g);
-    for (let i = 0; i < 7; i += 1) ctx.box(0.32, 0.09, 1.42, i % 3 === 0 ? m.woodDark : m.wood, -0.96 + i * 0.32, 0.16, 0, { parent: deck, rot: [0, 0, (i % 2 ? 0.02 : -0.015)] });
+    for (let i = 0; i < 7; i += 1) ctx.box(0.32, 0.09, 1.42, surf.timber ?? (i % 3 === 0 ? m.woodDark : m.wood), -0.96 + i * 0.32, 0.16, 0, { parent: deck, rot: [0, 0, (i % 2 ? 0.02 : -0.015)] });
     ctx.box(2.34, 0.09, 0.12, m.woodDark, 0, 0.19, -0.68, { parent: deck });
     ctx.box(2.34, 0.09, 0.12, m.woodDark, 0, 0.19, 0.68, { parent: deck });
     for (const [bx, bz] of [[-0.72, -0.5], [0.68, 0.48]]) {
@@ -632,7 +633,7 @@ export default function dress(life) {
     ctx.box(0.5, 0.42, 0.5, m.brickDark, 0.52, 0.4, -0.32, { parent: deck });
     ctx.cyl(0.11, 0.13, 0.62, m.iron, 0.52, 0.9, -0.32, { parent: deck, seg: 8 });
     ctx.torus(0.15, 0.035, m.iron, 0.52, 1.2, -0.32, { parent: deck, rot: [Math.PI / 2, 0, 0], seg: 10 });
-    ctx.box(0.46, 0.34, 0.4, m.wood, -0.56, 0.37, 0.34, { parent: deck, rot: [0, 0.25, 0] });
+    ctx.box(0.46, 0.34, 0.4, surf.timber ?? m.wood, -0.56, 0.37, 0.34, { parent: deck, rot: [0, 0.25, 0] });
     ctx.box(0.48, 0.05, 0.1, m.brass, -0.56, 0.42, 0.34, { parent: deck, rot: [0, 0.25, 0], cast: false });
     ctx.torus(0.2, 0.055, m.clothCream, -0.22, 0.25, -0.42, { parent: deck, rot: [Math.PI / 2, 0, 0.2], seg: 12 });
     ctx.torus(0.13, 0.05, m.clothCream, -0.22, 0.31, -0.42, { parent: deck, rot: [Math.PI / 2, 0, -0.1], seg: 12 });
@@ -654,10 +655,10 @@ export default function dress(life) {
     const g = life.group('Ward moored skiff', ctx.root);
     g.position.set(-12.2, 0.03, 2.35);
     g.userData.noBlocker = true;
-    ctx.sphere(0.9, m.woodDark, 0, 0.12, 0, { parent: g, scale: [1.75, 0.34, 0.62], seg: 16 });
+    ctx.sphere(0.9, surf.timber ?? m.woodDark, 0, 0.12, 0, { parent: g, scale: [1.75, 0.34, 0.62], seg: 16 });
     ctx.sphere(0.72, m.wood, 0, 0.2, 0.04, { parent: g, scale: [1.66, 0.22, 0.5], seg: 14 });
     ctx.torus(0.62, 0.07, m.brass, 0, 0.2, 0, { parent: g, rot: [Math.PI / 2, 0, 0], scale: [1.5, 1, 0.6], seg: 16, cast: false });
-    ctx.box(1.25, 0.06, 0.42, m.wood, -0.05, 0.28, 0, { parent: g });
+    ctx.box(1.25, 0.06, 0.42, surf.timber ?? m.wood, -0.05, 0.28, 0, { parent: g });
     ctx.tube([[0.55, 0.24, -0.2], [1.25, 0.34, -0.32], [1.72, 0.5, -0.34], [1.88, 0.74, -0.3], [1.7, 0.92, -0.26]], 0.055, m.woodDark, { parent: g, segments: 18 });
     ctx.beam([-0.7, 0.36, 0.34], [0.9, 0.38, 0.28], 0.03, 0.03, m.wood, { parent: g, seg: 6 });
     ctx.sphere(0.19, m.wood, -0.82, 0.36, 0.34, { parent: g, scale: [1.2, 0.24, 0.7], seg: 8 });

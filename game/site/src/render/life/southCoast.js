@@ -16,6 +16,7 @@ const TAU = Math.PI * 2;
 
 export default function dress(life) {
   const { m, rand, ctx, THREE } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const SEA_Y = 0.04;      // decal level over the sea plane (y 0.02)
   const SHORE_Y = 0.39;    // top of the basalt shore
   const anchors = Object.values(ctx.anchors || {});
@@ -308,7 +309,7 @@ export default function dress(life) {
   };
   for (const [x, z, s] of [[-14.0, -0.78, 0.5], [-12.6, -0.94, 0.42], [-5.2, -0.74, 0.48], [-4.3, -0.92, 0.36], [3.5, -0.8, 0.46], [4.4, -0.96, 0.38], [8.8, -0.82, 0.5], [10.4, -0.94, 0.4], [12.4, -0.78, 0.52], [13.6, -0.96, 0.42], [14.7, -0.82, 0.38], [-12.4, 7.8, 0.5], [-8.0, 7.95, 0.44], [-3.4, 7.85, 0.46], [1.8, 7.95, 0.4], [5.2, 7.8, 0.5], [9.6, 7.9, 0.44], [13.0, 7.85, 0.48]]) rock(x, z, s);
 
-  const driftMat = life.mat(0xa89a84, { roughness: 0.9, flat: true });
+  const driftMat = surf.bark ?? life.mat(0xa89a84, { roughness: 0.9, flat: true });
   const driftDark = life.mat(0x7a6c5a, { roughness: 0.9, flat: true });
   const driftwood = (x, z, len, rot) => {
     if (!tallOK(x, z) || !clearOfCarve(x, z, len * 0.5)) return;

@@ -553,6 +553,7 @@ export class Shell {
     document.body.classList.toggle('high-contrast', Boolean(state.settings.highContrast));
     document.body.classList.toggle('hide-icon-labels', state.settings.showButtonLabels === false);
     document.body.classList.toggle('touch', Boolean(state.settings.touchControls && (matchMedia('(pointer: coarse)').matches || innerWidth < 800)));
+    document.body.classList.toggle('left-handed', state.settings.handedness === 'left');
     document.documentElement.style.setProperty('--text-scale', String(state.settings.textScale || 1));
   }
 

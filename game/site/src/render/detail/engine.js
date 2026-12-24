@@ -286,8 +286,10 @@ export default function dressEngineDetail(life) {
       ctx.cyl(0.3, 0.3, 0.03, m.stoneDark, x, y + 0.1, z, { parent: rim, seg: 10, cast: false });
       steamPuffs(life, x, y + 0.14, z, { count: 4, color: 0xe0d4f2, opacity: 0.2, height: 2.5, size: 0.33, spread: 0.5, life: 3.4, parent: rim });
     }
-    // painted plaque in the north band
-    signPost(life, { x: -2.6, z: 2.5, y: PLATE, rotY: 0.03, text: 'WEATHER ENGINE', sub: 'mind the pressure', w: 1.72, h: 0.7, postH: 1.52, parent: north });
+    // painted plaque in the north band, standing beside the model basins clear
+    // of the aqueduct approach swath (at x -2.6 the approach corridor made the
+    // post's spot walkable and the keeper could stroll through it)
+    signPost(life, { x: 4.5, z: 2.3, y: PLATE, rotY: 0.03, text: 'WEATHER ENGINE', sub: 'mind the pressure', w: 1.72, h: 0.7, postH: 1.52, parent: north });
 
     // ---- 8. Puddles, glows and drifting seeds --------------------------------
     ripplePuddle(life, -12.4, 6.4, 0.62, 0.3, { y: LANE + 0.004, color: 0xb8a8e8, opacity: 0.42, ripples: true });

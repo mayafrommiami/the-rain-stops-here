@@ -235,7 +235,7 @@ export const DISTRICT_INSPECT_SPOTS = Object.freeze([
   }),
   // Weather Engine
   Object.freeze({
-    id: 'engine_plaque', region: 'engine', x: -2.4, z: 3.4, radius: 2.4,
+    id: 'engine_plaque', region: 'engine', x: 4.5, z: 3.0, radius: 2.4,
     label: 'Weather Engine plaque',
     title: 'The rules painted on a board',
     note: 'Someone lettered the engine’s motto onto weathered board; the last line is newer ink and quieter.',

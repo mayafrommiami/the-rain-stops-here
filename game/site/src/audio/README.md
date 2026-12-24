@@ -2,7 +2,7 @@
 
 The game has two matching audio paths, both original and local:
 
-- `audio-engine.js` synthesizes live ambience, effects, captions and the five
+- `audio-engine.js` synthesizes live ambience, effects, captions and the six
   scored motifs through native Web Audio. An `AudioContext` is never created
   until a player gesture calls `await engine.unlock()`.
 - `offline-score.js` compiles an immutable, deterministic 350-second film
@@ -17,7 +17,7 @@ The game has two matching audio paths, both original and local:
 ```js
 const audio = new AudioEngine({ seed: 612 });
 await audio.unlock();                  // call from click, tap or key gesture
-audio.setScene('station', { night: false });
+audio.setScene('station');
 audio.setWeather('rain');
 audio.startScore('watch');
 audio.sfx('water', { pan: -0.1 });
@@ -33,9 +33,9 @@ Motifs: `watch`, `house`, `herd`, `flower`, `answer`, `converge`. Converge runs
 at 72 BPM with one shared D pedal, staggered entrances, the Last Flower's own
 bar, and an answer beginning after bar seven's expected downbeat.
 
-The engine holds at most 36 active synthesized voices, throttles repeat effects,
-keeps score scheduling on an AudioContext lookahead queue, and suspends or
-disposes without depending on display frames.
+Effect voices are capped at 36 active synthesized voices, repeat effects are
+throttled, score voices ride an AudioContext lookahead queue, and the engine
+suspends or disposes without depending on display frames.
 
 ## Film timing
 

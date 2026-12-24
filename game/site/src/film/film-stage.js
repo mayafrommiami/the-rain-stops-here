@@ -479,6 +479,7 @@ function makeTextCardTexture(kind, edit) {
     ctx.letterSpacing = '6px';
     if (kind === 'title') {
       ctx.fillText('A LIVING FILM • THIRTY-SIX FIXED BREATHS', 96, 126);
+      ctx.letterSpacing = '0px';
       ctx.fillStyle = '#f5e6c5';
       ctx.font = '400 192px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       ctx.fillText('The Rain', 90, h - 264);
@@ -487,6 +488,7 @@ function makeTextCardTexture(kind, edit) {
       drawStitchedFlower(ctx, w - 170, 170, 96, true);
     } else if (kind === 'credit') {
       ctx.fillText('CREDIT', 96, 126);
+      ctx.letterSpacing = '0px';
       ctx.fillStyle = '#f5e6c5';
       ctx.font = '400 94px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       const line = edit.credit || 'An anonymous expedition.';
@@ -494,6 +496,7 @@ function makeTextCardTexture(kind, edit) {
       ctx.fillStyle = '#e2ac52'; ctx.fillRect(96, 515, 250, 8);
     } else if (kind === 'maker') {
       ctx.fillText('GAME & MAKER CREDIT', 96, 126);
+      ctx.letterSpacing = '0px';
       ctx.fillStyle = '#f5e6c5';
       ctx.font = '400 108px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       ctx.fillText('The Rain Stops Here', 92, 292);
@@ -507,6 +510,7 @@ function makeTextCardTexture(kind, edit) {
       ctx.fillStyle = '#8fe0c0'; ctx.fillRect(98, 558, 210, 8);
     } else {
       ctx.fillText('ONE LOCAL EXPEDITION', 96, 126);
+      ctx.letterSpacing = '0px';
       ctx.fillStyle = '#f5e6c5';
       ctx.font = '400 118px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
       ctx.fillText(edit.subtitle || 'What We Watered', 94, 304);
@@ -939,6 +943,10 @@ export class FilmStage {
       this.hemi.color.set('#b9c6d7'); this.hemi.groundColor.set('#302a3b'); this.hemi.intensity = 1.15;
       this.key.color.set('#ffd3a0'); this.key.intensity = 2.1;
       this.rim.intensity = 0.5; this.ambient.intensity = 0.2;
+      // Every slot sets all its own colours so an insert never inherits a district tint.
+      this.scene.fog.color.set('#758b90');
+      this.rim.color.set('#79cadb');
+      this.ambient.color.set('#8a7389');
       this.camera.userData.fixed = false;
       this.setGrade(plan);
     } else if (plan.kind === 'invariant') {
@@ -948,6 +956,12 @@ export class FilmStage {
       this.renderer.toneMappingExposure = 1.0;
       this.camera.userData.fixed = false;
       this.key.intensity = 0.4; this.hemi.intensity = 0.75; this.rim.intensity = 0.2; this.ambient.intensity = 0.24;
+      // Neutral side-room colours (the set's own sun and hemisphere), never the previous shot's.
+      this.scene.fog.color.set('#9b9f91');
+      this.hemi.color.set('#d6ddc4'); this.hemi.groundColor.set('#6c6863');
+      this.key.color.set('#ffe0a3');
+      this.rim.color.set('#79cadb');
+      this.ambient.color.set('#8a7389');
       this.setGrade(plan);
     } else {
       const set = this.regionSets.get(plan.region) || this.regionSets.get('station');
@@ -1225,6 +1239,11 @@ export class FilmStage {
     if (this.gradeTarget) { this.gradeTarget.dispose(); this.gradeTarget = null; }
     if (this.gradeMaterial) { this.gradeMaterial.dispose(); this.gradeMaterial = null; }
     this.gradeScene = null;
+    this.cardMaterial.map?.dispose();
+    this.cardMaterial.dispose();
+    this.cardMesh?.geometry?.dispose();
+    this.seamMesh?.geometry?.dispose();
+    this.seamMesh?.material?.dispose?.();
     this.renderer.dispose();
   }
 }

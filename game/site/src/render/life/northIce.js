@@ -21,6 +21,7 @@ function segDist(px, pz, ax, az, bx, bz) {
 
 export default function dress(life) {
   const { m, rand, ctx, THREE } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const LEAD = 0.02;      // lead water surface
   const FLOE = 0.29;      // bare floe top
   const LANE = 0.38;      // snow lane top
@@ -125,7 +126,7 @@ export default function dress(life) {
   const slab = (x, z, w, d, rot, top = 0.13) => {
     if (!carveSafe(x, z) || nearAnchor(x, z, 0.3)) return;
     const g = ctx.group('Drifting ice slab', x, LEAD, z);
-    ctx.box(w, top, d, iceDeep, 0, top / 2, 0, { parent: g, rot: [0, rot, 0], cast: false });
+    ctx.box(w, top, d, surf.ice ?? iceDeep, 0, top / 2, 0, { parent: g, rot: [0, rot, 0], cast: false });
     ctx.box(w * 0.62, 0.04, d * 0.5, snowMat, w * 0.1, top + 0.018, -d * 0.08, { parent: g, rot: [0, rot, 0], cast: false });
     ctx.box(w * 0.3, 0.035, d * 0.34, iceA, -w * 0.26, top + 0.016, d * 0.16, { parent: g, rot: [0, rot, 0], cast: false });
   };
@@ -154,7 +155,7 @@ export default function dress(life) {
   const pine = (x, z, y, s) => {
     if (!carveSafe(x, z) || nearAnchor(x, z, 0.4)) return;
     const g = ctx.group('Snow pine', x, y, z);
-    ctx.cyl(0.09 * s, 0.13 * s, 0.5 * s, m.woodDark, 0, 0.25 * s, 0, { parent: g, seg: 6, cast: false });
+    ctx.cyl(0.09 * s, 0.13 * s, 0.5 * s, surf.bark ?? m.woodDark, 0, 0.25 * s, 0, { parent: g, seg: 6, cast: false });
     const tiers = [[0.52, 0.72, 0.62], [0.42, 0.62, 1.02], [0.3, 0.56, 1.42]];
     tiers.forEach(([r, h, cy], i) => {
       ctx.cone(r * s, h * s, i % 2 ? pineMid : pineDark, 0, cy * s, 0, { parent: g, seg: 7, rot: [0, rand() * 3, 0], cast: false });
@@ -455,8 +456,8 @@ export default function dress(life) {
     const sled = ctx.group('Wrecked sledge', -9.6, LEAD + 0.2, 9.0, camp);
     sled.rotation.y = 0.35; sled.rotation.z = 0.06;
     for (const sz of [-0.42, 0.42]) ctx.tube([[-1.35, 0.06, sz], [-1.3, 0.16, sz], [1.2, 0.16, sz], [1.5, 0.3, sz]], 0.055, m.woodDark, { parent: sled, segments: 14, radial: 6 });
-    for (let i = 0; i < 5; i += 1) ctx.box(0.36, 0.05, 0.9, i % 2 ? m.wood : m.woodDark, -0.95 + i * 0.44, 0.22, 0, { parent: sled, rot: [0, 0, (i - 2) * 0.01] });
-    ctx.box(0.62, 0.52, 0.62, m.wood, -0.5, 0.52, 0.02, { parent: sled, rot: [0, 0.2, 0] });
+    for (let i = 0; i < 5; i += 1) ctx.box(0.36, 0.05, 0.9, surf.timber ?? (i % 2 ? m.wood : m.woodDark), -0.95 + i * 0.44, 0.22, 0, { parent: sled, rot: [0, 0, (i - 2) * 0.01] });
+    ctx.box(0.62, 0.52, 0.62, surf.timber ?? m.wood, -0.5, 0.52, 0.02, { parent: sled, rot: [0, 0.2, 0] });
     ctx.box(0.64, 0.07, 0.64, m.brass, -0.5, 0.79, 0.02, { parent: sled, rot: [0, 0.2, 0], cast: false });
     ctx.cyl(0.2, 0.2, 0.86, m.coral, 0.62, 0.33, -0.12, { parent: sled, rot: [0, 0.1, Math.PI / 2], seg: 10 });
     ctx.torus(0.2, 0.03, m.clothCream, 0.62, 0.33, 0.14, { parent: sled, rot: [0, 0.1, 0], seg: 10, cast: false });
@@ -478,7 +479,7 @@ export default function dress(life) {
     life.disc(9.4, LEAD + 0.03, 9.6, 0.95, 0.6, coolGlow, { receive: false });
 
     const stool = ctx.group('Fishing stool and pail', -13.6, LEAD + 0.02, 8.45, camp);
-    ctx.cyl(0.26, 0.3, 0.07, m.wood, 0, 0.36, 0, { parent: stool, seg: 11 });
+    ctx.cyl(0.26, 0.3, 0.07, surf.timber ?? m.wood, 0, 0.36, 0, { parent: stool, seg: 11 });
     for (let i = 0; i < 3; i += 1) {
       const a = i * TAU / 3 + 0.4;
       ctx.beam([Math.cos(a) * 0.2, 0.33, Math.sin(a) * 0.2], [Math.cos(a) * 0.3, 0.0, Math.sin(a) * 0.3], 0.028, 0.024, m.woodDark, { parent: stool, seg: 5 });

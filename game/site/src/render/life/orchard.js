@@ -133,19 +133,20 @@ function lilyPad(life, x, z, r, opts = {}) {
 // broad red-orange leaves (kept above y 3 so it never becomes a lane blocker).
 function redTree(life, canopy, x, z, s = 1.2, opts = {}) {
   const { ctx, m, rand } = life;
+  const bark = (ctx._surfaces && ctx._surfaces.orchard && ctx._surfaces.orchard.bark) || m.woodDark;
   const y = opts.y ?? -0.06;
   const g = ctx.group('Red orchard tree', x, y, z);
   const trunkH = 2.35 * s;
-  ctx.cyl(0.26 * s, 0.4 * s, trunkH, m.woodDark, 0, trunkH / 2, 0, { parent: g, seg: 8, rot: [(rand() - 0.5) * 0.08, 0, (rand() - 0.5) * 0.1] });
+  ctx.cyl(0.26 * s, 0.4 * s, trunkH, bark, 0, trunkH / 2, 0, { parent: g, seg: 8, rot: [(rand() - 0.5) * 0.08, 0, (rand() - 0.5) * 0.1] });
   // Root flare.
   for (let i = 0; i < 2; i += 1) {
     const a = i * Math.PI + rand() * 0.6;
-    ctx.cyl(0.13 * s, 0.2 * s, 0.36 * s, m.woodDark, Math.cos(a) * 0.34 * s, 0.1 * s, Math.sin(a) * 0.34 * s, { parent: g, seg: 6, rot: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5] });
+    ctx.cyl(0.13 * s, 0.2 * s, 0.36 * s, bark, Math.cos(a) * 0.34 * s, 0.1 * s, Math.sin(a) * 0.34 * s, { parent: g, seg: 6, rot: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5] });
   }
   const top = trunkH - 0.1 * s;
   for (let i = 0; i < 3; i += 1) {
     const a = i * 2.094 + 0.5 + (rand() - 0.5) * 0.5;
-    ctx.tube([[0, top - 0.15 * s, 0], [Math.cos(a) * 0.55 * s, top + 0.4 * s, Math.sin(a) * 0.55 * s], [Math.cos(a) * 1.05 * s, top + 0.8 * s, Math.sin(a) * 1.05 * s]], 0.1 * s, m.woodDark, { parent: g, segments: 10, radial: 6 });
+    ctx.tube([[0, top - 0.15 * s, 0], [Math.cos(a) * 0.55 * s, top + 0.4 * s, Math.sin(a) * 0.55 * s], [Math.cos(a) * 1.05 * s, top + 0.8 * s, Math.sin(a) * 1.05 * s]], 0.1 * s, bark, { parent: g, segments: 10, radial: 6 });
   }
   const LEAF = opts.leaves ?? [0xd84a34, 0xe8643c, 0xf08a4a, 0xc23a32, 0xe2552e, 0xf2b04a];
   const n = Math.round((opts.n ?? 44) * (0.7 + life.q * 0.3));
@@ -164,10 +165,11 @@ function redTree(life, canopy, x, z, s = 1.2, opts = {}) {
 // A tipped wooden crate with a couple of fruits tumbling out.
 function crate(life, x, z, rot = 0, opts = {}) {
   const { ctx, m, rand } = life;
+  const timber = (ctx._surfaces && ctx._surfaces.orchard && ctx._surfaces.orchard.timber) || m.wood;
   const y = opts.y ?? -0.06;
   const g = ctx.group('Fruit crate', x, y, z);
   g.rotation.y = rot;
-  ctx.box(0.78, 0.44, 0.56, m.wood, 0, 0.22, 0, { parent: g });
+  ctx.box(0.78, 0.44, 0.56, timber, 0, 0.22, 0, { parent: g });
   ctx.box(0.84, 0.06, 0.6, m.woodDark, 0, 0.46, 0, { parent: g, cast: false });
   ctx.box(0.06, 0.46, 0.6, m.woodDark, -0.4, 0.23, 0, { parent: g, cast: false });
   ctx.box(0.06, 0.46, 0.6, m.woodDark, 0.4, 0.23, 0, { parent: g, cast: false });
@@ -184,9 +186,10 @@ function crate(life, x, z, rot = 0, opts = {}) {
 // A woven basket of windfall fruit.
 function basket(life, x, z, s = 1, opts = {}) {
   const { ctx, m, rand } = life;
+  const timber = (ctx._surfaces && ctx._surfaces.orchard && ctx._surfaces.orchard.timber) || m.wood;
   const y = opts.y ?? -0.06;
   const g = ctx.group('Windfall basket', x, y, z);
-  ctx.cyl(0.3 * s, 0.22 * s, 0.34 * s, m.wood, 0, 0.17 * s, 0, { parent: g, seg: 10 });
+  ctx.cyl(0.3 * s, 0.22 * s, 0.34 * s, timber, 0, 0.17 * s, 0, { parent: g, seg: 10 });
   ctx.torus(0.3 * s, 0.035 * s, m.brass, 0, 0.34 * s, 0, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 14, cast: false });
   ctx.torus(0.24 * s, 0.022 * s, m.woodDark, 0, 0.4 * s, 0, { parent: g, rot: [Math.PI / 2, 0, 0], arc: Math.PI, seg: 12, cast: false });
   const FRUIT = [life.mat(0xd8452f, { roughness: 0.55, emissive: 0x3a0d08, emissiveIntensity: 0.25 }), life.mat(0xf0a23a, { roughness: 0.55, emissive: 0x3a2408, emissiveIntensity: 0.22 }), life.mat(0xb8324a, { roughness: 0.55 })];
@@ -215,6 +218,7 @@ function fruitPile(life, x, z, n = 6, opts = {}) {
 
 export default function dress(life) {
   const { ctx, m, rand } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const pathY = 0.13;      // coral band top
   const stripY = 0.20;     // ceramic strip top
   const groundY = -0.06;
@@ -360,7 +364,7 @@ export default function dress(life) {
   // ---- 5. Lantern posts (two lit, two unlit) ------------------------------
   for (const [x, z, lit, h] of [[-12.6, 11.22, true, 2.1], [9.4, 11.22, true, 2.1], [1.3, 11.3, false, 1.95], [17.2, 11.24, false, 1.9], [-11.3, 0.5, false, 1.9]]) {
     if (life.inWalk(x, z, 0.4) || !free(life, x, z, 0.5)) continue;
-    ctx.cyl(0.06, 0.1, h, m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
+    ctx.cyl(0.06, 0.1, h, surf.timber ?? m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
     ctx.cyl(0.09, 0.13, 0.12, m.stoneDark, x, groundY + 0.06, z, { seg: 7 });
     life.lantern(x, z, { y: groundY + h - 0.05, color: 0xffb06a, light: lit, intensity: 1.2, distance: 7.5, height: 0.0, base: false });
   }

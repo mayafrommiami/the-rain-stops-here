@@ -38,6 +38,7 @@ function carveSafe(cx, cz, sx, sz, margin = 0.15) {
 export default function dress(life) {
   const { m, rand, THREE } = life;
   const ctx = life.ctx;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const groundY = -0.08;   // violet cavern floor
   const laneY = 0.44;      // violet lane / player footing
 
@@ -523,8 +524,8 @@ export default function dress(life) {
     ctx.ico(1.5, rockMats[1], 1.25, 1.15, 0, { parent: grotto, scale: [1.0, 1.55, 0.95], rot: [0.1, 1.1, 0.2], seg: 7 });
     ctx.ico(1.7, rockMats[2], 0, 2.95, -0.25, { parent: grotto, scale: [1.55, 0.7, 0.95], rot: [0, 0.3, 0], seg: 7 });
     ctx.torus(1.28, 0.22, m.stoneDark, 0, 1.95, 0.2, { parent: grotto, arc: Math.PI, seg: 16 });
-    ctx.box(1.6, 0.14, 0.56, m.wood, 0.05, 0.62, 0.28, { parent: grotto });
-    for (const sx of [-0.62, 0.72]) ctx.box(0.12, 0.56, 0.5, m.woodDark, sx, 0.3, 0.28, { parent: grotto });
+    ctx.box(1.6, 0.14, 0.56, surf.timber ?? m.wood, 0.05, 0.62, 0.28, { parent: grotto });
+    for (const sx of [-0.62, 0.72]) ctx.box(0.12, 0.56, 0.5, surf.timber ?? m.woodDark, sx, 0.3, 0.28, { parent: grotto });
     ctx.cyl(0.2, 0.24, 0.26, m.copper, -0.78, 0.16, 0.62, { parent: grotto, seg: 9 });
     ctx.torus(0.2, 0.03, m.brass, -0.78, 0.3, 0.62, { parent: grotto, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
     ctx.sphere(0.14, m.lampCool, 0.54, 0.78, 0.36, { parent: grotto, seg: 8, cast: false });
@@ -584,8 +585,8 @@ export default function dress(life) {
     ctx.box(0.26, 0.3, 1.05, m.brass, -0.46, 0.84, 0, { parent: buffer });
     for (const sy of [0.72, 0.96]) ctx.box(0.3, 0.06, 1.12, m.iron, -0.46, sy, 0, { parent: buffer, cast: false });
     ctx.sphere(0.09, goldB, -0.46, 1.08, 0, { parent: buffer, seg: 7, cast: false });
-    ctx.box(0.72, 0.5, 0.56, m.woodDark, -1.25, 0.25, 0.72, { parent: buffer, rot: [0, 0.25, 0] });
-    ctx.box(0.78, 0.08, 0.60, m.wood, -1.25, 0.54, 0.72, { parent: buffer, rot: [0, 0.25, 0] });
+    ctx.box(0.72, 0.5, 0.56, surf.timber ?? m.woodDark, -1.25, 0.25, 0.72, { parent: buffer, rot: [0, 0.25, 0] });
+    ctx.box(0.78, 0.08, 0.60, surf.timber ?? m.wood, -1.25, 0.54, 0.72, { parent: buffer, rot: [0, 0.25, 0] });
     ctx.tube([[-1.4, 0.5, 0.5], [-1.25, 0.66, 0.56], [-1.1, 0.5, 0.62]], 0.028, m.brass, { parent: buffer, segments: 10, cast: false });
     ctx.cyl(0.05, 0.07, 0.46, m.wood, -1.28, 0.7, 0.95, { parent: buffer, rot: [0.3, 0, 0.5], seg: 6 });
     ctx.cyl(0.03, 0.03, 0.34, m.iron, -1.47, 0.84, 1.04, { parent: buffer, rot: [0.3, 0, Math.PI / 2 + 0.5], seg: 6 });
@@ -595,7 +596,7 @@ export default function dress(life) {
     trip.userData.noBlocker = true;
     for (let i = 0; i < 3; i += 1) {
       const a = i * TAU / 3 + 0.4;
-      ctx.beam([Math.cos(a) * 0.62, 0.02, Math.sin(a) * 0.62], [0, 1.36, 0], 0.045, 0.03, m.woodDark, { parent: trip, seg: 6 });
+      ctx.beam([Math.cos(a) * 0.62, 0.02, Math.sin(a) * 0.62], [0, 1.36, 0], 0.045, 0.03, surf.timber ?? m.woodDark, { parent: trip, seg: 6 });
     }
     ctx.cyl(0.12, 0.16, 0.18, m.brass, 0, 1.42, 0, { parent: trip, seg: 10 });
     ctx.box(0.62, 0.12, 0.14, m.brass, 0.1, 1.62, 0, { parent: trip, rot: [0, 0, 0.12] });

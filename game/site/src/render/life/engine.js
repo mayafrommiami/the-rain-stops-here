@@ -10,6 +10,7 @@ const TAU = Math.PI * 2;
 
 export default function dress(life) {
   const { m, rand, ctx, THREE } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const deckY = 0.25;    // bare hydraulic stone deck
   const plateY = 0.36;   // violet rune plate on top of the deck
   const laneY = 0.48;    // top of the alternating plank treads
@@ -93,7 +94,7 @@ export default function dress(life) {
   }
 
   // ---- 3. flower troughs on the south rim (outside the lane) --------------
-  const troughMat = life.mat(0x5a3a2e, { roughness: 0.8, flat: false });
+  const troughMat = surf.timber ?? life.mat(0x5a3a2e, { roughness: 0.8, flat: false });
   const troughs = [[-17.2, 10.35], [-10.8, 10.5], [-6.2, 10.5], [13.2, 10.45], [19.4, 10.3]];
   for (const [x, z] of troughs) {
     if (!solidOk(x, z)) continue;
@@ -157,12 +158,12 @@ export default function dress(life) {
 
   // ---- 7. crates, copper coils and hoses on the south rim -----------------
   const crate = (x, z, s, rot, mat) => {
-    ctx.box(0.72 * s, 0.62 * s, 0.72 * s, mat ?? m.wood, x, deckY + 0.31 * s, z, { rot: [0, rot, 0] });
+    ctx.box(0.72 * s, 0.62 * s, 0.72 * s, mat ?? surf.timber ?? m.wood, x, deckY + 0.31 * s, z, { rot: [0, rot, 0] });
     ctx.box(0.76 * s, 0.07 * s, 0.76 * s, brass, x, deckY + 0.58 * s, z, { rot: [0, rot, 0], cast: false });
-    ctx.box(0.1 * s, 0.64 * s, 0.74 * s, m.woodDark, x, deckY + 0.31 * s, z, { rot: [0, rot, 0], cast: false });
+    ctx.box(0.1 * s, 0.64 * s, 0.74 * s, surf.timber ?? m.woodDark, x, deckY + 0.31 * s, z, { rot: [0, rot, 0], cast: false });
   };
   crate(-20.9, 10.7, 1.0, 0.2);
-  ctx.box(0.52, 0.44, 0.52, m.wood, -20.55, deckY + 0.62 + 0.22, 10.55, { rot: [0, 0.5, 0] });
+  ctx.box(0.52, 0.44, 0.52, surf.timber ?? m.wood, -20.55, deckY + 0.62 + 0.22, 10.55, { rot: [0, 0.5, 0] });
   crate(18.3, 10.85, 0.9, -0.25);
   crate(17.55, 10.6, 0.62, 0.45, m.woodDark);
   // copper coils lying flat

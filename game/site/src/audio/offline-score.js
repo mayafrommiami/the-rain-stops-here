@@ -3,7 +3,7 @@
  *
  * This module is deliberately free of DOM and Web Audio side effects. The live
  * game, the film room, Node tests and the Python WAV renderer all speak the same
- * timing vocabulary: seconds, a 72 BPM pulse, five original motifs and explicit
+ * timing vocabulary: seconds, a 72 BPM pulse, six original motifs and explicit
  * silent-score windows where only location sound may remain.
  */
 
@@ -293,6 +293,7 @@ function stableFacts(facts = {}) {
     'wave',
     'farRespondent',
     'flagAction',
+    'released',
     'plantCause',
     'waterPolicy',
     'archiveDecision',

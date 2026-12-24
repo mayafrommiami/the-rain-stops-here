@@ -158,7 +158,7 @@ function mossLog(life, x, z, len, r, rotY, opts = {}) {
   const y = opts.y ?? -0.06;
   const g = ctx.group('Mossy log', x, y + r * 0.9, z);
   g.rotation.y = rotY;
-  ctx.cyl(r * 0.92, r * 1.02, len, m.woodDark, 0, 0, 0, { parent: g, rot: [0, 0, Math.PI / 2], seg: 9 });
+  ctx.cyl(r * 0.92, r * 1.02, len, life.bark ?? m.woodDark, 0, 0, 0, { parent: g, rot: [0, 0, Math.PI / 2], seg: 9 });
   // Broken end cap.
   ctx.cyl(r * 0.7, r * 0.78, 0.06, m.wood, len / 2 + 0.01, 0, 0, { parent: g, rot: [0, 0, Math.PI / 2], seg: 9, cast: false });
   // Moss blanket and a sprig or two.
@@ -178,6 +178,7 @@ function mossLog(life, x, z, len, r, rotY, opts = {}) {
 
 export default function dress(life) {
   const { ctx, m, rand } = life;
+  const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const pathY = 0.17;
   const groundY = -0.06;
 
@@ -335,7 +336,7 @@ export default function dress(life) {
   // 1h. Two warm lanterns on crooked posts; one more unlit for rhythm.
   for (const [x, z, lit, h] of [[-14.6, 2.85, true, 2.05], [5.6, 2.85, true, 2.0], [16.0, 2.75, false, 1.95], [-6.6, 11.9, false, 1.85]]) {
     if (life.inWalk(x, z, 0.4) || !free(life, x, z, 0.5)) continue;
-    ctx.cyl(0.06, 0.1, h, m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
+    ctx.cyl(0.06, 0.1, h, surf.timber ?? m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
     ctx.cyl(0.09, 0.13, 0.12, m.stoneDark, x, groundY + 0.06, z, { seg: 7 });
     life.lantern(x, z, { y: groundY + h - 0.05, color: 0xffd27a, light: lit, intensity: 1.25, distance: 7.5, height: 0.0, base: false });
   }
@@ -703,8 +704,8 @@ export default function dress(life) {
     const paint = life.mat(0xf2d98a, { flat: false, roughness: 0.7, emissive: 0x8a6a20, emissiveIntensity: 0.22 });
     for (const [x, z, ry] of [[-16.0, 3.52, 0.2], [-0.9, 3.5, -0.15], [8.6, 3.55, 0.1], [18.2, 3.55, -0.25], [5.2, 6.98, 0.3]]) {
       if (!free(life, x, z, 0.25)) continue;
-      ctx.cyl(0.045, 0.06, 0.86, m.woodDark, x, 0.15 + 0.43, z, { parent: marks, seg: 6, rot: [0.04, 0, (rand() - 0.5) * 0.1] });
-      ctx.box(0.34, 0.22, 0.05, m.wood, x + 0.1, 0.15 + 0.78, z, { parent: marks, rot: [0, ry, -0.12] });
+      ctx.cyl(0.045, 0.06, 0.86, surf.timber ?? m.woodDark, x, 0.15 + 0.43, z, { parent: marks, seg: 6, rot: [0.04, 0, (rand() - 0.5) * 0.1] });
+      ctx.box(0.34, 0.22, 0.05, surf.timber ?? m.wood, x + 0.1, 0.15 + 0.78, z, { parent: marks, rot: [0, ry, -0.12] });
       ctx.leaf(x + 0.1, 0.15 + 0.75, z + 0.035, paint, 0.42, [0, 0, 0], marks);
     }
   }

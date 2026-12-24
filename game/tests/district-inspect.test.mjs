@@ -75,6 +75,20 @@ test('district inspect spots: every spot sits in its district frame and inside r
   }
 });
 
+test('district inspect spots in one district keep their reaches apart so a cue is never ambiguous', () => {
+  for (const region of DISTRICTS) {
+    const spots = inspectSpotsForRegion(region);
+    for (let i = 0; i < spots.length; i += 1) {
+      for (let j = i + 1; j < spots.length; j += 1) {
+        const a = spots[i], b = spots[j];
+        const d = Math.hypot(a.x - b.x, a.z - b.z);
+        assert.ok(d >= 4, `${region}: ${a.id} and ${b.id} stand at least 4 m apart (${d.toFixed(2)} m)`);
+        assert.ok(d > a.radius + b.radius, `${region}: ${a.id} and ${b.id} reaches must not overlap (${d.toFixed(2)} m apart, reach sum ${(a.radius + b.radius).toFixed(2)} m)`);
+      }
+    }
+  }
+});
+
 test('district inspect origins match WORLD_LAYOUT exactly', () => {
   for (const region of ['station', ...DISTRICTS]) {
     assert.ok(INSPECT_REGION_ORIGINS[region], `${region} has an origin`);

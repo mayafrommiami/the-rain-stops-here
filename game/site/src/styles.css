@@ -1316,7 +1316,7 @@ body.left-handed .action-cluster {
   left: max(16px, env(safe-area-inset-left));
 }
 body.left-handed .context-area {
-  margin-left: -42px;
+  margin-left: 42px;
 }
 
 /* ---- Illustrated menus ---------------------------------------------------
@@ -3365,4 +3365,9 @@ body.high-contrast .opening-guide { background: #0d172b; border-color: #fff0ba; 
 @media (max-height: 520px) and (orientation: landscape) {
   /* Short landscape windows keep the right column clear for the world. */
   .lead-chip { display: none; }
+}
+
+@media (pointer: coarse), (max-width: 800px) {
+  /* Touch: a left-handed cluster lives at bottom-left already, so the prompt stays centred. */
+  body.left-handed .context-area { margin-left: 0; }
 }
