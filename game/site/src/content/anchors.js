@@ -123,7 +123,7 @@ export const STATION_INSPECT_SPOTS = Object.freeze([
     journal: 'Track seam: the rails sit a finger-width off true and stay warm.',
   }),
   Object.freeze({
-    id: 'clock', x: -9.9, z: 1.15, radius: 2.3,
+    id: 'clock', x: -9.9, z: 4.55, radius: 2.3,
     label: 'The old station clock',
     title: 'The minute hand hesitates',
     note: 'At every hour the minute hand pauses, as if listening for the 18:12 bell before it moves on.',

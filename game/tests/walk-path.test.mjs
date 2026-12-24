@@ -631,7 +631,7 @@ function makeStationWorld() {
     ['mapBoard', -11.6, 3.42, 0.72], ['calibration', -17.85, 7.7, 0.85], ['ferry', 18.2, 1.2, 1.0],
     ...[6.91, 8.79].flatMap((x) => [3.22, 4.88, 6.77, 8.43].map((z) => ['plot', x, z, 0.62])),
     ['lampPostW', -11.78, 4.68, 0.22], ['lampPostBench', -3.58, 4.98, 0.22],
-    ['lampPostBeds', 9.02, 6.18, 0.22], ['lampPostE', 15.62, 3.38, 0.22], ['clock', -9.9, 1.15, 0.36],
+    ['lampPostBeds', 9.02, 6.18, 0.22], ['lampPostE', 15.62, 3.38, 0.22], ['clock', -9.9, 4.55, 0.36],
     ['signPostW', -3.42, 2.72, 0.12], ['signPostE', 0.22, 2.72, 0.12],
     ['hatch', -7.2, 4.25, 0.62], ['drawer', -7.2, 4.8, 0.42], ['keeperStool', -8.4, 9.08, 0.2],
     ['gatePostW', -13.13, 11.86, 0.11], ['gatePostE', -10.99, 11.9, 0.11],

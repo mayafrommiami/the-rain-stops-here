@@ -101,3 +101,40 @@ test('station region builds headless (film stage / Node) with the wild dressing 
   const wilds = built.group.children.find((c) => c.name === 'Wilds: roots, fungi, pond and dragons');
   assert.equal(wilds.userData.noBlocker, true);
 });
+
+test('station clock dial stands forward of the full-depth canopy roof so it is never hidden', () => {
+  // The third-pass canopy roof is a full-depth plane (z -1.9..3.9, y ~6.4..7.0).
+  // The clock dial used to sit at z 1.28 under the blue panel and was invisible
+  // from every platform camera. These bounds catch any regression that moves
+  // the clock back under the roof or drops the roof over the dial again.
+  const built = buildRegion('station', { quality: 'low' });
+  const clocks = [];
+  const roof = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, minY: Infinity, maxY: -Infinity };
+  let roofMeshes = 0;
+  built.group.updateMatrixWorld(true);
+  built.group.traverse((o) => {
+    if (o.name === 'Station clock') clocks.push(o);
+    if (o.isMesh && o.material && /Canopy (blue|rose) roof/.test(o.material.name || '')) {
+      roofMeshes += 1;
+      o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      const v = new (o.position.constructor)();
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+        v.set(x, y, z).applyMatrix4(o.matrixWorld);
+        roof.minX = Math.min(roof.minX, v.x); roof.maxX = Math.max(roof.maxX, v.x);
+        roof.minY = Math.min(roof.minY, v.y); roof.maxY = Math.max(roof.maxY, v.y);
+        roof.minZ = Math.min(roof.minZ, v.z); roof.maxZ = Math.max(roof.maxZ, v.z);
+      }
+    }
+  });
+  assert.equal(clocks.length, 1, 'one station clock group');
+  assert.ok(roofMeshes >= 4, 'canopy roof panels present');
+  const clock = clocks[0];
+  const scale = clock.scale.x;
+  const dialZ = clock.position.z + 0.146 * scale; // dial face in the clock group's local units
+  const drumBackZ = clock.position.z - 0.10 * scale; // back of the brass drum (local z ~ -0.10)
+  assert.ok(clock.position.x > roof.minX && clock.position.x < roof.maxX, 'clock stands under the canopy x span');
+  assert.ok(clock.position.z > roof.maxZ + 0.4, `clock z ${clock.position.z} must clear the roof front edge ${roof.maxZ.toFixed(2)}`);
+  assert.ok(dialZ > roof.maxZ, `dial face z ${dialZ.toFixed(2)} must be forward of the roof edge ${roof.maxZ.toFixed(2)}`);
+  assert.ok(drumBackZ > roof.maxZ, `clock drum z ${drumBackZ.toFixed(2)} must clear the roof edge too`);
+});

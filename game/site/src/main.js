@@ -3544,7 +3544,7 @@ class RainApp {
 
   downloadExportInstructions() {
     const folder = cleanExportFolderNames(this.state).root;
-    const text = `THE RAIN STOPS HERE — LOCAL FILM ASSEMBLY
+    const text = `THE RAIN STOPS HERE: LOCAL FILM ASSEMBLY
 
 1. In the game film room choose "Portable recipe.json" and "Download package files", then record the clean canvas (or use the proof capture already in the project).
 2. In a terminal inside the game folder run:

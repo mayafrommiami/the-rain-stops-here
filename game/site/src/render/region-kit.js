@@ -3613,9 +3613,12 @@ function stationBlock(ctx) {
   addPlanterSillBoxes(ctx, [[-3.15, false], [2.9, true]], kettle);
 
   // Clock, rain tank, signs and the open route board.
-  // The clock stands west of the canopy pillar's sweeping braces, so the
-  // brass arcs no longer cross its dial from the platform camera.
-  addClock(ctx, -9.9, 1.15, 0.56, 0.92);
+  // The clock stands forward of the canopy eave (z 4.55), in the open on the
+  // platform south of the banners. The third-pass canopy roof is a full-depth
+  // plane (z -1.9..3.8, y ~6.6), so at the old z 1.15 spot the roof hid the
+  // dial from every platform camera; here the dial is clear of the roof and
+  // reads from the platform and both approach lanes.
+  addClock(ctx, -9.9, 4.55, 0.56, 0.92);
   // The rain tank now stands in the terrace garden beside the starter beds
   // (it used to sit at (15.5, 2.6) in the middle of the east platform lane,
   // where it only stayed out of sight because the connector carver hid it).

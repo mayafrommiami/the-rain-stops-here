@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#17253e">
   <meta name="description" content="The Rain Stops Here: a local Three.js farming adventure about a small stationkeeper, an empty railway, and a valley that answers in its own time.">
-  <title>The Rain Stops Here — Offline Edition</title>
+  <title>The Rain Stops Here · Offline Edition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2320213b'/%3E%3Cpath d='M31 52V17' stroke='%23e2ac52' stroke-width='5'/%3E%3Cpath d='M32 19l23 6-9 7 10 8-24-2z' fill='%23e64632'/%3E%3Ccircle cx='29' cy='12' r='6' fill='%23f2dfbb'/%3E%3C/svg%3E">
   <style>/* ---------------------------------------------------------------------------
    Bundled open-licensed fonts (SIL Open Font Licence 1.1). The .woff2 files,
@@ -4663,7 +4663,7 @@ const STATION_INSPECT_SPOTS = Object.freeze([
     journal: 'Track seam: the rails sit a finger-width off true and stay warm.',
   }),
   Object.freeze({
-    id: 'clock', x: -9.9, z: 1.15, radius: 2.3,
+    id: 'clock', x: -9.9, z: 4.55, radius: 2.3,
     label: 'The old station clock',
     title: 'The minute hand hesitates',
     note: 'At every hour the minute hand pauses, as if listening for the 18:12 bell before it moves on.',
@@ -103073,9 +103073,12 @@ function stationBlock(ctx) {
   addPlanterSillBoxes(ctx, [[-3.15, false], [2.9, true]], kettle);
 
   // Clock, rain tank, signs and the open route board.
-  // The clock stands west of the canopy pillar's sweeping braces, so the
-  // brass arcs no longer cross its dial from the platform camera.
-  addClock(ctx, -9.9, 1.15, 0.56, 0.92);
+  // The clock stands forward of the canopy eave (z 4.55), in the open on the
+  // platform south of the banners. The third-pass canopy roof is a full-depth
+  // plane (z -1.9..3.8, y ~6.6), so at the old z 1.15 spot the roof hid the
+  // dial from every platform camera; here the dial is clear of the roof and
+  // reads from the platform and both approach lanes.
+  addClock(ctx, -9.9, 4.55, 0.56, 0.92);
   // The rain tank now stands in the terrace garden beside the starter beds
   // (it used to sit at (15.5, 2.6) in the middle of the east platform lane,
   // where it only stayed out of sight because the connector carver hid it).
@@ -106106,7 +106109,9 @@ const STATION_POST_OBSTACLES = [
   { id: 'lampPostBeds', x: 9.02, z: 6.18, radius: 0.22 },
   { id: 'lampPostE', x: 15.62, z: 3.38, radius: 0.22 },
   // Station clock post (addClock's group is noBlocker; the foot is 0.42 m).
-  { id: 'clock', x: -9.9, z: 1.15, radius: 0.36 },
+  // It stands forward of the canopy eave at z 4.55 so the full-depth roof
+  // no longer hides the dial from the platform camera.
+  { id: 'clock', x: -9.9, z: 4.55, radius: 0.36 },
   // Station name sign posts (0.16 m timber on a 0.18 m brass foot). Small
   // circles close the posts without closing the lanes: the left one merges
   // with the bench keep-out, the right one sits in the cup's ring, and 0.55 m
@@ -115497,11 +115502,16 @@ function renderGarden(state) {
     const fit = v.fit == null ? '' : `<span class="tag ${v.fit > 0.9 ? '' : 'warn'}">${v.fit > 0.9 ? 'in band' : 'needs care'}</span>`;
     const wateredTag = v.wateredToday && v.state !== 'ripe' ? '<span class="tag">watered today</span>' : '';
     const care = v.state === 'ripe' ? 'harvest' : p.plant ? (v.wateredToday ? 'watered' : 'water') : 'plant';
-    const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? 'Water' : 'Plant';
+    // An empty can disables the journal's Water button too, matching the
+    // in-world prompt instead of offering a pour that only answers with a toast.
+    const emptyCan = care === 'water' && (state.player.water || 0) <= 0;
+    const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? (emptyCan ? 'Empty can' : 'Water') : 'Plant';
     const careIcon = care === 'harvest' ? 'harvest' : care === 'watered' || care === 'water' ? 'water' : 'plant';
     const careAttrs = care === 'watered'
       ? `disabled title="One drink a day." aria-label="Watered today"`
-      : `data-plot-action="${care}"`;
+      : emptyCan
+        ? `disabled title="The watering can is empty. Refill it at the gutter or rain tank." aria-label="Empty can, refill at the gutter or rain tank"`
+        : `data-plot-action="${care}"`;
     return `<tr class="${selected && p.unlocked ? '' : 'selected'}">
       <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span><b class="plot-num">${i + 1}</b></td>
       <td data-label="Plant"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}${wateredTag}</td>
@@ -120878,7 +120888,7 @@ class RainApp {
 
   downloadExportInstructions() {
     const folder = cleanExportFolderNames(this.state).root;
-    const text = `THE RAIN STOPS HERE — LOCAL FILM ASSEMBLY
+    const text = `THE RAIN STOPS HERE: LOCAL FILM ASSEMBLY
 
 1. In the game film room choose "Portable recipe.json" and "Download package files", then record the clean canvas (or use the proof capture already in the project).
 2. In a terminal inside the game folder run:

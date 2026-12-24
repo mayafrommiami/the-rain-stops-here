@@ -200,7 +200,9 @@ const STATION_POST_OBSTACLES = [
   { id: 'lampPostBeds', x: 9.02, z: 6.18, radius: 0.22 },
   { id: 'lampPostE', x: 15.62, z: 3.38, radius: 0.22 },
   // Station clock post (addClock's group is noBlocker; the foot is 0.42 m).
-  { id: 'clock', x: -9.9, z: 1.15, radius: 0.36 },
+  // It stands forward of the canopy eave at z 4.55 so the full-depth roof
+  // no longer hides the dial from the platform camera.
+  { id: 'clock', x: -9.9, z: 4.55, radius: 0.36 },
   // Station name sign posts (0.16 m timber on a 0.18 m brass foot). Small
   // circles close the posts without closing the lanes: the left one merges
   // with the bench keep-out, the right one sits in the cup's ring, and 0.55 m

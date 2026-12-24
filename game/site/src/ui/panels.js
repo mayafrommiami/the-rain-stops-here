@@ -220,11 +220,16 @@ function renderGarden(state) {
     const fit = v.fit == null ? '' : `<span class="tag ${v.fit > 0.9 ? '' : 'warn'}">${v.fit > 0.9 ? 'in band' : 'needs care'}</span>`;
     const wateredTag = v.wateredToday && v.state !== 'ripe' ? '<span class="tag">watered today</span>' : '';
     const care = v.state === 'ripe' ? 'harvest' : p.plant ? (v.wateredToday ? 'watered' : 'water') : 'plant';
-    const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? 'Water' : 'Plant';
+    // An empty can disables the journal's Water button too, matching the
+    // in-world prompt instead of offering a pour that only answers with a toast.
+    const emptyCan = care === 'water' && (state.player.water || 0) <= 0;
+    const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? (emptyCan ? 'Empty can' : 'Water') : 'Plant';
     const careIcon = care === 'harvest' ? 'harvest' : care === 'watered' || care === 'water' ? 'water' : 'plant';
     const careAttrs = care === 'watered'
       ? `disabled title="One drink a day." aria-label="Watered today"`
-      : `data-plot-action="${care}"`;
+      : emptyCan
+        ? `disabled title="The watering can is empty. Refill it at the gutter or rain tank." aria-label="Empty can, refill at the gutter or rain tank"`
+        : `data-plot-action="${care}"`;
     return `<tr class="${selected && p.unlocked ? '' : 'selected'}">
       <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span><b class="plot-num">${i + 1}</b></td>
       <td data-label="Plant"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}${wateredTag}</td>

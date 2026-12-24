@@ -275,7 +275,7 @@ html = html.replace(/<link rel="stylesheet" href="\.\/src\/styles\.css">/, () =>
 html = html.replace(/<link rel="manifest" href="\.\/manifest\.webmanifest">\s*/, '');
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '');
 html = html.replace(/<script type="module" src="\.\/src\/main\.js"><\/script>/, () => `<script>${js}</script>`);
-html = html.replace('<title>The Rain Stops Here</title>', '<title>The Rain Stops Here — Offline Edition</title>');
+html = html.replace('<title>The Rain Stops Here</title>', '<title>The Rain Stops Here · Offline Edition</title>');
 if (html === before || /type="module"/.test(html) || /importmap/.test(html)) throw new Error('index.html template did not match the expected slots');
 await mkdir(dirname(outPath), { recursive: true });
 await writeFile(outPath, html);
