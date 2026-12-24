@@ -9,6 +9,7 @@
 // centre sits on an exit road) only clears the road mouths and not the whole
 // field.
 import { commonLife } from './common.js';
+import { createCreature } from '../asset-kit.js';
 
 const TAU = Math.PI * 2;
 
@@ -380,6 +381,332 @@ export default function dress(life) {
   // Worn earth: soft trails pressed through the south strip to the refuge and the undergrowth.
   for (const [x, z, rx, rz] of [[0.1, 7.95, 0.75, 0.5], [1.3, 8.65, 0.8, 0.55], [2.3, 9.25, 0.75, 0.5], [12.4, 7.9, 0.7, 0.5], [13.6, 8.45, 0.75, 0.5], [14.7, 8.95, 0.65, 0.45], [-8.4, 7.8, 0.7, 0.45], [-7.5, 8.3, 0.65, 0.45]]) {
     life.patch(x, z, rx, rz, { y: groundY, color: 0xc2a468, opacity: 0.34, blobs: 2 });
+  }
+
+  // ---- 2c. Fourth-pass canopy dressing -----------------------------------
+  // Hanging liana curtains with glow bells, a giant background parasol grove,
+  // a glowwater rill in the north understory, tall glowcap mushrooms, shelf
+  // fungi on the great trunk, slanted sun shafts and a few more residents.
+  // Every group is visual only (noBlocker) and hangs clear of the walk lanes.
+  const { THREE } = life;
+
+  // 2c-i. Hanging lianas: vines drop from the leaf ceiling and carry bells.
+  {
+    const lianas = ctx.group('Canopy hanging lianas');
+    lianas.userData.noBlocker = true;
+    const vines = [
+      [-18.6, 0.6, 8.3, 4.5, 0], [-15.2, 1.4, 7.7, 3.3, 1], [-11.8, 0.3, 8.5, 4.8, 2], [-7.9, 1.1, 8.0, 3.7, 0],
+      [-3.6, 0.5, 8.6, 4.3, 1], [1.6, 0.9, 8.2, 3.9, 0], [6.4, 0.4, 7.9, 4.5, 2], [10.7, 1.2, 8.6, 4.1, 1],
+      [14.5, 0.5, 8.0, 3.5, 0], [18.9, 0.9, 8.4, 4.7, 2], [-12.6, 10.9, 7.9, 3.2, 1], [-5.9, 11.7, 8.2, 4.0, 0],
+      [3.4, 10.8, 8.4, 4.2, 2], [10.6, 11.3, 8.0, 3.4, 1], [16.2, 11.7, 8.3, 4.1, 0], [20.4, 10.7, 7.7, 3.1, 2],
+    ];
+    const vineMats = [m.moss, m.leafViolet, m.leafGold ?? m.leaf];
+    const hangLeaves = bladeField(life, { roughness: 0.86, cell: 4.0 });
+    const bellMats = [
+      life.mat(0xb48cff, { flat: false, roughness: 0.5, emissive: 0x6a3fd0, emissiveIntensity: 0.6, side: THREE.DoubleSide }),
+      life.mat(0xffc978, { flat: false, roughness: 0.5, emissive: 0xc08422, emissiveIntensity: 0.55, side: THREE.DoubleSide }),
+      life.mat(0xffa8d0, { flat: false, roughness: 0.5, emissive: 0xc05a8a, emissiveIntensity: 0.55, side: THREE.DoubleSide }),
+    ];
+    const beadMats = [0xffe2a0, 0xd8b8ff, 0xffc978].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+    const swings = [];
+    let bi = 0;
+    for (const [x, z, topY, len, kind] of vines) {
+      const g = ctx.group('Hanging liana', x, topY, z, lianas);
+      const sway = (rand() - 0.5) * 0.7;
+      ctx.tube([[0, 0.25, 0], [sway * 0.25, -len * 0.32, 0.08], [sway * 0.7, -len * 0.66, -0.06], [sway, -len, 0.04]],
+        0.034 + rand() * 0.02, vineMats[kind], { parent: g, segments: 14, radial: 5, cast: false });
+      for (let j = 0; j < 4; j += 1) {
+        const k = 0.25 + j * 0.21;
+        hangLeaves.add(x + sway * k + (rand() - 0.5) * 0.24, topY - len * k, z + (rand() - 0.5) * 0.2, 0.5 + rand() * 0.25,
+          Math.PI - 0.35 + rand() * 0.5, rand() * TAU, BIGLEAF[Math.floor(rand() * BIGLEAF.length)], (rand() - 0.5) * 0.5, 1);
+      }
+      const nb = 2 + Math.floor(rand() * 2);
+      for (let j = 0; j < nb; j += 1) {
+        const k = 0.36 + (j / Math.max(1, nb - 1)) * 0.56;
+        const bx = sway * k + (rand() - 0.5) * 0.08, by = -len * k - 0.05, bz = (rand() - 0.5) * 0.08;
+        const bs = 0.85 + rand() * 0.4;
+        ctx.cone(0.1 * bs, 0.24 * bs, bellMats[bi % 3], bx, by, bz, { parent: g, seg: 7, cast: false });
+        ctx.sphere(0.05 * bs, beadMats[bi % 3], bx, by - 0.15 * bs, bz, { parent: g, seg: 6, cast: false });
+        bi += 1;
+      }
+      swings.push({ g, ph: rand() * TAU, amp: 0.022 + rand() * 0.02 });
+    }
+    hangLeaves.done(lianas);
+    life.animate((t) => {
+      for (const s2 of swings) {
+        s2.g.rotation.z = Math.sin(t * 0.42 + s2.ph) * s2.amp;
+        s2.g.rotation.x = Math.cos(t * 0.31 + s2.ph * 1.3) * s2.amp * 0.7;
+      }
+    });
+  }
+
+  // 2c-ii. Giant violet parasol lilies rising behind the viaduct and fence.
+  {
+    const grove = ctx.group('Canopy parasol grove');
+    grove.userData.noBlocker = true;
+    const stemMat = life.mat(0x4f7a4e, { flat: false, roughness: 0.72 });
+    const capViolet = life.mat(0x7a58c4, { flat: false, roughness: 0.5, emissive: 0x5a36b0, emissiveIntensity: 0.34, side: THREE.DoubleSide, opacity: 0.96 });
+    const capPale = life.mat(0xa88ae0, { flat: false, roughness: 0.48, emissive: 0x6a4ac0, emissiveIntensity: 0.38, side: THREE.DoubleSide, opacity: 0.95 });
+    const capGold = life.mat(0xd9b24a, { flat: false, roughness: 0.5, emissive: 0x9a6a12, emissiveIntensity: 0.3, side: THREE.DoubleSide, opacity: 0.96 });
+    const heartMat = new THREE.MeshBasicMaterial({ color: 0xf2e2ff });
+    const swayers = [];
+    const parasol = (x, z, s, capMat, gold) => {
+      const g = ctx.group('Giant parasol', x, groundY, z, grove);
+      const h = (4.1 + rand() * 0.9) * s;
+      ctx.tube([[0, 0, 0], [0.16 * s, h * 0.36, 0.1 * s], [-0.12 * s, h * 0.72, 0.2 * s], [0.04 * s, h, 0.05 * s]], 0.13 * s, stemMat,
+        { parent: g, segments: 16, radial: 7, cast: false });
+      const head = ctx.group('Parasol head', 0, h, 0, g);
+      ctx.sphere(1, capMat, 0, 0.1 * s, 0, { parent: head, scale: [1.95 * s, 0.72 * s, 1.95 * s], seg: 14 });
+      ctx.cyl(1.5 * s, 0.32 * s, 0.3 * s, capMat, 0, -0.06 * s, 0, { parent: head, seg: 14, cast: false });
+      for (let i = 0; i < 6; i += 1) {
+        const a = i * TAU / 6 + 0.35;
+        const petal = ctx.leaf(0, 0, 0, capMat, 1.35 * s, [0, 0, 0], head);
+        petal.position.set(Math.cos(a) * 1.2 * s, -0.1 * s, Math.sin(a) * 1.2 * s);
+        petal.rotation.set(1.22 + (rand() - 0.5) * 0.2, Math.PI / 2 - a, 0, 'YXZ');
+        petal.scale.x *= 2.2;
+      }
+      for (let i = 0; i < 4; i += 1) {
+        const a = i * TAU / 4 + 0.5;
+        ctx.sphere(0.14 * s, heartMat, Math.cos(a) * 0.62 * s, -0.2 * s, Math.sin(a) * 0.62 * s, { parent: head, seg: 8, cast: false });
+        ctx.sphere(0.07 * s, gold ? capGold : capPale, Math.cos(a) * 0.62 * s, -0.44 * s + (i % 2) * 0.12 * s, Math.sin(a) * 0.62 * s,
+          { parent: head, seg: 6, cast: false, scale: [1, 1.5, 1] });
+      }
+      ctx.torus(0.34 * s, 0.06 * s, m.brass, 0, 0.02 * s, 0, { parent: head, rot: [Math.PI / 2, 0, 0], cast: false });
+      // Top ridges, rim frill and a pale boss so the dome reads as a ribbed
+      // flower from the high camera instead of a plain cap.
+      const ridge = gold ? life.mat(0xf2d98a, { flat: false, roughness: 0.5, emissive: 0xa07a28, emissiveIntensity: 0.34 }) : capPale;
+      for (let i = 0; i < 6; i += 1) {
+        const a = i * TAU / 6 + 0.35;
+        ctx.sphere(1, ridge, Math.cos(a) * 0.86 * s, 0.64 * s, Math.sin(a) * 0.86 * s, { parent: head, scale: [1.02 * s, 0.16 * s, 0.42 * s], rot: [0.18, -a, 0], seg: 9, cast: false });
+      }
+      ctx.sphere(0.32 * s, ridge, 0, 0.8 * s, 0, { parent: head, scale: [1, 0.5, 1], seg: 10, cast: false });
+      ctx.torus(1.93 * s, 0.07 * s, capMat, 0, 0.08 * s, 0, { parent: head, rot: [Math.PI / 2, 0, 0], seg: 18, cast: false });
+      swayers.push({ head, ph: rand() * TAU, amp: 0.03 + rand() * 0.02 });
+      return g;
+    };
+    // Background only: grown in the north understory behind the path (z < 2.6,
+    // outside the walk band), with two taller ones back behind the viaduct for
+    // depth. Never between the camera and the path.
+    for (const [x, z, s, gold] of [[-16.4, 0.5, 1.12, false], [-11.2, 1.1, 1.2, false], [-6.4, 0.4, 1.16, true], [4.6, 1.2, 1.22, false], [12.2, 2.3, 1.18, false], [19.4, 2.4, 1.12, false], [-14.6, -3.8, 1.34, false], [7.4, -4.0, 1.38, true]]) {
+      parasol(x, z, s, gold ? capGold : (rand() < 0.55 ? capViolet : capPale), gold);
+    }
+    life.animate((t) => {
+      for (const s2 of swayers) {
+        s2.head.rotation.z = Math.sin(t * 0.26 + s2.ph) * s2.amp;
+        s2.head.rotation.x = Math.cos(t * 0.21 + s2.ph) * s2.amp * 0.7;
+      }
+    });
+  }
+
+  // 2c-iii. Glowwater rill winding through the north understory, with lily pads.
+  {
+    const rill = ctx.group('Canopy glowwater rill');
+    rill.userData.noBlocker = true;
+    const rillMat = life.mat(0x7fd0e8, { opacity: 0.6, flat: false, roughness: 0.14, metalness: 0.05, polygonOffset: true, depthWrite: false, emissive: 0x3f9ecc, emissiveIntensity: 0.6 });
+    const rillCore = life.mat(0xd8f6ff, { opacity: 0.5, flat: false, roughness: 0.12, polygonOffset: true, depthWrite: false, emissive: 0x9ae6ff, emissiveIntensity: 0.8 });
+    const streamZ = (x) => 1.42 + Math.sin(x * 0.33 + 0.5) * 0.38;
+    const damp = [];
+    for (let x = -19.2; x <= 19.8; x += 2.2) {
+      const z = streamZ(x);
+      if (!free(life, x, z, 0.3)) continue;
+      life.disc(x, groundY + 0.03, z, 1.45, 0.42, rillMat, { parent: rill, seg: 14 });
+      life.disc(x + 0.25, groundY + 0.036, z + 0.03, 0.86, 0.2, rillCore, { parent: rill, seg: 12 });
+      damp.push(x);
+    }
+    // Bank stones.
+    const stoneGeo = new THREE.IcosahedronGeometry(0.12, 0);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+    const stoneSpots = [];
+    for (let x = -19; x <= 19.5; x += 1.3) {
+      const z = streamZ(x);
+      if (!free(life, x, z, 0.2)) continue;
+      stoneSpots.push([x + (rand() - 0.5) * 0.4, z - 0.5 - rand() * 0.18, 0.6 + rand() * 0.7]);
+      stoneSpots.push([x + (rand() - 0.5) * 0.4, z + 0.5 + rand() * 0.18, 0.55 + rand() * 0.65]);
+    }
+    const stones = new THREE.InstancedMesh(stoneGeo, stoneMat, stoneSpots.length);
+    stones.name = 'Rill bank stones';
+    stones.castShadow = false;
+    const dummy = new THREE.Object3D(); const col = new THREE.Color();
+    const stoneTones = [0x6d7a6a, 0x8a9484, 0x5f7a72, 0x7a8468];
+    stoneSpots.forEach(([sx, sz, ss], i) => {
+      dummy.position.set(sx, groundY + 0.1 * ss, sz);
+      dummy.rotation.set(rand() * 0.4, rand() * TAU, rand() * 0.3);
+      dummy.scale.set(ss * (1 + rand() * 0.4), ss * 0.62, ss * 0.9);
+      dummy.updateMatrix();
+      stones.setMatrixAt(i, dummy.matrix);
+      stones.setColorAt(i, col.setHex(stoneTones[i % 4]).offsetHSL(0, 0, (rand() - 0.5) * 0.06));
+    });
+    stones.instanceMatrix.needsUpdate = true; if (stones.instanceColor) stones.instanceColor.needsUpdate = true;
+    rill.add(stones);
+    // Lily pads and glowing buds.
+    const padGeo = new THREE.CircleGeometry(1, 10);
+    const padMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const padSpots = [];
+    for (let i = 0; i < 26; i += 1) {
+      const x = -18 + rand() * 37.5, z = streamZ(x) + (rand() - 0.5) * 0.44;
+      if (!free(life, x, z, 0.15)) continue;
+      padSpots.push([x, z, 0.16 + rand() * 0.1, rand() * TAU, rand() < 0.38]);
+    }
+    const pads = new THREE.InstancedMesh(padGeo, padMat, padSpots.length);
+    pads.name = 'Rill lily pads';
+    pads.castShadow = false;
+    const padTones = [0x4f9a6a, 0x6ab07a, 0x3f7f66, 0x7aa86a];
+    let buds = 0;
+    padSpots.forEach(([px, pz, s2, rot, hasBud], i) => {
+      dummy.position.set(px, groundY + 0.05, pz);
+      dummy.rotation.set(-Math.PI / 2, 0, rot);
+      dummy.scale.set(s2, s2 * 0.86, 1);
+      dummy.updateMatrix();
+      pads.setMatrixAt(i, dummy.matrix);
+      pads.setColorAt(i, col.setHex(padTones[i % 4]).offsetHSL((rand() - 0.5) * 0.03, 0, (rand() - 0.5) * 0.06));
+      if (hasBud) buds += 1;
+    });
+    pads.instanceMatrix.needsUpdate = true; if (pads.instanceColor) pads.instanceColor.needsUpdate = true;
+    rill.add(pads);
+    const budMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const budGeo = new THREE.IcosahedronGeometry(0.07, 0);
+    const budsMesh = new THREE.InstancedMesh(budGeo, budMat, Math.max(1, buds));
+    budsMesh.name = 'Rill lily buds';
+    let bIdx = 0;
+    const budCols = [0xffd6f0, 0xd8b8ff, 0xffe6a8];
+    padSpots.forEach(([px, pz, s2, rot, hasBud]) => {
+      if (!hasBud || bIdx >= budsMesh.count) return;
+      dummy.position.set(px + 0.04, groundY + 0.08, pz);
+      dummy.rotation.set(0, rot, 0);
+      dummy.scale.setScalar(0.75 + rand() * 0.5);
+      dummy.updateMatrix();
+      budsMesh.setMatrixAt(bIdx, dummy.matrix);
+      budsMesh.setColorAt(bIdx, col.setHex(budCols[bIdx % 3]));
+      bIdx += 1;
+    });
+    budsMesh.count = bIdx;
+    budsMesh.instanceMatrix.needsUpdate = true; if (budsMesh.instanceColor) budsMesh.instanceColor.needsUpdate = true;
+    rill.add(budsMesh);
+    // Reeds at the banks.
+    for (const x of [-16.8, -12.4, -6.6, 3.2, 8.8, 13.6, 18.4]) {
+      const z = streamZ(x) + 0.62;
+      if (!free(life, x, z, 0.2)) continue;
+      life.reed(x, z, 0.55, { y: groundY, parent: rill, materials: [m.leaf, m.leafGold ?? m.leaf] });
+    }
+    // Slow ripple rings drifting down the rill.
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0, depthWrite: false });
+    const rings = [];
+    for (const x of damp) {
+      for (let i = 0; i < 1; i += 1) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 4, 18), ringMat.clone());
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(x + (rand() - 0.5) * 0.8, groundY + 0.04, streamZ(x) + (rand() - 0.5) * 0.2);
+        rill.add(ring);
+        rings.push({ ring, ph: rand() });
+      }
+    }
+    life.animate((t) => {
+      for (const { ring, ph } of rings) {
+        const k = ((t * 0.26 + ph) % 1 + 1) % 1;
+        const s2 = 0.16 + k * 0.5;
+        ring.scale.set(s2, s2 * 0.5, 1);
+        ring.material.opacity = 0.5 * (1 - k) * Math.min(1, k * 6);
+      }
+    });
+  }
+
+  // 2c-iv. Tall glowcap mushrooms, lamp-bright in the understory and border.
+  {
+    const caps = ctx.group('Canopy glowcap grove');
+    caps.userData.noBlocker = true;
+    const capMats = [
+      life.mat(0x6fe6d8, { flat: false, roughness: 0.42, emissive: 0x2fb8a8, emissiveIntensity: 0.8, opacity: 0.95 }),
+      life.mat(0xb48cff, { flat: false, roughness: 0.42, emissive: 0x6a3fd0, emissiveIntensity: 0.75, opacity: 0.95 }),
+      life.mat(0xffd27a, { flat: false, roughness: 0.42, emissive: 0xd08a20, emissiveIntensity: 0.75, opacity: 0.95 }),
+    ];
+    const stalkMat = life.mat(0xe9e2d0, { flat: false, roughness: 0.8 });
+    const poolMat = life.mat(0x9ff0e0, { opacity: 0.18, flat: false, depthWrite: false, emissive: 0x5fd6c8, emissiveIntensity: 0.6, polygonOffset: true });
+    const spots = [
+      [-18.2, 1.8, 1.5], [-13.0, 0.6, 1.2], [-8.6, 0.7, 1.7], [-3.9, 2.15, 1.15], [2.6, 0.5, 1.45],
+      [8.9, 2.1, 1.6], [12.8, 0.6, 1.25], [17.6, 2.0, 1.55], [20.4, 0.8, 1.2],
+      [-15.8, 11.7, 1.3], [-6.4, 11.9, 1.45], [0.8, 12.1, 1.2], [6.9, 11.8, 1.5], [14.6, 12.0, 1.3], [20.0, 11.6, 1.35],
+    ];
+    let ci = 0;
+    for (const [x, z, s2] of spots) {
+      if (!free(life, x, z, 0.5)) continue;
+      const capMat = capMats[ci % 3]; ci += 1;
+      const h = 0.8 * s2 + rand() * 0.4 * s2;
+      ctx.cyl(0.05 * s2, 0.09 * s2, h, stalkMat, x, groundY + h / 2, z, { parent: caps, seg: 6, rot: [(rand() - 0.5) * 0.16, 0, (rand() - 0.5) * 0.16], cast: false });
+      ctx.sphere(0.36 * s2, capMat, x, groundY + h + 0.04 * s2, z, { parent: caps, scale: [1, 0.55, 1], seg: 10, cast: false });
+      ctx.torus(0.28 * s2, 0.03 * s2, capMat, x, groundY + h - 0.02 * s2, z, { parent: caps, rot: [Math.PI / 2, 0, 0], cast: false });
+      life.disc(x, groundY + 0.02, z, 0.8 * s2, 0.55 * s2, poolMat, { parent: caps, receive: false });
+    }
+  }
+
+  // 2c-v. Shelf fungi climbing the great trunk by the viaduct.
+  {
+    const shelf = ctx.group('Canopy trunk fungi');
+    shelf.userData.noBlocker = true;
+    const shelfMats = [m.terracotta, life.mat(0xffc85e, { flat: false, roughness: 0.62, emissive: 0x8a5a12, emissiveIntensity: 0.35 }), life.mat(0xb48cff, { flat: false, roughness: 0.62, emissive: 0x5a3ac0, emissiveIntensity: 0.35 })];
+    const fungi = [[-16.2, 1.1, -1.15], [-16.35, 1.65, -1.22], [-16.3, 2.2, -1.25], [-16.05, 2.8, -1.25], [-15.6, 3.35, -1.3], [-15.0, 3.9, -1.35], [-14.3, 4.45, -1.4], [-13.6, 5.2, -1.45]];
+    fungi.forEach(([x, y, z], i) => {
+      ctx.sphere(0.24 + (i % 3) * 0.05, shelfMats[i % 3], x, y, z, { parent: shelf, scale: [1.9, 0.26, 0.9], rot: [0, 0.35 + (i % 2) * 0.4, (rand() - 0.5) * 0.2], seg: 9, cast: false });
+      if (i % 3 === 0) ctx.sphere(0.06, life.mat(0xffe6a8, { flat: false, emissive: 0xffc060, emissiveIntensity: 1.4 }), x + 0.2, y + 0.12, z + 0.1, { parent: shelf, seg: 6, cast: false });
+    });
+  }
+
+  // 2c-vi. Slanted golden sun shafts falling through the leaf ceiling.
+  {
+    const shafts = ctx.group('Canopy sun shafts');
+    shafts.userData.noBlocker = true;
+    const shaftMat = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const beams = [];
+    for (const [x, z, w, ph] of [[-15.2, 1.4, 2.4, 0.4], [-9.4, 0.6, 2.8, 1.9], [-2.6, 1.8, 2.2, 3.1], [4.2, 0.9, 2.6, 4.4], [10.8, 1.7, 2.4, 5.2], [16.4, 0.7, 2.2, 0.9], [0.4, 9.8, 2.0, 2.6], [12.4, 10.6, 2.0, 3.9]]) {
+      const mm = shaftMat.clone();
+      const mesh = ctx.plane(w, 10.5, mm, x, 5.0, z, { parent: shafts, rot: [-0.34, 0, 0.38], cast: false, receive: false });
+      mesh.renderOrder = 3;
+      beams.push({ mesh, mm, base: 0.055 + rand() * 0.035, ph });
+    }
+    life.animate((t) => {
+      for (const b of beams) b.mm.opacity = b.base * (0.74 + 0.26 * Math.sin(t * 0.24 + b.ph));
+    });
+  }
+
+  // 2c-vii. More residents: leaf-turners, extra moths and beetles.
+  for (const [x, y, z, range, ph, id] of [[-13.2, 2.7, 5.0, 1.5, 0.4, 'turnleafA'], [2.6, 3.1, 7.0, 1.9, 1.7, 'turnleafB'], [12.4, 2.9, 8.8, 1.5, 3.2, 'turnleafC']]) {
+    const c = createCreature('turnleaf', { materials: m });
+    c.position.set(x, y, z);
+    c.scale.setScalar(0.85);
+    c.userData.noBlocker = true;
+    ctx.addActor(id, c, (t) => {
+      c.userData.animate(t);
+      c.position.x = x + Math.sin(t * 0.36 + ph) * range;
+      c.position.y = y + Math.sin(t * 0.7 + ph * 1.7) * 0.32;
+      c.position.z = z + Math.cos(t * 0.29 + ph) * 0.7;
+    });
+  }
+  for (const [x, y, z, id] of [[8.4, 2.7, 4.4, 'mothB'], [-4.6, 2.3, 10.4, 'mothC']]) {
+    const c = createCreature('moth', { materials: m });
+    c.position.set(x, y, z);
+    // Moths hover low enough to trip the decor-collider height test; they are
+    // airborne set dressing, never an obstacle.
+    c.userData.noBlocker = true;
+    ctx.addActor(id, c);
+  }
+  for (const [x, z, id] of [[-12.6, 3.72, 'beetleB'], [14.9, 4.1, 'beetleC']]) {
+    const c = createCreature('beetle', { materials: m });
+    c.position.set(x, 0.2, z);
+    c.scale.setScalar(0.62);
+    c.userData.noBlocker = true;
+    ctx.addActor(id, c);
+  }
+
+  // 2c-viii. Little painted leaf markers on stakes dress the path lips.
+  {
+    const marks = ctx.group('Canopy trail markers');
+    marks.userData.noBlocker = true;
+    const paint = life.mat(0xf2d98a, { flat: false, roughness: 0.7, emissive: 0x8a6a20, emissiveIntensity: 0.22 });
+    for (const [x, z, ry] of [[-16.0, 3.52, 0.2], [-0.9, 3.5, -0.15], [8.6, 3.55, 0.1], [18.2, 3.55, -0.25], [5.2, 6.98, 0.3]]) {
+      if (!free(life, x, z, 0.25)) continue;
+      ctx.cyl(0.045, 0.06, 0.86, m.woodDark, x, 0.15 + 0.43, z, { parent: marks, seg: 6, rot: [0.04, 0, (rand() - 0.5) * 0.1] });
+      ctx.box(0.34, 0.22, 0.05, m.wood, x + 0.1, 0.15 + 0.78, z, { parent: marks, rot: [0, ry, -0.12] });
+      ctx.leaf(x + 0.1, 0.15 + 0.75, z + 0.035, paint, 0.42, [0, 0, 0], marks);
+    }
   }
 
   // ---- 3. Base recipe: flat ground paint, blooms, petals, puddles, air ----

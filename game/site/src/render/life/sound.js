@@ -220,4 +220,268 @@ export default function dress(life) {
       ],
     },
   });
+
+
+  // ---- reference pass: manta rays, sea stacks, seals, wave crests, jetty
+  //      cargo and bunting, a sweeping lighthouse beam, an anemometer mast, a
+  //      mooring float line and the tide-line driftwood ------------------------
+
+  // Two great manta rays gliding over the cobalt water.
+  {
+    const rayTop = life.mat(0x34488f, { roughness: 0.55, flat: true, emissive: 0x121c48, emissiveIntensity: 0.4, side: THREE.DoubleSide });
+    const rayBelly = life.mat(0xf2a85a, { roughness: 0.55, flat: true, emissive: 0x6a3410, emissiveIntensity: 0.45, side: THREE.DoubleSide });
+    const wingGeo = new THREE.BufferGeometry();
+    wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.55, 1.9, 0, -0.12, 1.48, 0, 0.3, 0.58, 0, 0.62, 0, 0, 0.5], 3));
+    wingGeo.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4]);
+    wingGeo.computeVertexNormals();
+    const rays = [];
+    const ray = (cx, cz, y0, scale, phase, dir) => {
+      const g = life.group('Sound manta ray', ctx.root);
+      g.position.set(cx, y0, cz);
+      g.userData.noBlocker = true;
+      g.scale.setScalar(scale);
+      ctx.sphere(0.62, rayTop, 0, 0, 0, { parent: g, seg: 14, scale: [1.7, 0.28, 1.0], cast: false });
+      ctx.sphere(0.5, rayBelly, 0, -0.07, 0.02, { parent: g, seg: 12, scale: [1.55, 0.2, 0.88], cast: false });
+      for (const s of [-1, 1]) {
+        ctx.tube([[0.94, -0.02, s * 0.3], [1.22, -0.05, s * 0.36], [1.36, -0.08, s * 0.3]], 0.04, rayTop, { parent: g, segments: 8, radial: 5, cast: false });
+        ctx.sphere(0.045, m.iron, 0.86, 0.03, s * 0.36, { parent: g, seg: 6, cast: false });
+      }
+      ctx.tube([[-0.9, -0.02, 0], [-1.8, -0.1, 0.04], [-2.7, -0.06, -0.05], [-3.4, 0.02, 0.06]], 0.035, rayTop, { parent: g, segments: 18, radial: 5, cast: false });
+      const wings = [];
+      for (const s of [-1, 1]) {
+        const w = ctx.group('Ray wing', 0.32, 0, 0, g);
+        w.scale.x = s;
+        ctx.mesh(wingGeo, rayTop, 0, 0.02, 0, { parent: w, cast: false });
+        ctx.mesh(wingGeo, rayBelly, 0, -0.03, 0, { parent: w, cast: false });
+        wings.push(w);
+      }
+      rays.push({ g, cx, cz, y0, phase, dir, wings });
+    };
+    ray(-5.5, -6.2, 3.5, 1.25, 0.3, 1);
+    ray(6.0, -8.2, 4.7, 1.05, 2.1, -1);
+    life.animate((t) => {
+      for (const r of rays) {
+        const k = t * 0.085 * r.dir + r.phase;
+        const x = r.cx + Math.cos(k) * 6.4;
+        const z = r.cz + Math.sin(k * 1.4) * 1.5;
+        const dx = -Math.sin(k) * 6.4 * r.dir;
+        const dz = Math.cos(k * 1.4) * 1.5 * 1.4 * r.dir;
+        r.g.position.set(x, r.y0 + Math.sin(t * 0.7 + r.phase) * 0.24, z);
+        r.g.rotation.y = Math.atan2(-dz, dx);
+        r.g.rotation.z = Math.sin(t * 0.5 + r.phase) * 0.1;
+        const flap = Math.sin(t * 1.1 + r.phase * 3) * 0.36;
+        r.wings[0].rotation.z = -flap;
+        r.wings[1].rotation.z = flap;
+      }
+    });
+  }
+
+  // Jutting sea stacks with foam collars and a perched gull.
+  {
+    const g = life.group('Sound sea stacks', ctx.root);
+    g.userData.noBlocker = true;
+    const rockA = life.mat(0x3f4c68, { roughness: 0.92, flat: true });
+    const rockB = life.mat(0x62708a, { roughness: 0.9, flat: true });
+    const foam = life.mat(0xeaf6fa, { opacity: 0.5, flat: false, polygonOffset: true, depthWrite: false });
+    const stack = (x, z, s, sd) => {
+      const r = life.rng(sd);
+      ctx.ico(1.0 * s, rockA, x, seaY + 0.55 * s, z, { parent: g, seg: 8, scale: [1.1 + r() * 0.3, 1.35 + r() * 0.4, 0.9 + r() * 0.25], rot: [r() * 0.3, r() * TAU, r() * 0.2] });
+      ctx.ico(0.66 * s, rockB, x + 0.5 * s, seaY + 0.3 * s, z + 0.18 * s, { parent: g, seg: 7, scale: [0.9, 0.9, 0.8], rot: [0.2, r() * TAU, 0.1] });
+      ctx.ico(0.55 * s, rockA, x - 0.45 * s, seaY + 0.2 * s, z - 0.2 * s, { parent: g, seg: 7, scale: [1.1, 0.8, 0.9], rot: [0, r() * TAU, 0.2] });
+      ctx.sphere(0.52 * s, m.moss, x + 0.1 * s, seaY + 2.02 * s, z - 0.05 * s, { parent: g, seg: 8, scale: [1.0, 0.3, 0.7] });
+      flatArc(x, seaY + 0.022, z, 1.35 * s, 0.05, TAU, 0, foam, 20);
+      flatArc(x + 0.2, seaY + 0.02, z + 0.1, 0.95 * s, 0.035, 1.9, 1.2, foam, 14);
+    };
+    stack(-9.6, -3.9, 1.15, 41);
+    stack(13.9, -5.6, 0.9, 43);
+    stack(15.4, -3.2, 0.62, 47);
+    // A gull perched on the tall stack.
+    const gull = ctx.group('Perched gull', -9.46, seaY + 2.62, -3.95, g);
+    ctx.sphere(0.11, m.ceramic, 0, 0, 0, { parent: gull, seg: 8, scale: [1.5, 0.9, 0.85] });
+    ctx.sphere(0.06, m.ceramic, 0.14, 0.08, 0, { parent: gull, seg: 7 });
+    ctx.cone(0.022, 0.1, m.brass, 0.23, 0.075, 0, { parent: gull, seg: 5, rot: [0, 0, -Math.PI / 2] });
+    ctx.cone(0.09, 0.32, m.iron, -0.16, 0.02, 0, { parent: gull, seg: 5, rot: [0, 0, Math.PI / 2 + 0.35], scale: [1, 0.5, 0.4] });
+  }
+
+  // Two harbour seals bobbing beside the moored skiff.
+  {
+    const g = life.group('Sound harbour seals', ctx.root);
+    g.userData.noBlocker = true;
+    const sealDark = life.mat(0x3a465e, { roughness: 0.42, flat: false, metalness: 0.12 });
+    const sealMid = life.mat(0x5a6884, { roughness: 0.42, flat: false });
+    const foam = life.mat(0xffffff, { opacity: 0.35, flat: false, polygonOffset: true, depthWrite: false });
+    const seals = [];
+    const seal = (x, z, s, ph) => {
+      const sg = ctx.group('Seal', x, seaY, z, g);
+      sg.scale.setScalar(s);
+      ctx.sphere(0.34, sealDark, 0, 0.05, 0, { parent: sg, seg: 12, scale: [1.55, 0.4, 0.72] });
+      ctx.sphere(0.17, sealDark, 0.42, 0.24, 0, { parent: sg, seg: 10, scale: [1.05, 0.95, 0.92] });
+      ctx.sphere(0.075, sealMid, 0.56, 0.2, 0, { parent: sg, seg: 7, scale: [1.1, 0.8, 0.9] });
+      ctx.sphere(0.035, m.iron, 0.63, 0.23, 0, { parent: sg, seg: 6 });
+      for (const sd of [-1, 1]) {
+        ctx.sphere(0.028, m.iron, 0.49, 0.28, sd * 0.1, { parent: sg, seg: 6 });
+        ctx.beam([0.56, 0.18, sd * 0.05], [0.76, 0.15, sd * 0.12], 0.006, 0.004, m.clothCream, { parent: sg, seg: 4, cast: false });
+      }
+      flatArc(x, seaY + 0.022, z + 0.06, 0.52 * s, 0.03, TAU, 0, foam, 16);
+      return { sg, x, z, ph };
+    };
+    seals.push(seal(-3.9, 1.25, 1.0, 0.2));
+    seals.push(seal(-2.6, 1.62, 0.82, 1.9));
+    life.animate((t) => {
+      for (const k of seals) {
+        k.sg.position.y = seaY + Math.sin(t * 0.9 + k.ph) * 0.05;
+        k.sg.position.x = k.x + Math.sin(t * 0.22 + k.ph) * 0.14;
+        k.sg.rotation.z = Math.sin(t * 0.6 + k.ph) * 0.08;
+        k.sg.rotation.y = Math.sin(t * 0.32 + k.ph) * 0.32;
+      }
+    });
+  }
+
+  // Rolling whitecaps crossing the open sea.
+  {
+    const crestGeo = new THREE.TorusGeometry(1, 0.035, 4, 16, Math.PI * 0.62);
+    const crestMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const N = 16;
+    const inst = new THREE.InstancedMesh(crestGeo, crestMat, N);
+    inst.frustumCulled = false; inst.castShadow = false; inst.receiveShadow = false; inst.renderOrder = 1; inst.userData.noBlocker = true;
+    ctx.root.add(inst);
+    const sw = [];
+    for (let i = 0; i < N; i += 1) {
+      sw.push({ x0: -24 + rand() * 48, z: -9 + (i % 5) * 4.1 + (rand() - 0.5) * 1.6, w: 0.9 + rand() * 1.3, sp: 0.5 + rand() * 0.6, ph: rand(), ph2: rand() * 6 });
+    }
+    const cC = new THREE.Color();
+    const dW = new THREE.Object3D();
+    life.animate((t) => {
+      for (let i = 0; i < N; i += 1) {
+        const w = sw[i];
+        const x = ((w.x0 + t * w.sp + 24) % 48 + 48) % 48 - 24;
+        const k = ((t * 0.35 + w.ph) % 1 + 1) % 1;
+        const fade = Math.sin(Math.PI * k);
+        dW.position.set(x, seaY + 0.03, w.z);
+        dW.rotation.set(-Math.PI / 2, 0, 0.1 * Math.sin(t * 0.6 + w.ph2));
+        dW.scale.set(w.w, w.w * 0.4, 1);
+        dW.updateMatrix();
+        inst.setMatrixAt(i, dW.matrix);
+        inst.setColorAt(i, cC.setRGB(0.62 * fade, 0.82 * fade, 0.92 * fade));
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      inst.instanceColor.needsUpdate = true;
+    });
+  }
+
+  // Cargo, rope and bunting on the eastern weather jetty.
+  {
+    const g = life.group('Sound jetty cargo', ctx.root);
+    g.userData.noBlocker = true;
+    ctx.box(0.55, 0.5, 0.55, m.wood, 16.1, 0.775, 2.2, { parent: g, rot: [0, 0.25, 0] });
+    ctx.box(0.58, 0.06, 0.1, m.brass, 16.1, 0.86, 2.2, { parent: g, rot: [0, 0.25, 0], cast: false });
+    ctx.box(0.42, 0.36, 0.44, m.woodDark, 16.2, 1.205, 2.14, { parent: g, rot: [0, -0.15, 0] });
+    ctx.box(0.5, 0.42, 0.46, m.wood, 18.9, 0.735, 2.1, { parent: g, rot: [0, 0.5, 0] });
+    ctx.cyl(0.26, 0.3, 0.7, m.woodDark, 17.2, 0.875, 2.86, { parent: g, seg: 12 });
+    for (const y of [0.64, 0.86, 1.08]) ctx.torus(0.27, 0.022, m.brass, 17.2, y, 2.86, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
+    ctx.torus(0.22, 0.06, m.clothCream, 18.3, 0.585, 2.9, { parent: g, rot: [Math.PI / 2, 0, 0.2], seg: 12 });
+    ctx.beam([16.6, 0.585, 2.05], [19.2, 0.56, 1.95], 0.035, 0.035, m.wood, { parent: g, seg: 6 });
+    ctx.sphere(0.16, m.wood, 19.3, 0.56, 1.95, { parent: g, scale: [1.25, 0.2, 0.7], seg: 8 });
+    ctx.cyl(0.12, 0.1, 0.26, m.copper, 17.25, 0.655, 2.02, { parent: g, seg: 10 });
+    // Bunting strung between the two jetty lantern posts.
+    const cord = [];
+    for (let i = 0; i <= 8; i += 1) {
+      const k = i / 8;
+      cord.push([15.65 + 3.9 * k, 1.02 - Math.sin(Math.PI * k) * 0.22, 2.03 + Math.sin(k * 3.1) * 0.04]);
+    }
+    ctx.tube(cord, 0.012, m.clothCream, { parent: g, segments: 20, radial: 4, cast: false });
+    for (let i = 1; i < 8; i += 1) {
+      const k = i / 8;
+      const fx = 15.65 + 3.9 * k, fy = 1.02 - Math.sin(Math.PI * k) * 0.22, fz = 2.03;
+      const mat = i % 3 === 0 ? m.cloth : i % 3 === 1 ? m.lamp : m.clothCream;
+      ctx.cone(0.11, 0.26, mat, fx, fy - 0.13, fz, { parent: g, seg: 3, rot: [Math.PI, 0, 0], cast: false, scale: [1, 1, 0.35] });
+    }
+  }
+
+  // Sweeping lighthouse beam and a spinning anemometer mast on the far shore.
+  {
+    const bg = life.group('Sound lighthouse beam', ctx.root);
+    bg.position.set(22.6, 5.6, -12.9);
+    bg.userData.noBlocker = true;
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.075, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (const s of [0, 1]) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.3, 0, 13, -1.6, 0, 13, 1.6, 0, 0, 0.3, 0], 3));
+      geo.setIndex([0, 1, 2, 0, 2, 3]);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, beamMat);
+      mesh.rotation.y = s * Math.PI + 0.3;
+      mesh.renderOrder = 3;
+      mesh.castShadow = false;
+      bg.add(mesh);
+    }
+    life.animate((t) => { bg.rotation.y = t * 0.28; });
+
+    const g = life.group('Sound anemometer mast', ctx.root);
+    g.userData.noBlocker = true;
+    const steel = life.mat(0x7c86a0, { roughness: 0.7, flat: false });
+    const mx = 15.2, mz = -15.6, mh = 4.3;
+    for (let i = 0; i < 3; i += 1) {
+      const a = (i / 3) * TAU + 0.4;
+      ctx.beam([mx + Math.cos(a) * 1.0, 0.12, mz + Math.sin(a) * 0.4], [mx, mh, mz], 0.04, 0.032, steel, { parent: g, seg: 5, cast: false });
+    }
+    ctx.beam([mx - 0.6, mh * 0.8, mz], [mx + 0.6, mh * 0.8, mz], 0.032, 0.032, steel, { parent: g, seg: 5, cast: false });
+    ctx.cone(0.16, 0.42, m.coral, mx + 0.72, mh * 0.8 - 0.08, mz, { parent: g, seg: 3, rot: [0, 0, Math.PI / 2 + 0.15], cast: false, scale: [1, 1, 0.3] });
+    const rotor = ctx.group('Anemometer cups', 0, 0, 0, g);
+    rotor.position.set(mx, mh + 0.22, mz);
+    ctx.cyl(0.025, 0.03, 0.5, steel, 0, -0.25, 0, { parent: rotor, seg: 6 });
+    for (let i = 0; i < 3; i += 1) {
+      const a = (i / 3) * TAU;
+      ctx.beam([0, 0, 0], [Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42], 0.014, 0.012, steel, { parent: rotor, seg: 4, cast: false });
+      ctx.sphere(0.075, m.brass, Math.cos(a) * 0.46, 0.01, Math.sin(a) * 0.46, { parent: rotor, seg: 7, cast: false, scale: [1, 0.7, 1] });
+    }
+    ctx.sphere(0.07, m.lamp, mx, mh + 0.5, mz, { parent: g, seg: 6, cast: false });
+    life.animate((t) => { rotor.rotation.y = t * 2.6; });
+  }
+
+  // Tide-line driftwood, loose planks and a drifting bottle in the south gutter.
+  {
+    const g = life.group('Sound tide line', ctx.root);
+    g.userData.noBlocker = true;
+    const logMat = life.mat(0x7c6a5e, { roughness: 0.9, flat: false });
+    const logMat2 = life.mat(0x988676, { roughness: 0.9, flat: false });
+    const logs = [[-8.6, 7.6, 1.5, 0.1], [-2.6, 7.9, 1.1, -0.2], [4.4, 7.7, 1.4, 0.16], [10.8, 7.85, 1.2, -0.1], [13.6, 7.4, 0.9, 0.3]];
+    for (const [x, z, len, ry] of logs) {
+      const dx = Math.cos(ry) * len * 0.5, dz = Math.sin(ry) * len * 0.5;
+      ctx.beam([x - dx, seaY + 0.055, z - dz], [x + dx, seaY + 0.055, z + dz], 0.09, 0.07, logMat, { parent: g, seg: 8 });
+      ctx.beam([x + dx, seaY + 0.055, z + dz], [x + dx + Math.cos(ry + 0.5) * 0.3, seaY + 0.07, z + dz + Math.sin(ry + 0.5) * 0.3], 0.06, 0.02, logMat2, { parent: g, seg: 6, cast: false });
+    }
+    for (const [x, z, ry, len] of [[-4.8, 8.3, 0.4, 0.75], [6.8, 8.45, -0.3, 0.62], [12.4, 8.1, 0.8, 0.7]]) {
+      ctx.box(len, 0.05, 0.16, m.wood, x, seaY + 0.045, z, { parent: g, rot: [0, -ry, 0.04], cast: false });
+    }
+    ctx.sphere(0.12, m.coral, 1.8, seaY + 0.06, 8.15, { parent: g, seg: 7, cast: false, scale: [1, 0.8, 1] });
+    ctx.cyl(0.035, 0.05, 0.24, m.glassWarm, 8.9, seaY + 0.06, 7.6, { parent: g, seg: 7, rot: [Math.PI / 2, 0, 0.5], cast: false });
+    ctx.cyl(0.022, 0.03, 0.07, m.wood, 9.02, seaY + 0.065, 7.66, { parent: g, seg: 6, rot: [Math.PI / 2, 0, 0.5], cast: false });
+    const fleck = life.mat(0xeaf6fa, { opacity: 0.42, flat: false, polygonOffset: true, depthWrite: false });
+    for (let i = 0; i < 10; i += 1) {
+      const x = -12 + i * 2.6 + (rand() - 0.5) * 0.9, z = 7.5 + rand() * 1.2;
+      life.disc(x, seaY + 0.018, z, 0.24 + rand() * 0.22, 0.04 + rand() * 0.03, fleck, { rot: rand() * TAU, seg: 8, receive: false, parent: g });
+    }
+  }
+
+  // A rope of mooring floats curving off the dock's west corner.
+  {
+    const g = life.group('Sound mooring floats', ctx.root);
+    g.userData.noBlocker = true;
+    const floatMat = life.mat(0xe2503a, { roughness: 0.55, emissive: 0x3a0d08, emissiveIntensity: 0.25 });
+    const floatMat2 = life.mat(0xf2e6cc, { roughness: 0.6 });
+    const pts = [[-14.3, 7.1], [-15.0, 6.0], [-15.4, 4.8], [-14.9, 3.5], [-14.0, 2.4]];
+    const cord = [];
+    const bob = [];
+    pts.forEach(([x, z], i) => {
+      cord.push([x, seaY + 0.07, z]);
+      const mesh = ctx.sphere(0.15, floatMat, x, seaY + 0.05, z, { parent: g, seg: 8, cast: false, scale: [1, 0.75, 1] });
+      ctx.cyl(0.02, 0.025, 0.16, floatMat2, x, seaY + 0.15, z, { parent: g, seg: 5, cast: false });
+      bob.push({ mesh, y: seaY + 0.05, ph: i * 1.1 });
+    });
+    ctx.tube(cord, 0.02, m.clothCream, { parent: g, segments: 20, radial: 4, cast: false });
+    life.animate((t) => {
+      for (const b of bob) b.mesh.position.y = b.y + Math.sin(t * 1.2 + b.ph) * 0.03;
+    });
+  }
 }

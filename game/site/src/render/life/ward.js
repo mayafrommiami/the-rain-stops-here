@@ -434,4 +434,306 @@ export default function dress(life) {
   life.butterflies({ box: { minX: 4.2, maxX: 12.6, minZ: 0.2, maxZ: 9.0 }, count: 4, colors: [0xb9f3ff, 0xffe9b0, 0xffd0dc], y: 1.15, scale: 0.9 });
   life.drifters({ box: { minX: -20, maxX: -3.6, minZ: -4, maxZ: 11 }, count: 10, colors: [0xa8e6e0, 0xffe3c8, 0xcfe9ff, 0xffd0dc], y: WATER_Y + 0.4, height: 3.8, size: 0.07, speed: 0.7, fall: 0.16, wind: 1.4 });
   life.drifters({ box: { minX: 4.2, maxX: 10.6, minZ: -4, maxZ: 8.5 }, count: 8, colors: [0xa8e6e0, 0xffe3c8, 0xcfe9ff, 0xffd0dc], y: WATER_Y + 0.4, height: 3.8, size: 0.07, speed: 0.7, fall: 0.16, wind: 1.4 });
+
+
+  // ---- 11. Reference pass: wisteria drapes and hanging baskets over the
+  //         arcade, the drowned cafe table, herons, a moored pontoon and
+  //         skiff, a duck family, dragonflies and rising bubbles -------------
+
+  // Wisteria racemes dripping from the garland wires over the flood.
+  {
+    const g = life.group('Ward wisteria drapes', ctx.root);
+    g.userData.noBlocker = true;
+    const vineMat = life.mat(0x4c5a45, { roughness: 0.86, flat: false });
+    const bloomGeo = new THREE.SphereGeometry(1, 6, 5);
+    const bloomMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, flatShading: true, emissive: 0x1e1436, emissiveIntensity: 0.35 });
+    const bloomSpots = [];
+    const tone = [0xc9aef2, 0xa587e6, 0xe3d2fa, 0xb79ae8];
+    const clusters = [
+      [-14.8, 2.5, 2.68], [-13.4, 2.5, 2.7], [-11.6, 2.5, 2.66], [-10.6, 2.5, 2.7],
+      [-8.9, 2.5, 2.66], [-6.2, 2.5, 2.7], [-5.2, 2.5, 2.66], [5.3, 2.5, 2.7],
+      [6.2, 2.5, 2.66], [8.4, 2.5, 2.7], [9.3, 2.5, 2.66], [10.6, 2.5, 2.7],
+      [12.8, 2.5, 2.66], [-12.4, 7.62, 2.66], [-11.2, 7.62, 2.7],
+    ];
+    clusters.forEach(([x, z, top], i) => {
+      const lean = (rand() - 0.5) * 0.5;
+      const drop = 1.05 + rand() * 0.65;
+      ctx.tube([[x, top, z], [x + lean * 0.16, top - 0.1, z + 0.02], [x + lean * 0.4, top - 0.22, z + 0.05]], 0.022, vineMat, { parent: g, segments: 8, radial: 4, cast: false });
+      const n = 12 + Math.floor(rand() * 5);
+      for (let k = 0; k < n; k += 1) {
+        const t = k / (n - 1);
+        const s = (0.105 - t * 0.058) * (0.85 + rand() * 0.3);
+        bloomSpots.push({ x: x + lean * (0.2 + t * 0.55) + Math.sin(t * 5 + i * 1.3) * 0.055, y: top - 0.16 - t * drop, z: z + 0.04 + t * 0.12 + Math.cos(t * 3.2 + i) * 0.03, sx: s, sy: s * 0.82, hex: tone[(k + i) % tone.length] });
+      }
+      for (let k = 0; k < 2; k += 1) {
+        ctx.leaf(x + (rand() - 0.5) * 0.4, top - 0.05 - k * 0.07, z + (rand() - 0.5) * 0.14, k % 2 ? m.leaf : m.moss, 0.3 + rand() * 0.12, [1.0 + rand() * 0.4, rand() * TAU, 0.2], g);
+      }
+    });
+    const inst = new THREE.InstancedMesh(bloomGeo, bloomMat, bloomSpots.length);
+    inst.castShadow = false; inst.receiveShadow = false; inst.frustumCulled = false; inst.userData.noBlocker = true;
+    const dTmp = new THREE.Object3D(), cTmp = new THREE.Color();
+    bloomSpots.forEach((b, i) => {
+      dTmp.position.set(b.x, b.y, b.z);
+      dTmp.rotation.set(0, i * 0.7, 0);
+      dTmp.scale.set(b.sx, b.sy, b.sx);
+      dTmp.updateMatrix();
+      inst.setMatrixAt(i, dTmp.matrix);
+      inst.setColorAt(i, cTmp.setHex(b.hex));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.instanceColor.needsUpdate = true;
+    g.add(inst);
+  }
+
+  // Hanging flower baskets on the garland posts.
+  {
+    const g = life.group('Ward hanging baskets', ctx.root);
+    g.userData.noBlocker = true;
+    const basketMat = life.mat(0x4a5a44, { roughness: 0.9, flat: false });
+    const bloomGeo = new THREE.SphereGeometry(1, 6, 5);
+    const bloomMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, flatShading: true });
+    const spots = [];
+    const tones = [0xffd98a, 0xffb0c2, 0xfff2dc, 0xf09a6a, 0xd9c4ff];
+    for (const [x, z] of [[-15.4, 2.36], [-4.6, 2.36], [4.6, 2.36], [10.0, 2.36], [-12.8, 7.48], [-4.2, 7.48]]) {
+      ctx.cyl(0.2, 0.13, 0.2, basketMat, x, 2.22, z, { parent: g, seg: 9 });
+      ctx.torus(0.17, 0.022, m.brass, x, 2.33, z, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 10, cast: false });
+      ctx.cyl(0.012, 0.012, 0.34, basketMat, x, 2.5, z, { parent: g, seg: 4, cast: false });
+      for (let k = 0; k < 3; k += 1) {
+        const a = k * 2.1 + rand();
+        ctx.leaf(x + Math.cos(a) * 0.14, 2.1, z + Math.sin(a) * 0.14, k % 2 ? m.leaf : m.moss, 0.34 + rand() * 0.14, [2.3 + rand() * 0.5, a, 0.2], g);
+      }
+      for (let k = 0; k < 8; k += 1) {
+        const a = rand() * TAU, r = 0.05 + rand() * 0.2;
+        spots.push({ x: x + Math.cos(a) * r, y: 2.3 + rand() * 0.16, z: z + Math.sin(a) * r, sx: 0.06 + rand() * 0.03, hex: tones[(k + Math.round(x)) % tones.length] });
+      }
+      for (let k = 0; k < 3; k += 1) {
+        const a = k * 2.2 + 0.4;
+        spots.push({ x: x + Math.cos(a) * 0.24, y: 2.04 - k * 0.06, z: z + Math.sin(a) * 0.24, sx: 0.05, hex: tones[(k + 1) % tones.length] });
+      }
+    }
+    const inst = new THREE.InstancedMesh(bloomGeo, bloomMat, spots.length);
+    inst.castShadow = false; inst.receiveShadow = false; inst.frustumCulled = false; inst.userData.noBlocker = true;
+    const dTmp = new THREE.Object3D(), cTmp = new THREE.Color();
+    spots.forEach((b, i) => {
+      dTmp.position.set(b.x, b.y, b.z);
+      dTmp.rotation.set(0, i, 0);
+      dTmp.scale.setScalar(b.sx);
+      dTmp.updateMatrix();
+      inst.setMatrixAt(i, dTmp.matrix);
+      inst.setColorAt(i, cTmp.setHex(b.hex));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.instanceColor.needsUpdate = true;
+    g.add(inst);
+  }
+
+  // (b) A drowned cafe table: half-sunk table, cloth, tea set and bent chairs.
+  {
+    const g = life.group('Drowned cafe table', ctx.root);
+    g.position.set(11.8, WATER_Y, 0.15);
+    g.userData.noBlocker = true;
+    ctx.cyl(0.72, 0.72, 0.06, m.woodDark, 0, 0.34, 0, { parent: g, seg: 18 });
+    ctx.cyl(0.8, 0.84, 0.045, m.clothCream, 0, 0.355, 0, { parent: g, seg: 18, cast: false });
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i / 12) * TAU;
+      ctx.leaf(Math.cos(a) * 0.82, 0.33 + Math.sin(i * 2.3) * 0.02, Math.sin(a) * 0.82, m.clothCream, 0.34, [Math.PI * 0.55 + 0.12 * Math.sin(i), -a + Math.PI / 2, 0], g);
+    }
+    ctx.cyl(0.08, 0.11, 0.5, m.woodDark, 0, 0.08, 0, { parent: g, seg: 8 });
+    // Teapot with spout, handle and lid knob.
+    ctx.sphere(0.17, m.ceramic, 0.14, 0.52, -0.06, { parent: g, seg: 10, scale: [1.1, 0.9, 1] });
+    ctx.tube([[0.28, 0.52, -0.06], [0.4, 0.57, -0.06], [0.45, 0.66, -0.06]], 0.028, m.ceramic, { parent: g, segments: 8, radial: 5, cast: false });
+    ctx.torus(0.1, 0.022, m.ceramic, 0.02, 0.55, -0.06, { parent: g, arc: Math.PI * 1.3, rot: [0, 0, 0.4], seg: 10, cast: false });
+    ctx.sphere(0.05, m.brass, 0.14, 0.69, -0.06, { parent: g, seg: 6, cast: false });
+    // Three cups and saucers, one tipped into the flood.
+    const cups = [[-0.28, 0.42, 0.18, 0.5], [-0.05, 0.42, 0.34, -0.3], [0.3, 0.42, 0.3, 1.1]];
+    for (const [cx, cy, cz, rot] of cups) {
+      ctx.cyl(0.13, 0.13, 0.02, m.ceramic, cx, cy - 0.02, cz, { parent: g, seg: 10, cast: false });
+      ctx.cyl(0.06, 0.045, 0.07, m.ceramic, cx, cy + 0.03, cz, { parent: g, seg: 8, rot: [0, rot, 0] });
+      ctx.circle(0.05, teaMat, cx, cy + 0.067, cz, { parent: g, rot: [-Math.PI / 2, 0, 0], seg: 8 });
+    }
+    const tip = ctx.group('Tipped cup', 0.92, 0.02, 0.62, g);
+    tip.rotation.set(0.9, 0.4, 0.5);
+    ctx.cyl(0.06, 0.05, 0.075, m.ceramic, 0, 0, 0, { parent: tip, seg: 8 });
+    ctx.circle(0.05, teaMat, 0, 0.038, 0, { parent: tip, rot: [-Math.PI / 2, 0, 0], seg: 8 });
+    // Cake stand with a little iced cake.
+    ctx.cyl(0.15, 0.17, 0.025, m.brass, -0.22, 0.43, -0.28, { parent: g, seg: 12, cast: false });
+    ctx.cyl(0.03, 0.04, 0.07, m.brass, -0.22, 0.39, -0.28, { parent: g, seg: 6, cast: false });
+    ctx.cyl(0.12, 0.12, 0.09, m.clothCream, -0.22, 0.47, -0.28, { parent: g, seg: 12 });
+    ctx.sphere(0.03, m.coral, -0.22, 0.53, -0.28, { parent: g, seg: 6, cast: false });
+    // Bent cafe chairs, one on the far side, one half under the water.
+    const chair = (cx, cy, cz, ry, tilt) => {
+      const c = ctx.group('Drowned cafe chair', cx, cy, cz, g);
+      c.rotation.set(tilt, ry, 0.1);
+      for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) ctx.cyl(0.022, 0.028, 0.46, m.iron, lx, 0.23, lz, { parent: c, seg: 6 });
+      ctx.cyl(0.26, 0.26, 0.045, m.wood, 0, 0.48, 0, { parent: c, seg: 10 });
+      for (const lx of [-0.17, 0, 0.17]) ctx.cyl(0.02, 0.02, 0.42, m.iron, lx, 0.7, -0.22, { parent: c, seg: 5 });
+      ctx.box(0.42, 0.07, 0.04, m.wood, 0, 0.82, -0.22, { parent: c });
+      ctx.box(0.42, 0.07, 0.04, m.wood, 0, 0.65, -0.22, { parent: c });
+    };
+    chair(-0.95, -0.18, 0.16, 0.9, 0.26);
+    chair(0.5, -0.22, -0.92, -0.6, -0.34);
+    // Candle lantern on the table.
+    ctx.cyl(0.055, 0.07, 0.12, m.glassWarm, -0.42, 0.46, 0.02, { parent: g, seg: 8, cast: false });
+    ctx.sphere(0.032, m.lamp, -0.42, 0.45, 0.02, { parent: g, seg: 6, cast: false });
+    paint(11.8, 0.15, 1.5, 1.1, 0xffb670, 0.16, { lift: 0.0095 });
+    life.animate((t) => {
+      g.position.y = WATER_Y + Math.sin(t * 1.05) * 0.018;
+      g.rotation.z = Math.sin(t * 0.85) * 0.028;
+      g.rotation.x = Math.cos(t * 0.7) * 0.022;
+    });
+  }
+
+  // Herons standing in the shallows at the raft edges.
+  {
+    const g = life.group('Ward herons', ctx.root);
+    g.userData.noBlocker = true;
+    const feather = life.mat(0x9aa8b8, { roughness: 0.8, flat: false });
+    const feather2 = life.mat(0xdde6ee, { roughness: 0.8, flat: false });
+    const legMat = life.mat(0xc98a4a, { roughness: 0.6, flat: false });
+    const heron = (x, z, ry, s, ph) => {
+      const h = ctx.group('Heron', x, WATER_Y, z, g);
+      h.rotation.y = ry;
+      h.scale.setScalar(s);
+      for (const sx of [-0.07, 0.07]) {
+        ctx.cyl(0.018, 0.024, 0.62, legMat, sx, 0.31, 0, { parent: h, seg: 5, cast: false });
+        ctx.sphere(0.04, legMat, sx, 0.01, 0.05, { parent: h, seg: 5, cast: false, scale: [1.4, 0.3, 1.6] });
+      }
+      ctx.sphere(0.24, feather, 0, 0.7, 0, { parent: h, seg: 12, scale: [1.35, 1.0, 0.78] });
+      ctx.sphere(0.16, feather2, 0.1, 0.66, 0.06, { parent: h, seg: 10, scale: [1.5, 0.7, 0.72] });
+      ctx.tube([[0.16, 0.82, 0], [0.3, 1.02, 0], [0.22, 1.2, 0], [0.3, 1.34, 0]], 0.045, feather2, { parent: h, segments: 14, radial: 6 });
+      ctx.sphere(0.09, feather2, 0.33, 1.37, 0, { parent: h, seg: 8, scale: [1.2, 0.95, 0.85] });
+      ctx.cone(0.03, 0.34, legMat, 0.53, 1.35, 0, { parent: h, seg: 5, rot: [0, 0, -Math.PI / 2] });
+      ctx.sphere(0.02, m.iron, 0.38, 1.4, 0.06, { parent: h, seg: 5 });
+      ctx.tube([[-0.2, 0.72, 0], [-0.42, 0.62, 0.05], [-0.56, 0.48, 0.02]], 0.06, feather, { parent: h, segments: 8, radial: 5, cast: false });
+      return { h, x, z, ph };
+    };
+    const herons = [heron(-10.9, 1.9, -0.3, 1.0, 0.3), heron(-15.2, 7.8, 2.6, 0.9, 1.4)];
+    life.animate((t) => {
+      for (const k of herons) {
+        k.h.rotation.z = Math.sin(t * 0.5 + k.ph) * 0.03;
+        k.h.position.y = WATER_Y + 0.01 + Math.sin(t * 0.7 + k.ph) * 0.008;
+      }
+    });
+  }
+
+  // A moored maintenance pontoon with barrels, a crate, a stove pipe and a lamp.
+  {
+    const g = life.group('Ward moored pontoon', ctx.root);
+    g.position.set(4.2, 0.0, -1.6);
+    g.userData.noBlocker = true;
+    const deck = ctx.group('Pontoon deck', 0, 0, 0, g);
+    for (let i = 0; i < 7; i += 1) ctx.box(0.32, 0.09, 1.42, i % 3 === 0 ? m.woodDark : m.wood, -0.96 + i * 0.32, 0.16, 0, { parent: deck, rot: [0, 0, (i % 2 ? 0.02 : -0.015)] });
+    ctx.box(2.34, 0.09, 0.12, m.woodDark, 0, 0.19, -0.68, { parent: deck });
+    ctx.box(2.34, 0.09, 0.12, m.woodDark, 0, 0.19, 0.68, { parent: deck });
+    for (const [bx, bz] of [[-0.72, -0.5], [0.68, 0.48]]) {
+      ctx.cyl(0.26, 0.26, 0.72, m.woodDark, bx, 0.07, bz, { parent: deck, rot: [0, 0, Math.PI / 2], seg: 12 });
+      ctx.torus(0.27, 0.035, m.brass, bx, 0.07, bz, { parent: deck, rot: [0, 0, Math.PI / 2], seg: 12 });
+    }
+    ctx.box(0.5, 0.42, 0.5, m.brickDark, 0.52, 0.4, -0.32, { parent: deck });
+    ctx.cyl(0.11, 0.13, 0.62, m.iron, 0.52, 0.9, -0.32, { parent: deck, seg: 8 });
+    ctx.torus(0.15, 0.035, m.iron, 0.52, 1.2, -0.32, { parent: deck, rot: [Math.PI / 2, 0, 0], seg: 10 });
+    ctx.box(0.46, 0.34, 0.4, m.wood, -0.56, 0.37, 0.34, { parent: deck, rot: [0, 0.25, 0] });
+    ctx.box(0.48, 0.05, 0.1, m.brass, -0.56, 0.42, 0.34, { parent: deck, rot: [0, 0.25, 0], cast: false });
+    ctx.torus(0.2, 0.055, m.clothCream, -0.22, 0.25, -0.42, { parent: deck, rot: [Math.PI / 2, 0, 0.2], seg: 12 });
+    ctx.torus(0.13, 0.05, m.clothCream, -0.22, 0.31, -0.42, { parent: deck, rot: [Math.PI / 2, 0, -0.1], seg: 12 });
+    ctx.box(0.62, 0.06, 0.46, m.cloth, -0.1, 0.245, 0.56, { parent: deck, rot: [0, -0.2, 0] });
+    ctx.cyl(0.035, 0.045, 1.2, m.iron, 0.96, 0.8, 0.5, { parent: deck, seg: 6 });
+    ctx.sphere(0.1, m.lamp, 0.96, 1.46, 0.5, { parent: deck, seg: 8, cast: false });
+    ctx.cyl(0.12, 0.05, 0.08, m.iron, 0.96, 1.57, 0.5, { parent: deck, seg: 8, cast: false });
+    paint(4.2, -1.6, 1.35, 1.0, 0xffbe76, 0.14, { lift: 0.0095 });
+    life.steam(4.72, 1.35, -1.92, { count: 4, color: 0xdcf1ee, opacity: 0.14, height: 1.8, size: 0.22, spread: 0.3, life: 3.4 });
+    life.animate((t) => {
+      deck.position.y = Math.sin(t * 0.95) * 0.025;
+      deck.rotation.z = Math.sin(t * 0.8) * 0.026;
+      deck.rotation.x = Math.cos(t * 0.66) * 0.018;
+    });
+  }
+
+  // A moored skiff beside the west boardwalk, rope to a bollard.
+  {
+    const g = life.group('Ward moored skiff', ctx.root);
+    g.position.set(-12.2, 0.03, 2.35);
+    g.userData.noBlocker = true;
+    ctx.sphere(0.9, m.woodDark, 0, 0.12, 0, { parent: g, scale: [1.75, 0.34, 0.62], seg: 16 });
+    ctx.sphere(0.72, m.wood, 0, 0.2, 0.04, { parent: g, scale: [1.66, 0.22, 0.5], seg: 14 });
+    ctx.torus(0.62, 0.07, m.brass, 0, 0.2, 0, { parent: g, rot: [Math.PI / 2, 0, 0], scale: [1.5, 1, 0.6], seg: 16, cast: false });
+    ctx.box(1.25, 0.06, 0.42, m.wood, -0.05, 0.28, 0, { parent: g });
+    ctx.tube([[0.55, 0.24, -0.2], [1.25, 0.34, -0.32], [1.72, 0.5, -0.34], [1.88, 0.74, -0.3], [1.7, 0.92, -0.26]], 0.055, m.woodDark, { parent: g, segments: 18 });
+    ctx.beam([-0.7, 0.36, 0.34], [0.9, 0.38, 0.28], 0.03, 0.03, m.wood, { parent: g, seg: 6 });
+    ctx.sphere(0.19, m.wood, -0.82, 0.36, 0.34, { parent: g, scale: [1.2, 0.24, 0.7], seg: 8 });
+    ctx.tube([[0.9, 0.28, -0.2], [1.35, 0.4, -0.5], [2.0, 0.62, -0.82]], 0.022, m.clothCream, { parent: g, segments: 12 });
+    ctx.cyl(0.05, 0.07, 0.9, m.iron, 2.0, 0.45, -0.82, { parent: g, seg: 6 });
+    ctx.sphere(0.08, m.brass, 2.0, 0.92, -0.82, { parent: g, seg: 6 });
+    ctx.cyl(0.025, 0.03, 0.55, m.iron, -0.72, 0.56, -0.2, { parent: g, seg: 5 });
+    ctx.sphere(0.085, m.lamp, -0.72, 0.86, -0.2, { parent: g, seg: 7, cast: false });
+    ctx.cyl(0.1, 0.035, 0.06, m.iron, -0.72, 0.95, -0.2, { parent: g, seg: 7, cast: false });
+    paint(-12.2, 2.35, 1.15, 0.85, 0xffbe76, 0.13, { lift: 0.0095 });
+    life.animate((t) => {
+      g.position.y = 0.03 + Math.sin(t * 1.15) * 0.02;
+      g.rotation.z = Math.sin(t * 0.9) * 0.035;
+      g.rotation.x = Math.cos(t * 0.78) * 0.025;
+    });
+  }
+
+  // A duck family paddling the south gutter between the lotus rafts.
+  {
+    const g = life.group('Ward duck family', ctx.root);
+    g.userData.noBlocker = true;
+    const bodyMat = life.mat(0x8a6a4a, { roughness: 0.8, flat: false });
+    const headMat = life.mat(0x3f6e58, { roughness: 0.6, flat: false, metalness: 0.2 });
+    const beakMat = life.mat(0xf2a23c, { roughness: 0.5, flat: false });
+    const duck = (x, z, s, drake, ph) => {
+      const d = ctx.group('Duck', x, WATER_Y + 0.01, z, g);
+      d.scale.setScalar(s);
+      ctx.sphere(0.22, bodyMat, 0, 0.1, 0, { parent: d, seg: 10, scale: [1.35, 0.72, 0.82] });
+      ctx.sphere(0.13, drake ? headMat : bodyMat, 0.26, 0.27, 0, { parent: d, seg: 9, scale: [1, 1.05, 0.9] });
+      ctx.cone(0.05, 0.14, beakMat, 0.4, 0.25, 0, { parent: d, seg: 6, rot: [0, 0, -Math.PI / 2] });
+      ctx.cone(0.1, 0.28, bodyMat, -0.34, 0.17, 0, { parent: d, seg: 6, rot: [0, 0, Math.PI / 2 + 0.5] });
+      ctx.sphere(0.026, m.iron, 0.32, 0.31, 0.09, { parent: d, seg: 6 });
+      ctx.sphere(0.026, m.iron, 0.32, 0.31, -0.09, { parent: d, seg: 6 });
+      return { d, x, z, ph };
+    };
+    const ducks = [duck(6.7, 8.05, 1.0, true, 0.2), duck(7.35, 8.24, 0.72, false, 1.4), duck(7.86, 8.02, 0.68, false, 2.6)];
+    life.animate((t) => {
+      for (const k of ducks) {
+        k.d.position.x = k.x + Math.sin(t * 0.28 + k.ph) * 0.45;
+        k.d.position.z = k.z + Math.cos(t * 0.22 + k.ph) * 0.16;
+        k.d.position.y = WATER_Y + 0.012 + Math.sin(t * 1.7 + k.ph) * 0.014;
+        k.d.rotation.z = Math.sin(t * 1.25 + k.ph) * 0.05;
+        k.d.rotation.y = Math.cos(t * 0.28 + k.ph) * 0.25;
+      }
+    });
+  }
+
+  // Rising bubbles over the cafe, the pontoon and the nearest rafts.
+  {
+    const bubbleGeo = new THREE.SphereGeometry(1, 6, 4);
+    const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xd6f4f0, transparent: true, opacity: 0.62, depthWrite: false });
+    const spots = [];
+    const cols = [[11.8, 0.15, 1.4, 0.9], [4.2, -1.6, 1.5, 1.0], [-13.8, 1.2, 1.1, 0.7], [13.0, 1.9, 1.2, 0.7], [-8.4, 2.0, 1.0, 0.6]];
+    for (const [cx, cz, rx, rz] of cols) for (let i = 0; i < 7; i += 1) {
+      spots.push({ cx: cx + (rand() - 0.5) * rx * 2, cz: cz + (rand() - 0.5) * rz * 2, r: 0.028 + rand() * 0.045, sp: 0.14 + rand() * 0.16, ph: rand(), wob: rand() * TAU });
+    }
+    const inst = new THREE.InstancedMesh(bubbleGeo, bubbleMat, spots.length);
+    inst.frustumCulled = false; inst.castShadow = false; inst.receiveShadow = false; inst.renderOrder = 2;
+    inst.userData.noBlocker = true;
+    ctx.root.add(inst);
+    const bd = new THREE.Object3D();
+    life.animate((t) => {
+      spots.forEach((b, i) => {
+        const k = ((t * b.sp + b.ph) % 1 + 1) % 1;
+        bd.position.set(b.cx + Math.sin(t * 1.3 + b.wob) * 0.07 * k, WATER_Y + 0.02 + k * 0.55, b.cz + Math.cos(t * 1.1 + b.wob) * 0.05 * k);
+        const s = b.r * (0.5 + k * 0.9) * (k > 0.9 ? (1 - k) * 10 : 1);
+        bd.scale.setScalar(Math.max(0.001, s));
+        bd.updateMatrix();
+        inst.setMatrixAt(i, bd.matrix);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  // Dragonflies skimming the open water.
+  life.butterflies({ box: { minX: -15, maxX: 14, minZ: -1.4, maxZ: 2.2 }, count: 7, colors: [0x9be8df, 0x6fd0d8, 0xffd98a], y: 0.78, scale: 0.62, radius: 1.7, exclude: (x, z) => Math.hypot(x - 11.8, z - 0.15) < 0.9 });
+  life.glows(11.8, 0.2, { count: 8, color: 0xffd08a, rx: 2.4, rz: 1.6, y: 0.5, h: 1.4, size: 0.045, opacity: 0.7 });
+  life.glows(4.2, -1.6, { count: 8, color: 0x9cf5ee, rx: 2.6, rz: 1.6, y: 0.4, h: 1.5, size: 0.045, opacity: 0.7 });
 }

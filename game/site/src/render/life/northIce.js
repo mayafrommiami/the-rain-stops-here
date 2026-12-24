@@ -272,6 +272,291 @@ export default function dress(life) {
     life.grassField({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }, { y: LEAD, tufts, perTuft: 5, height: 0.34, colors: snowGrass, tuftRadius: 0.36, exclude: (x, z) => nearAnchor(x, z, 0.25), phase: rand() * 6 });
   }
 
+  // ---------------------------------------------------------------------
+  // 7. Fourth-pass polar dressing: ice hares at the warm leads, aurora
+  //    curtains and sunset streaks, icicles and snow caps, a wrecked sledge
+  //    camp, far ice ruins, more pines and drifting lanterns. All groups are
+  //    visual only (noBlocker) and sit off the snow lane or above the air.
+  // ---------------------------------------------------------------------
+  // 7a. Big-eared ice hares surfacing in the warm pools with breath and ripples.
+  {
+    const hares = ctx.group('Ice hares');
+    hares.userData.noBlocker = true;
+    // Same coat as the two surfacing hares in detail/districts.js so the
+    // whole pack reads as one family: slate-blue fur, pale belly, rust ruff.
+    const hareFur = life.mat(0x3d4a78, { flat: false, roughness: 0.8, emissive: 0x151a34, emissiveIntensity: 0.35 });
+    const harePale = life.mat(0xd8d4ee, { flat: false, roughness: 0.85 });
+    const hareInner = life.mat(0xf0c8c8, { flat: false, roughness: 0.8 });
+    const hareRuff = life.mat(0xf08a4a, { flat: false, roughness: 0.7, emissive: 0x6a2a10, emissiveIntensity: 0.35 });
+    const eyeMat = life.mat(0x16163a, { flat: false, roughness: 0.25 });
+    const ringMatBase = new THREE.MeshBasicMaterial({ color: 0xe6ecff, transparent: true, opacity: 0.5, depthWrite: false });
+    const hareList = [];
+    const iceHare = (x, z, y, s, rotY, phase) => {
+      const g = ctx.group('Ice hare', x, y, z, hares);
+      g.rotation.y = rotY;
+      g.scale.setScalar(s);
+      ctx.sphere(0.36, hareFur, 0, 0.3, 0, { parent: g, scale: [0.9, 1.25, 0.9], seg: 12 });
+      ctx.sphere(0.28, hareFur, 0, 0.74, 0.06, { parent: g, scale: [0.94, 0.94, 1.04], seg: 12 });
+      ctx.sphere(0.16, harePale, 0, 0.67, 0.28, { parent: g, scale: [0.86, 0.72, 0.95], seg: 10 });
+      ctx.sphere(0.05, eyeMat, 0, 0.72, 0.42, { parent: g, seg: 7 });
+      for (const sx of [-0.16, 0.16]) ctx.sphere(0.038, eyeMat, sx, 0.83, 0.23, { parent: g, seg: 7 });
+      ctx.torus(0.3, 0.1, hareRuff, 0, 0.52, 0.06, { parent: g, rot: [Math.PI / 2 - 0.35, 0, 0], seg: 16, cast: false });
+      const ears = [];
+      for (const sx of [-1, 1]) {
+        const ear = ctx.group('Hare ear', sx * 0.16, 1.0, -0.04, g);
+        ctx.cone(0.135, 0.78, hareFur, 0, 0.34, 0, { parent: ear, scale: [1, 1, 0.36], rot: [0.12, 0, sx * -0.2], seg: 8 });
+        ctx.cone(0.085, 0.56, hareInner, 0, 0.32, 0.035, { parent: ear, scale: [1, 1, 0.3], rot: [0.12, 0, sx * -0.2], seg: 7 });
+        ears.push({ ear, sx });
+      }
+      for (const sx of [-0.26, 0.26]) ctx.sphere(0.12, harePale, sx, 0.14, 0.16, { parent: g, scale: [0.9, 0.7, 1.3], seg: 8 });
+      const rings = [];
+      for (let i = 0; i < 3; i += 1) {
+        const rm = ringMatBase.clone();
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 4, 20), rm);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(0, 0.02, 0);
+        g.add(ring);
+        rings.push({ ring, ph: i / 3 });
+      }
+      hareList.push({ g, ears, rings, baseY: y, ph: phase });
+    };
+    iceHare(-2.8, 8.5, LEAD, 1.28, 0.25, 0.4);
+    iceHare(6.6, 9.05, LEAD, 1.05, -0.3, 1.9);
+    iceHare(12.9, 8.6, LEAD, 0.95, 0.15, 3.1);
+    iceHare(-6.4, -5.6, LEAD, 1.5, 0.1, 4.4);
+    iceHare(13.0, -5.5, LEAD, 1.2, -0.2, 5.2);
+    life.animate((t) => {
+      for (const h of hareList) {
+        h.g.position.y = h.baseY + Math.sin(t * 0.55 + h.ph) * 0.035;
+        for (const { ear, sx } of h.ears) ear.rotation.z = sx * (0.06 + Math.sin(t * 0.9 + h.ph + sx) * 0.09);
+        for (const { ring, ph } of h.rings) {
+          const k = ((t * 0.22 + ph + h.ph * 0.1) % 1 + 1) % 1;
+          const sc = 0.6 + k * 1.5;
+          ring.scale.set(sc, sc * 0.82, 1);
+          ring.material.opacity = 0.5 * (1 - k) * Math.min(1, k * 5);
+        }
+      }
+    });
+    for (const [x, y, z] of [[-2.8, LEAD + 1.25, 8.95], [6.6, LEAD + 1.05, 9.45], [12.9, LEAD + 0.95, 9.05]]) {
+      life.steam(x, y, z, { count: 3, color: 0xf2f4ff, opacity: 0.2, height: 0.9, size: 0.16, spread: 0.16, life: 2.2 });
+    }
+    // Little snow pups that hop on the floe edges.
+    const pups = [[-15.4, 4.4, 0.4], [2.2, 6.1, 2.0], [9.8, 2.6, 3.3], [14.6, 4.2, 1.1], [-8.8, 2.4, 4.2]];
+    const pupList = [];
+    for (const [x, z, ph] of pups) {
+      const g = ctx.group('Snow pup', x, LEAD + 0.26, z, hares);
+      g.scale.setScalar(0.42);
+      ctx.sphere(0.24, harePale, 0, 0.2, 0, { parent: g, scale: [1, 0.9, 1.2], seg: 10 });
+      ctx.sphere(0.18, harePale, 0, 0.44, 0.18, { parent: g, scale: [0.95, 0.95, 1.0], seg: 10 });
+      for (const sx of [-0.1, 0.1]) {
+        ctx.cone(0.075, 0.42, hareFur, sx, 0.68, 0.14, { parent: g, scale: [1, 1, 0.4], rot: [0.14, 0, sx * -0.22], seg: 7 });
+        ctx.sphere(0.026, eyeMat, sx * 0.9, 0.48, 0.31, { parent: g, seg: 6 });
+      }
+      ctx.sphere(0.04, hareInner, 0, 0.4, 0.33, { parent: g, seg: 6 });
+      pupList.push({ g, baseY: LEAD + 0.26, ph });
+    }
+    life.animate((t) => {
+      for (const p of pupList) {
+        const hop = Math.abs(Math.sin(t * 1.6 + p.ph));
+        p.g.position.y = p.baseY + hop * 0.16;
+        p.g.rotation.x = -hop * 0.12;
+      }
+    });
+  }
+
+  // 7b. Aurora curtains and long sunset streaks over the ridge.
+  {
+    const sky = ctx.group('Aurora curtains');
+    sky.userData.noBlocker = true;
+    const cols = [0x8be9d6, 0x9fb8ff, 0xc89cff, 0xff9fc8, 0x9ff0d0];
+    const curtains = [];
+    for (let i = 0; i < 6; i += 1) {
+      const mm = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.07 + (i % 3) * 0.015, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+      const w = 13 + (i % 3) * 4;
+      const mesh = ctx.plane(w, 4.6 + (i % 2) * 1.4, mm, -21 + i * 8.2, 10.6 + (i % 2) * 1.1, -18.4 - i * 0.25, { parent: sky, rot: [0, 0, -0.16 + i * 0.07], cast: false, sx: 10, sy: 2 });
+      mesh.renderOrder = 1;
+      curtains.push({ mm, mesh, base: mm.opacity, ph: i * 1.3 });
+    }
+    life.animate((t) => {
+      for (const c of curtains) {
+        c.mm.opacity = c.base * (0.7 + 0.3 * Math.sin(t * 0.19 + c.ph));
+        c.mesh.position.x += Math.sin(t * 0.08 + c.ph) * 0.004;
+      }
+    });
+    const streakCols = [0xff9a6c, 0xffb48a, 0xd88ac8, 0x8a7ad8];
+    for (let i = 0; i < 7; i += 1) {
+      const mm = new THREE.MeshBasicMaterial({ color: streakCols[i % 4], transparent: true, opacity: 0.13 + (i % 2) * 0.05, depthWrite: false, fog: false });
+      const mesh = ctx.plane(9 + (i % 3) * 3, 0.9 + (i % 2) * 0.35, mm, -24 + i * 8, 5.6 + (i % 3) * 0.9, -17.2 - (i % 2) * 0.6, { parent: sky, rot: [0.05, 0, -0.06 + (i % 2) * 0.12], cast: false });
+      mesh.renderOrder = 0;
+    }
+  }
+
+  // 7c. Icicles and snow caps on the arches, the survey mast and the floe lips.
+  {
+    const trim = ctx.group('Ice trimmings');
+    trim.userData.noBlocker = true;
+    const iceMat = life.mat(0xcfe4ff, { flat: false, roughness: 0.25, metalness: 0.05, emissive: 0x5a7ad0, emissiveIntensity: 0.3, opacity: 0.92 });
+    const arches = [[-11.6, -4.5, 6.4, 1.9], [10.2, -4.6, 5.4, 2.2], [19.2, -4.4, 4.2, 1.6]];
+    const icicleSpots = [];
+    const capList = [];
+    for (const [cx, cz, w, h] of arches) {
+      const r = w * 0.5;
+      for (let i = 0; i < 9; i += 1) {
+        const a = 0.16 + (i / 8) * (Math.PI - 0.32);
+        icicleSpots.push([cx + Math.cos(a) * r, LEAD + h + Math.sin(a) * r - 0.1, cz + 0.28, 0.3 + rand() * 0.42]);
+      }
+      for (let i = 0; i < 5; i += 1) {
+        const a = 0.55 + (i / 4) * (Math.PI - 1.1);
+        capList.push([cx + Math.cos(a) * r, LEAD + h + Math.sin(a) * r + 0.16, cz, 0.68 + (i % 2) * 0.14]);
+      }
+    }
+    for (let i = 0; i < 7; i += 1) icicleSpots.push([-13.2 + i * 0.56, 0.35 + 4.75 - 0.15, 6.65 + (rand() - 0.5) * 0.2, 0.26 + rand() * 0.36]);
+    for (let i = 0; i < 5; i += 1) icicleSpots.push([-12.6 + i * 0.52, 0.35 + 3.62 - 0.14, 6.65 + (rand() - 0.5) * 0.18, 0.22 + rand() * 0.3]);
+    for (let i = 0; i < 14; i += 1) icicleSpots.push([-16.8 + i * 2.5 + (rand() - 0.5) * 0.7, 0.32, 7.9 + rand() * 0.5, 0.14 + rand() * 0.14]);
+    for (const [mx, my, mw] of [[-11.5, 0.35 + 4.75, 3.7], [-11.5, 0.35 + 3.62, 2.5]]) {
+      for (let i = 0; i < 4; i += 1) capList.push([mx - mw * 0.36 + i * mw * 0.24, my + 0.15, 6.65, 0.42]);
+    }
+    capList.push([-11.5, 0.35 + 6.15, 6.65, 0.38]);
+    capList.push([-11.5, LEAD + 0.1, 6.65, 1.05]);
+    const icGeo = new THREE.ConeGeometry(0.055, 1, 5);
+    const ics = new THREE.InstancedMesh(icGeo, iceMat, icicleSpots.length);
+    ics.name = 'Icicles';
+    ics.castShadow = false;
+    const dummy = new THREE.Object3D();
+    icicleSpots.forEach(([px, py, pz, len], i) => {
+      dummy.position.set(px, py - len * 0.5, pz);
+      dummy.rotation.set(Math.PI, rand() * TAU, 0);
+      dummy.scale.set(len * 1.35, len, len * 1.35);
+      dummy.updateMatrix();
+      ics.setMatrixAt(i, dummy.matrix);
+    });
+    ics.instanceMatrix.needsUpdate = true;
+    trim.add(ics);
+    const capGeo = new THREE.SphereGeometry(1, 8, 6);
+    const caps = new THREE.InstancedMesh(capGeo, snowMat, capList.length);
+    caps.name = 'Snow caps';
+    caps.castShadow = false;
+    capList.forEach(([px, py, pz, s2], i) => {
+      dummy.position.set(px, py, pz);
+      dummy.rotation.set(0, rand() * TAU, 0);
+      dummy.scale.set(s2, s2 * 0.32, s2);
+      dummy.updateMatrix();
+      caps.setMatrixAt(i, dummy.matrix);
+    });
+    caps.instanceMatrix.needsUpdate = true;
+    trim.add(caps);
+  }
+
+  // 7d. The wrecked sledge camp: sledge, ice-block cairns, a frozen letter,
+  //     a stool and pail, and a trail of footprints in the snow.
+  {
+    const camp = ctx.group('Ice camp');
+    camp.userData.noBlocker = true;
+    const sled = ctx.group('Wrecked sledge', -9.6, LEAD + 0.2, 9.0, camp);
+    sled.rotation.y = 0.35; sled.rotation.z = 0.06;
+    for (const sz of [-0.42, 0.42]) ctx.tube([[-1.35, 0.06, sz], [-1.3, 0.16, sz], [1.2, 0.16, sz], [1.5, 0.3, sz]], 0.055, m.woodDark, { parent: sled, segments: 14, radial: 6 });
+    for (let i = 0; i < 5; i += 1) ctx.box(0.36, 0.05, 0.9, i % 2 ? m.wood : m.woodDark, -0.95 + i * 0.44, 0.22, 0, { parent: sled, rot: [0, 0, (i - 2) * 0.01] });
+    ctx.box(0.62, 0.52, 0.62, m.wood, -0.5, 0.52, 0.02, { parent: sled, rot: [0, 0.2, 0] });
+    ctx.box(0.64, 0.07, 0.64, m.brass, -0.5, 0.79, 0.02, { parent: sled, rot: [0, 0.2, 0], cast: false });
+    ctx.cyl(0.2, 0.2, 0.86, m.coral, 0.62, 0.33, -0.12, { parent: sled, rot: [0, 0.1, Math.PI / 2], seg: 10 });
+    ctx.torus(0.2, 0.03, m.clothCream, 0.62, 0.33, 0.14, { parent: sled, rot: [0, 0.1, 0], seg: 10, cast: false });
+    ctx.torus(0.2, 0.03, m.clothCream, 0.62, 0.33, -0.38, { parent: sled, rot: [0, 0.1, 0], seg: 10, cast: false });
+    ctx.tube([[1.5, 0.3, 0.42], [1.75, 0.25, 0.2], [1.9, 0.05, 0]], 0.024, m.clothCream, { parent: sled, segments: 8, cast: false });
+    ctx.sphere(0.1, emberMat, 0.95, 0.62, 0.12, { parent: sled, seg: 8, cast: false });
+    life.disc(-9.6, LEAD + 0.045, 9.0, 1.0, 0.6, warmGlow, { receive: false });
+
+    const cairn = ctx.group('Ice-block cairn', 15.6, LEAD + 0.05, 9.4, camp);
+    const bits = [[0, 0.24, 0, 0.62, 0.44, 0.5, 0.2], [-0.12, 0.64, 0.06, 0.5, 0.36, 0.42, -0.3], [0.14, 0.96, 0.0, 0.38, 0.3, 0.34, 0.15], [-0.02, 1.24, 0.05, 0.26, 0.24, 0.24, 0.4]];
+    for (const [bx, by, bz, sx, sy, sz, ry] of bits) ctx.box(sx, sy, sz, iceA, bx, by, bz, { parent: cairn, rot: [0.05, ry, 0.04] });
+    ctx.tube([[0, 1.3, 0], [0.1, 1.7, 0.04], [0.24, 1.86, 0.02]], 0.02, m.brass, { parent: cairn, segments: 8, cast: false });
+    ctx.box(0.34, 0.2, 0.02, m.coral, 0.36, 1.82, 0.02, { parent: cairn, rot: [0, 0, -0.2] });
+
+    const note = ctx.group('Frozen letter', 9.4, LEAD + 0.05, 9.6, camp);
+    note.rotation.y = -0.3;
+    ctx.plane(0.56, 0.38, life.mat(0xfff4dc, { flat: false, roughness: 0.8, emissive: 0x8a6a40, emissiveIntensity: 0.3 }), 0, 0.05, 0, { parent: note, rot: [-Math.PI / 2 - 0.06, 0, 0] });
+    ctx.sphere(0.07, life.mat(0xd85a4a, { flat: false, roughness: 0.6, emissive: 0x7a2a20, emissiveIntensity: 0.35 }), 0.22, 0.075, 0.12, { parent: note, seg: 8, cast: false });
+    life.disc(9.4, LEAD + 0.03, 9.6, 0.95, 0.6, coolGlow, { receive: false });
+
+    const stool = ctx.group('Fishing stool and pail', -13.6, LEAD + 0.02, 8.45, camp);
+    ctx.cyl(0.26, 0.3, 0.07, m.wood, 0, 0.36, 0, { parent: stool, seg: 11 });
+    for (let i = 0; i < 3; i += 1) {
+      const a = i * TAU / 3 + 0.4;
+      ctx.beam([Math.cos(a) * 0.2, 0.33, Math.sin(a) * 0.2], [Math.cos(a) * 0.3, 0.0, Math.sin(a) * 0.3], 0.028, 0.024, m.woodDark, { parent: stool, seg: 5 });
+    }
+    ctx.cyl(0.17, 0.14, 0.3, m.iron, 0.5, 0.16, 0.12, { parent: stool, seg: 10 });
+    ctx.torus(0.17, 0.022, m.brass, 0.5, 0.31, 0.12, { parent: stool, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
+    ctx.tube([[0.5, 0.31, 0.12], [0.38, 0.52, 0.12], [0.5, 0.6, 0.12], [0.62, 0.52, 0.12], [0.5, 0.31, 0.12]], 0.014, m.brass, { parent: stool, segments: 12, radial: 4, cast: false });
+    ctx.beam([-0.5, 0.1, 0.3], [-0.05, 1.2, 1.4], 0.018, 0.012, m.woodDark, { parent: stool, seg: 5 });
+    ctx.tube([[-0.05, 1.2, 1.4], [-0.02, 1.26, 1.55], [0.04, 1.1, 1.74]], 0.012, m.clothCream, { parent: stool, segments: 8, radial: 4, cast: false });
+
+    // Trail of footprints from the lane edge to the sledge.
+    const prints = [];
+    for (let i = 0; i < 12; i += 1) {
+      const k = i / 11;
+      prints.push([-9.4 + k * 1.5 + (i % 2 ? 0.12 : -0.12), 8.05 + k * 0.85 + (i % 2 ? 0.05 : -0.05), i % 2 ? 0.14 : 0.12]);
+    }
+    const pinst = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10), new THREE.MeshBasicMaterial({ color: 0x9aa8e0, transparent: true, opacity: 0.36, depthWrite: false }), prints.length);
+    pinst.name = 'Snow footprints';
+    const dummy = new THREE.Object3D();
+    prints.forEach(([px, pz, s2], i) => {
+      dummy.position.set(px, LEAD + 0.028, pz);
+      dummy.rotation.set(-Math.PI / 2, 0, i % 2 ? 0.3 : -0.2);
+      dummy.scale.set(s2 * 0.7, s2, 1);
+      dummy.updateMatrix();
+      pinst.setMatrixAt(i, dummy.matrix);
+    });
+    pinst.instanceMatrix.needsUpdate = true;
+    camp.add(pinst);
+  }
+
+  // 7e. Far ice ruins: two distant arches and broken snowy piers.
+  {
+    const ruins = ctx.group('Far ice ruins');
+    ruins.userData.noBlocker = true;
+    for (const [x, z, w, h, thick] of [[-19.8, -9.4, 4.6, 1.5, 0.34], [15.6, -9.2, 5.0, 1.7, 0.36], [-1.0, -10.2, 3.8, 1.3, 0.3]]) {
+      if (carveSafe(x, z)) iceArch(x, z, w, h, thick);
+    }
+    for (const [x, z, h] of [[-15.2, -8.6, 0.9], [-16.4, -8.2, 0.55], [11.4, -8.8, 0.8], [20.4, -8.4, 0.7], [5.2, -9.2, 0.65]]) {
+      if (!carveSafe(x, z)) continue;
+      ctx.cyl(0.24, 0.38, h, iceB, x, LEAD + h * 0.5, z, { parent: ruins, seg: 6, rot: [(rand() - 0.5) * 0.2, rand() * 3, (rand() - 0.5) * 0.2], cast: false });
+      ctx.sphere(0.3, snowMat, x, LEAD + h + 0.02, z, { parent: ruins, scale: [1, 0.32, 1], seg: 8, cast: false });
+    }
+  }
+
+  // 7f. More snow pines, ember lantern stones and drifting lanterns on the lead.
+  for (const [x, z, s2] of [[-20.6, 0.6, 1.0], [20.2, 0.2, 1.0], [-11.4, 12.7, 1.05], [2.6, 12.8, 0.95], [11.2, 12.6, 1.0], [-2.4, 12.9, 0.85], [17.8, 12.5, 0.9]]) {
+    pine(x, z, LEAD, s2);
+  }
+  for (const [x, z] of [[-18.4, 1.8], [17.0, 1.2], [-8.6, 9.1], [8.2, 9.3], [-16.2, 11.4], [15.4, 11.4]]) {
+    if (!carveSafe(x, z) || nearAnchor(x, z, 0.3)) continue;
+    ctx.cyl(0.06, 0.09, 0.34, m.brass, x, LEAD + 0.17, z, { seg: 6, cast: false });
+    ctx.sphere(0.1, emberMat, x, LEAD + 0.42, z, { seg: 8, scale: [1, 1.2, 1], cast: false });
+    life.disc(x, LEAD + 0.045, z, 0.55, 0.36, warmGlow, { receive: false });
+  }
+  {
+    const drift = ctx.group('Drifting lanterns');
+    drift.userData.noBlocker = true;
+    const lampMesh = life.mat(0xffd08a, { flat: false, roughness: 0.4, emissive: 0xff9a4a, emissiveIntensity: 1.7 });
+    const list = [];
+    for (const [x, z, ph] of [[-10.4, 10.2, 0.3], [-1.2, 10.8, 1.4], [7.8, 10.6, 2.6], [14.2, 10.4, 3.5], [-16.4, -5.2, 4.1], [8.6, -5.4, 5.4]]) {
+      if (!carveSafe(x, z)) continue;
+      const g = ctx.group('Lead lantern', x, LEAD + 0.06, z, drift);
+      ctx.cyl(0.1, 0.14, 0.09, m.brass, 0, 0.05, 0, { parent: g, seg: 9 });
+      ctx.sphere(0.09, lampMesh, 0, 0.16, 0, { parent: g, seg: 8, scale: [1, 1.25, 1], cast: false });
+      ctx.torus(0.1, 0.02, m.iron, 0, 0.27, 0, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 10, cast: false });
+      life.disc(x, LEAD + 0.05, z, 0.75, 0.45, warmGlow, { parent: g, receive: false });
+      list.push({ g, x, z, ph });
+    }
+    life.animate((t) => {
+      for (const l of list) {
+        l.g.position.x = l.x + Math.sin(t * 0.17 + l.ph) * 0.9;
+        l.g.position.z = l.z + Math.cos(t * 0.13 + l.ph) * 0.35;
+        l.g.position.y = LEAD + 0.06 + Math.sin(t * 0.7 + l.ph) * 0.035;
+        l.g.rotation.z = Math.sin(t * 0.5 + l.ph) * 0.08;
+      }
+    });
+  }
+
   commonLife(life, {
     walkY: LANE, groundY: LEAD,
     grass: snowGrass,

@@ -5030,7 +5030,7 @@ function engineBlock(ctx) {
   ctx.cyl(0.14, 0.22, 2.85, m.iron, -1.4, 1.78, -0.5, { parent: summit, seg: 9 });
   ctx.cone(0.42, 0.72, m.coral, -1.1, 3.36, -0.55, { parent: summit, rot: [0, 0, -1.1], seg: 10 });
   const shadow = ctx.box(2.1, 0.035, 0.22, m.iron, 0.3, 0.41, 0.55, { parent: summit, rot: [0, 0.25, 0], cast: false });
-  shadow.material = new THREE.MeshBasicMaterial({ color: 0x64152f, transparent: true, opacity: 0.65 });
+  shadow.material = new THREE.MeshBasicMaterial({ color: 0x64152f, transparent: true, opacity: 0.65, depthWrite: false });
 
   // Far gallery across the river: lens, shutter, Oru's place, counterweighted lift.
   const gallery = ctx.group('Far gallery across the river', 14.2, 0.42, 4.9);

@@ -19,6 +19,10 @@ import lifeEngine from './life/engine.js';
 import lifeSound from './life/sound.js';
 import lifeNorthIce from './life/northIce.js';
 import lifeSouthCoast from './life/southCoast.js';
+import { dressDistrictDetail } from './detail/districts.js';
+import dressOrchardDetail from './detail/orchard.js';
+import dressEngineDetail from './detail/engine.js';
+import dressSouthCoastDetail from './detail/southCoast.js';
 
 const TAU = Math.PI * 2;
 const LIFE_MODULES = {
@@ -26,6 +30,9 @@ const LIFE_MODULES = {
   orchard: lifeOrchard, engine: lifeEngine, sound: lifeSound, northIce: lifeNorthIce,
   southCoast: lifeSouthCoast,
 };
+// The three biggest wave-2 detail modules (render/detail/{orchard,engine,southCoast}.js)
+// run after their district's own recipe and the shared hero piece.
+const DETAIL_EXTRA = { orchard: dressOrchardDetail, engine: dressEngineDetail, southCoast: dressSouthCoastDetail };
 
 let SHARED = null;
 function shared() {
@@ -714,6 +721,23 @@ export function dressRegion(ctx, id, spec) {
   const life = makeLife(ctx, spec, id);
   try {
     recipe(life);
+    // One signature plate-inspired set piece where the district recipe does
+    // not already cover it (ward carp, lungworks ore cart, salt spires,
+    // orchard apiary, engine tether balloons, sound kelp fronds, northIce
+    // hares). Canopy and the Ember Coast have their own detail below.
+    try {
+      dressDistrictDetail(life, id);
+    } catch (err) {
+      console.warn(`District detail for ${id} skipped:`, err);
+    }
+    const extra = DETAIL_EXTRA[id];
+    if (extra) {
+      try {
+        extra(life);
+      } catch (err) {
+        console.warn(`District detail for ${id} (extra) skipped:`, err);
+      }
+    }
     return true;
   } catch (err) {
     console.warn(`Region life for ${id} skipped:`, err);

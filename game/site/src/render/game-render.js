@@ -31,6 +31,26 @@ const _occHit = new THREE.Vector3();
 const _occCorner = new THREE.Vector3();
 const _occCaster = new THREE.Raycaster();
 
+// Slab test of the sight-line segment (origin + t*delta, t in 0..1) against an
+// axis-aligned box: picks which foreground candidates the ray test must look
+// at. The play camera sits ~42 m out, so the line runs a long diagonal down
+// from the south sky to the keeper.
+function rayHitsBox(ox, oy, oz, dx, dy, dz, box) {
+  let tmin = 0.02, tmax = 0.995;
+  for (const [o0, d0, lo, hi] of [[ox, dx, box.min.x, box.max.x], [oy, dy, box.min.y, box.max.y], [oz, dz, box.min.z, box.max.z]]) {
+    if (Math.abs(d0) < 1e-9) {
+      if (o0 < lo || o0 > hi) return false;
+      continue;
+    }
+    let t1 = (lo - o0) / d0, t2 = (hi - o0) / d0;
+    if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return false;
+  }
+  return true;
+}
+
 export class GameRenderer {
   constructor(canvas, state, options = {}) {
     this.canvas = canvas;
@@ -1534,6 +1554,7 @@ export class GameRenderer {
 
   updateOccluders(dt, state) {
     if (!this.occluders) this.initOccluders();
+    this.updateAutoOccluders(dt, state);
     if (!this.occluders || !this.occluders.length) return;
     const station = state?.player?.region === 'station';
     const camera = this.camera;
@@ -1598,6 +1619,149 @@ export class GameRenderer {
         }
         o.ghost = false;
       }
+    }
+  }
+
+  // ---- Auto foreground occluders (every district except the station) ----
+  // The Last Platform's Kettle room is hand-tuned above. The nine districts
+  // share the same 3/4 camera, and each has chunky props on the camera side
+  // of the lane (giant leaf clusters, parasol heads, the Refuge roof, basalt
+  // boulders, upside-down root crowns, lever frames, statues). Any opaque prop
+  // that crosses the camera-to-Purl sight line is ghosted here, the way the
+  // Kettle room is, and restored to solid as soon as the line is clear again.
+  // The list is built lazily the first time the keeper enters a district:
+  // every opaque mesh that rises past knee height or stands above the lane
+  // (shallow roofs and awnings included), minus backdrop masses, actors, lamps
+  // and flat ground dressing. Detection is a real ray test (feet, chest and
+  // head) against only the candidates whose box the sight line can touch.
+  buildAutoOccluders(id) {
+    const map = this.autoOccluders || (this.autoOccluders = new Map());
+    const region = this.world?.regions?.get?.(id);
+    if (id === 'station' || !region?.group) { map.set(id, []); return []; }
+    const group = region.group;
+    group.updateMatrixWorld(true);
+    const surface = region.surfaceY ?? 0.4;
+    const actors = new Set(Object.values(region.actors || {}));
+    const probe = new THREE.Box3();
+    const list = [];
+    group.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.isInstancedMesh) return;
+      if (Array.isArray(o.material)) return;
+      const m = o.material;
+      if (!m || m.transparent || (m.opacity ?? 1) < 0.85) return;
+      if (m.isSpriteMaterial || m.isShaderMaterial || m.wireframe) return;
+      let p = o;
+      let skip = false;
+      while (p && p !== group) {
+        if (actors.has(p) || p.visible === false || p.userData?.noAutoOccluder || p.userData?.kind === 'lamp') { skip = true; break; }
+        p = p.parent;
+      }
+      if (skip) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (!o.geometry.boundingBox || o.geometry.boundingBox.isEmpty()) return;
+      probe.setFromObject(o);
+      if (probe.isEmpty()) return;
+      const sx = probe.max.x - probe.min.x;
+      const sy = probe.max.y - probe.min.y;
+      const sz = probe.max.z - probe.min.z;
+      if (probe.max.y < surface + 0.9) return;            // below knee height: never hides Purl
+      if (sy < 0.12) return;                              // flat paint / decals
+      if (probe.min.y < surface + 0.35 && sy < 0.55) return; // decks, mats, floor slabs
+      if (sx > 18 || sz > 18 || sy > 12) return;          // backdrop masses and hills stay solid
+      list.push({ mesh: o, box: probe.clone(), clone: null, base: null, fade: 1, ghost: false, blocked: false, blockedRaw: false, clearT: 0 });
+    });
+    map.set(id, list);
+    return list;
+  }
+
+  applyAutoOccluderFade(it) {
+    const ghost = it.fade < 0.985;
+    if (ghost && !it.clone) {
+      const src = it.mesh.material;
+      const c = src.clone();
+      c.userData.occBase = { opacity: src.opacity ?? 1, transparent: Boolean(src.transparent), depthWrite: src.depthWrite !== false };
+      it.base = c.userData.occBase;
+      it.clone = c;
+      it.mesh.material = c;
+    }
+    if (!it.clone) return;
+    const c = it.clone;
+    if (ghost) {
+      if (!c.transparent) { c.transparent = true; c.needsUpdate = true; }
+      c.opacity = (it.base?.opacity ?? 1) * it.fade;
+      c.depthWrite = false;
+      it.ghost = true;
+    } else if (it.ghost) {
+      c.opacity = it.base?.opacity ?? 1;
+      if (it.base && c.transparent !== it.base.transparent) { c.transparent = it.base.transparent; c.needsUpdate = true; }
+      c.depthWrite = it.base ? it.base.depthWrite : true;
+      it.ghost = false;
+    }
+  }
+
+  updateAutoOccluders(dt, state) {
+    const player = state?.player;
+    const regionId = player?.region;
+    const map = this.autoOccluders || (this.autoOccluders = new Map());
+    const active = Boolean(player) && regionId !== 'station' && !this.invariantMode && Boolean(this.world?.regions?.has?.(regionId));
+    const step = this.reducedMotion ? 1 : (dt > 0 ? Math.min(1, dt * 9) : 1);
+    const frameDt = dt > 0 ? Math.min(0.1, dt) : 0.016;
+    const activeKey = active ? regionId : null;
+    if (this.autoOccluderActive !== activeKey) {
+      // Entering or leaving a district: restore every ghosted candidate once,
+      // so nothing stays translucent in a district the keeper has left.
+      for (const list of map.values()) {
+        for (const it of list) {
+          if (!it.ghost && it.fade >= 1) continue;
+          it.blocked = false; it.blockedRaw = false; it.clearT = 1;
+          it.fade = step >= 1 ? 1 : it.fade + (1 - it.fade) * step;
+          if (Math.abs(it.fade - 1) < 0.01) it.fade = 1;
+          this.applyAutoOccluderFade(it);
+        }
+      }
+      this.autoOccluderActive = activeKey;
+      if (!active) return;
+    }
+    if (!active) return;
+    const list = map.has(regionId) ? map.get(regionId) : this.buildAutoOccluders(regionId);
+    if (!list.length) return;
+    const camera = this.camera;
+    camera.updateMatrixWorld();
+    const gy = this.world?.groundHeightAt(player.x, player.z) ?? 0.56;
+    const px = player.x, pz = player.z;
+    const ox = camera.position.x, oy = camera.position.y, oz = camera.position.z;
+    // The play camera sits 42 m out, so the sight line is a long diagonal from
+    // the south sky down to the keeper. Hand the raycaster only the candidates
+    // whose box that diagonal (feet, chest or head) can touch.
+    const near = [];
+    for (const it of list) {
+      const b = it.box;
+      if (rayHitsBox(ox, oy, oz, px - ox, (gy + 0.32) - oy, pz - oz, b)
+        || rayHitsBox(ox, oy, oz, px - ox, (gy + 0.72) - oy, pz - oz, b)
+        || rayHitsBox(ox, oy, oz, px - ox, (gy + 1.06) - oy, pz - oz, b)) near.push(it);
+    }
+    const hitSet = new Set();
+    if (near.length) {
+      const meshes = near.map((it) => it.mesh);
+      for (const lift of [0.32, 0.72, 1.06]) {
+        _occCorner.set(px, gy + lift, pz).project(camera);
+        _occCaster.setFromCamera({ x: _occCorner.x, y: _occCorner.y }, camera);
+        const reach = Math.hypot(px - ox, gy + lift - oy, pz - oz);
+        _occCaster.near = 0.6;
+        _occCaster.far = Math.max(1, reach - 0.45);
+        const hits = _occCaster.intersectObjects(meshes, false);
+        for (const h of hits) hitSet.add(h.object);
+      }
+    }
+    const nearSet = new Set(near);
+    for (const it of list) {
+      it.blockedRaw = nearSet.has(it) && hitSet.has(it.mesh);
+      if (it.blockedRaw) { it.blocked = true; it.clearT = 0; }
+      else if (it.blocked) { it.clearT += frameDt; if (it.clearT >= 0.3) it.blocked = false; }
+      const target = it.blocked ? 0.3 : 1;
+      it.fade = step >= 1 ? target : it.fade + (target - it.fade) * step;
+      if (Math.abs(it.fade - target) < 0.01) it.fade = target;
+      this.applyAutoOccluderFade(it);
     }
   }
 

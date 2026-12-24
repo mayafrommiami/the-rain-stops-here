@@ -247,4 +247,202 @@ export default function dress(life) {
       steam: [{ x: -18.9, y: G + 0.3, z: 10.9, n: 4, color: 0xfff6e6, opacity: 0.16, height: 2.8, size: 0.34 }],
     },
   });
+
+
+  // ---- reference pass: coral fan trees, glasshouse clerestory, sun shafts,
+  //      pool steps, dripstones, lavender urns, reflecting puddles, a sun
+  //      medallion mosaic, sand lizards and extra glasswings -----------------
+
+  // Coral-red fan trees framing the rim corners (the reference coral maples).
+  {
+    const petalGeo = new THREE.ConeGeometry(0.8, 1, 6);
+    petalGeo.translate(0, 0.5, 0);
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, flatShading: true, side: THREE.DoubleSide });
+    const barkMat = life.mat(0x5d4840, { roughness: 0.85, flat: false });
+    const hubMat = life.mat(0xd9a75a, { roughness: 0.4, metalness: 0.5, flat: false });
+    const petals = [];
+    const tones = [0xe8694a, 0xf28a6a, 0xf5b7c2, 0xe8694a, 0xf6c9a8];
+    const trees = [[-18.5, 9.9, 1.25, 71], [18.2, 9.4, 1.15, 73], [-18.9, 3.2, 0.95, 79], [18.7, 2.3, 0.95, 83], [16.9, 11.5, 0.85, 89]];
+    const tg = life.group('Salt coral trees', ctx.root);
+    tg.userData.noBlocker = true;
+    trees.forEach(([x, z, s, seed]) => {
+      const r = life.rng(seed);
+      const fork = r() * 0.5 - 0.25;
+      const P = (px, py, pz) => [x + px * s, G + py * s, z + pz * s];
+      ctx.tube([P(0, 0, 0), P(0.12 + fork * 0.4, 0.62, 0.06), P(0.3 + fork, 1.22, 0.08), P(0.5 + fork * 1.6, 1.72, 0.1)], 0.075 * s, barkMat, { parent: tg, segments: 14, radial: 6 });
+      ctx.tube([P(0.22 + fork * 0.8, 0.9, 0.07), P(-0.28 + fork, 1.3, -0.12), P(-0.62 + fork, 1.62, -0.2)], 0.045 * s, barkMat, { parent: tg, segments: 12, radial: 5 });
+      ctx.tube([P(0.34 + fork, 1.25, 0.08), P(0.62 + fork, 1.5, -0.18), P(0.92 + fork, 1.68, -0.26)], 0.04 * s, barkMat, { parent: tg, segments: 12, radial: 5 });
+      const fans = [[0.5 + fork * 1.6, 1.86, 0.1, 0.85], [-0.62 + fork, 1.74, -0.2, 0.66], [0.92 + fork, 1.78, -0.26, 0.6], [0.0 + fork, 1.42, -0.5, 0.54], [0.2 + fork, 1.98, -0.4, 0.48]];
+      fans.forEach(([fx, fy, fz, fr], fi) => {
+        ctx.sphere(0.08 * s, hubMat, x + fx * s, G + fy * s, z + fz * s, { parent: tg, seg: 7, cast: false });
+        for (let i = 0; i < 7; i += 1) {
+          const a = -1.25 + i * 0.416 + (r() - 0.5) * 0.12;
+          const len = fr * (0.85 + r() * 0.3);
+          petals.push({ x: x + (fx + Math.sin(a) * 0.06) * s, y: G + (fy - 0.03) * s, z: z + (fz + 0.02 * fi) * s, rz: -a, sx: 0.19 * s, sy: len * s, sz: 0.06 * s, hex: tones[(i + fi + 1) % tones.length] });
+        }
+      });
+    });
+    const inst = new THREE.InstancedMesh(petalGeo, petalMat, petals.length);
+    inst.castShadow = true; inst.receiveShadow = false; inst.frustumCulled = false; inst.userData.noBlocker = true;
+    const dT = new THREE.Object3D(), cT = new THREE.Color();
+    petals.forEach((p, i) => {
+      dT.position.set(p.x, p.y, p.z);
+      dT.rotation.set(0, 0, p.rz);
+      dT.scale.set(p.sx, p.sy, p.sz);
+      dT.updateMatrix();
+      inst.setMatrixAt(i, dT.matrix);
+      inst.setColorAt(i, cT.setHex(p.hex));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.instanceColor.needsUpdate = true;
+    tg.add(inst);
+  }
+
+  // Glass-house vault: golden ribs and misted panes over the western pool,
+  // the open bathhouse glass roof of the reference, with two panes missing.
+  {
+    const g = life.group('Salt glasshouse vault', ctx.root);
+    g.userData.noBlocker = true;
+    const ribMat = life.mat(0xd9a75a, { roughness: 0.35, metalness: 0.6, flat: false, emissive: 0x4a2e08, emissiveIntensity: 0.3 });
+    const paneMat = life.mat(0xd6ebee, { roughness: 0.18, flat: false, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, emissive: 0xa9cad4, emissiveIntensity: 0.25 });
+    const ridgeY = G + 3.15, eaveY = G + 1.45, ridgeZ = -2.0, eaveN = -5.85, eaveS = 1.85;
+    ctx.box(9.7, 0.12, 0.14, ribMat, -6.1, ridgeY, ridgeZ, { parent: g, cast: false });
+    const ribs = [-10.6, -7.6, -4.6, -1.6];
+    for (const x of ribs) {
+      ctx.tube([[x, ridgeY, ridgeZ], [x, G + 2.92, -3.35], [x, G + 2.25, -4.7], [x, eaveY, eaveN]], 0.065, ribMat, { parent: g, segments: 14, radial: 6, cast: false });
+      ctx.tube([[x, ridgeY, ridgeZ], [x, G + 2.92, -0.65], [x, G + 2.25, 0.7], [x, eaveY, eaveS]], 0.065, ribMat, { parent: g, segments: 14, radial: 6, cast: false });
+    }
+    for (const [y, z] of [[G + 2.92, -3.35], [G + 2.25, -4.7], [G + 2.92, -0.65], [G + 2.25, 0.7]]) {
+      ctx.tube([[-10.6, y, z], [-7.6, y, z], [-4.6, y, z], [-1.6, y, z]], 0.045, ribMat, { parent: g, segments: 16, radial: 5, cast: false });
+    }
+    // Misted panes on two north bays and one south bay; the rest are open to the sky.
+    const panes = [[-6.1, -3.93, 3.0], [-3.1, -3.93, 3.0], [-9.1, -0.08, 3.0]];
+    for (const [px, pz, pw] of panes) {
+      const pane = ctx.plane(pw, 4.2, paneMat, px, G + 2.3, pz, { parent: g, rot: [-1.155, 0, 0], cast: false, receive: false });
+      pane.renderOrder = 3;
+    }
+    // Gold finials on the ridge ends and two hanging glass drops.
+    for (const fx of [-10.95, -1.25]) ctx.sphere(0.14, ribMat, fx, ridgeY + 0.06, ridgeZ, { parent: g, seg: 8, cast: false });
+    for (const [fx, fz] of [[-5.5, -2.0], [-7.9, -2.0]]) {
+      ctx.cyl(0.02, 0.02, 0.5, ribMat, fx, ridgeY - 0.3, fz, { parent: g, seg: 5, cast: false });
+      ctx.sphere(0.13, m.glassWarm, fx, ridgeY - 0.66, fz, { parent: g, seg: 9, cast: false, scale: [1, 1.25, 1] });
+    }
+  }
+
+  // Morning sun shafts slanting from the glass roof onto the pool floor.
+  {
+    const g = life.group('Salt sun shafts', ctx.root);
+    g.userData.noBlocker = true;
+    const shaftMat = new THREE.MeshBasicMaterial({ color: 0xffe7b8, transparent: true, opacity: 0.075, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const shafts = [[-8.4, 4.3, -3.4, 1.55, 6.6, 0.5], [-4.6, 4.5, -1.6, 1.8, 7.2, 0.46], [-0.8, 4.3, -3.0, 1.6, 6.8, 0.5], [3.4, 4.4, -2.0, 1.8, 7.0, 0.46], [7.4, 4.2, -3.2, 1.5, 6.4, 0.5]];
+    for (const [x, y, z, w, h, rz] of shafts) {
+      const m1 = ctx.plane(w, h, shaftMat, x, y, z, { parent: g, rot: [-0.34, 0.2, rz], cast: false, receive: false });
+      m1.renderOrder = 4;
+    }
+  }
+
+  // Wide salt-crusted steps stepping out of the dry pool onto the terrace.
+  {
+    const g = life.group('Salt pool steps', ctx.root);
+    for (let i = 0; i < 3; i += 1) {
+      ctx.box(3.6 - i * 0.5, 0.14, 0.44, i === 1 ? m.ceramic : m.stonePale, -3.0, 0.17 - i * 0.105, 2.33 + i * 0.2, { parent: g, cast: false });
+    }
+    ctx.box(3.2, 0.04, 0.16, m.salt, -3.0, 0.25, 2.36, { parent: g, cast: false });
+    ctx.box(2.6, 0.04, 0.14, m.salt, -3.0, 0.05, 2.6, { parent: g, cast: false });
+  }
+
+  // Hanging salt dripstones under the listening gallery and the echo arches.
+  {
+    const g = life.group('Salt dripstones', ctx.root);
+    g.userData.noBlocker = true;
+    const dripMat = m.salt;
+    const dripMat2 = life.mat(0xfff0e6, { roughness: 0.4, flat: true, emissive: 0x4a3f92, emissiveIntensity: 0.18 });
+    const drip = (x, yTop, z, len, r) => {
+      ctx.cyl(r * 0.3, r, len, dripMat, x, yTop - len / 2, z, { parent: g, seg: 6, cast: false });
+      ctx.cone(r * 0.8, r * 2.2, dripMat2, x, yTop - len - r * 0.9, z, { parent: g, seg: 6, rot: [Math.PI, 0, 0], cast: false });
+    };
+    for (let i = 0; i < 9; i += 1) drip(-0.6 + i * 0.78, 1.64 + (i % 2) * 0.02, -4.92, 0.32 + (i % 4) * 0.16, 0.085 + (i % 3) * 0.03);
+    for (const ax of [-8.2, -3.6, 1.0]) {
+      drip(ax - 0.86, 2.86, 4.4, 0.42, 0.075);
+      drip(ax + 0.86, 2.86, 4.4, 0.34, 0.07);
+      drip(ax + 0.35, 2.98, 4.4, 0.3, 0.06);
+    }
+  }
+
+  // Lavender urns on the pool rim and terrace edge.
+  {
+    const g = life.group('Salt lavender urns', ctx.root);
+    g.userData.noBlocker = true;
+    const urnMats = [life.mat(0xf2d8c8, { roughness: 0.55, flat: false }), m.terracotta, life.mat(0xd8c0e0, { roughness: 0.55, flat: false })];
+    const urns = [[-9.35, 1.72, 0.23], [4.35, 1.72, 0.23], [-9.55, -0.4, 0.23], [4.55, -0.4, 0.23], [-12.2, 2.15, G], [15.4, 2.15, G], [-16.5, 8.85, G], [16.4, 8.9, G]];
+    urns.forEach(([x, z, base], i) => {
+      const mat = urnMats[i % urnMats.length];
+      ctx.cyl(0.17, 0.11, 0.3, mat, x, base + 0.15, z, { parent: g, seg: 10 });
+      ctx.cyl(0.19, 0.19, 0.05, mat, x, base + 0.31, z, { parent: g, seg: 10, cast: false });
+      ctx.torus(0.16, 0.025, m.brass, x, base + 0.34, z, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 12, cast: false });
+      life.flowerBed(x, z, 0.17, { y: base + 0.33, count: 11, palette: [0x8f6ee0, 0xa98ae8, 0xc4a8f5, 0x7a5cd0], height: 0.46, size: 0.82 });
+    });
+  }
+
+  // Shallow teal puddles catching the vault light.
+  for (const [x, z, rx, rz] of [[-14.4, 6.6, 0.85, 0.36], [11.0, 6.2, 0.75, 0.32], [-0.5, 9.8, 0.9, 0.34], [6.8, 10.1, 0.8, 0.3], [-9.3, 9.9, 0.7, 0.3]]) {
+    life.puddle(x, z, rx, rz, { y: G, color: 0x8fd4d6, opacity: 0.4 });
+  }
+
+  // Sun medallion mosaic on the deep-end floor of the dry pool.
+  {
+    const g = life.group('Salt sun medallion', ctx.root);
+    g.userData.noBlocker = true;
+    const cx = -2.5, cz = -1.9, y = 0.352;
+    ctx.torus(0.96, 0.05, m.brass, cx, y - 0.03, cz, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 28, cast: false });
+    for (let ring = 0; ring < 2; ring += 1) {
+      const rr = 0.46 + ring * 0.27, n = ring === 0 ? 10 : 16;
+      for (let i = 0; i < n; i += 1) {
+        const a = (i / n) * TAU;
+        const mk = (i + ring) % 4 === 0 ? m.brass : (i % 3 === 0 ? (ring ? m.glassWarm : m.coral) : m.ceramic);
+        ctx.box(0.16, 0.05, 0.16, mk, cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr, { parent: g, rot: [0, -a + 0.78, ((i % 2) ? 0.1 : -0.08)], cast: false });
+      }
+    }
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * TAU + 0.2;
+      ctx.box(0.1, 0.04, 0.36, i % 2 ? m.ceramic : m.brass, cx + Math.cos(a) * 0.92, y - 0.005, cz + Math.sin(a) * 0.92, { parent: g, rot: [0, -a, 0], cast: false });
+    }
+    ctx.cyl(0.2, 0.2, 0.05, m.brass, cx, y, cz, { parent: g, seg: 12, cast: false });
+    ctx.sphere(0.12, m.lamp, cx, y + 0.05, cz, { parent: g, seg: 8, cast: false, scale: [1, 0.45, 1] });
+  }
+
+  // Sand lizards basking on the warm salt stone.
+  {
+    const g = life.group('Salt lizards', ctx.root);
+    g.userData.noBlocker = true;
+    const lizMat = life.mat(0xd8a04c, { roughness: 0.6, flat: false });
+    const lizMat2 = life.mat(0x8fb6a8, { roughness: 0.6, flat: false });
+    const spots = [[-9.2, 2.15, 0.35], [4.9, 2.12, -0.4], [10.4, 3.1, 0.6]];
+    const liz = [];
+    spots.forEach(([x, z, ry], i) => {
+      const body = i === 1 ? lizMat2 : lizMat;
+      const l = ctx.group('Sand lizard', x, G + 0.03, z, g);
+      l.rotation.y = ry;
+      ctx.sphere(0.09, body, 0, 0.05, 0, { parent: l, seg: 8, scale: [1.7, 0.55, 0.85] });
+      ctx.sphere(0.055, body, 0.16, 0.075, 0, { parent: l, seg: 7, scale: [1.1, 0.75, 0.9] });
+      for (const s of [-1, 1]) {
+        ctx.sphere(0.016, m.iron, 0.19, 0.095, s * 0.035, { parent: l, seg: 5 });
+        ctx.beam([0.02, 0.045, s * 0.07], [0.1, 0.03, s * 0.14], 0.014, 0.012, body, { parent: l, seg: 5, cast: false });
+        ctx.beam([-0.04, 0.045, s * 0.07], [-0.12, 0.03, s * 0.15], 0.014, 0.012, body, { parent: l, seg: 5, cast: false });
+      }
+      ctx.tube([[-0.14, 0.045, 0], [-0.3, 0.05, 0.06], [-0.48, 0.03, 0.02], [-0.62, 0.035, -0.08]], 0.022, body, { parent: l, segments: 10, radial: 4, cast: false });
+      liz.push({ l, x, z, ry, ph: i * 1.7 });
+    });
+    life.animate((t) => {
+      for (const k of liz) {
+        const cyc = (t * 0.12 + k.ph * 0.11) % 1;
+        const dash = cyc < 0.18 ? Math.sin((cyc / 0.18) * Math.PI) : 0;
+        k.l.position.x = k.x + Math.cos(k.ph) * dash * 0.5;
+        k.l.position.z = k.z + Math.sin(k.ph) * dash * 0.35;
+        k.l.rotation.y = k.ry + Math.sin(t * 0.3 + k.ph) * 0.2;
+      }
+    });
+  }
+
+  life.butterflies({ box: { minX: -15, maxX: 15, minZ: 8.9, maxZ: 11.2 }, count: 5, colors: [0xfff1c8, 0xffd0e0, 0xd9c4ff], y: G + 0.55, scale: 0.85 });
 }

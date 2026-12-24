@@ -17,7 +17,10 @@ export const WORLD_LAYOUT = Object.freeze({
   lungworks: { x: 92, z: 76, spawn: { x: 0, z: 5.5 } },
   salt: { x: 184, z: 30, spawn: { x: 0, z: 5.2 } },
   orchard: { x: 184, z: -54, spawn: { x: -6, z: 5.2 } },
-  engine: { x: 276, z: -12, spawn: { x: 0, z: 5.4 } },
+  // The Weather Engine arrives north of the final levers (the old spawn at
+  // z 5.4 snapped to z 4.6, where the lever frame and distribution wheel sat
+  // between the camera and Purl). z 3.6 keeps the sight line clear.
+  engine: { x: 276, z: -12, spawn: { x: 0.45, z: 3.6 } },
   sound: { x: -92, z: 76, spawn: { x: -3, z: 5.0 } },
   northIce: { x: 0, z: -84, spawn: { x: -4, z: 5.0 } },
   southCoast: { x: 276, z: 68, spawn: { x: 0.5, z: 5.2 } },
