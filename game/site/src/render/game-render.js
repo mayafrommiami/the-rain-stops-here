@@ -6,6 +6,7 @@ import { invariantAt } from '../sim/invariant.js';
 import { weatherAt } from '../sim/clock.js';
 import { OpenWorld, WORLD_LAYOUT } from './open-world.js';
 import { createLighting } from './lighting.js';
+import { ripeGlowFor, ripeGlowPhase, ripeNightDim, RIPE_GLOW_TAU } from './ripe-glow.js';
 
 const QUALITY = {
   low: { dpr: 0.85, rain: 420, shadows: 1024, particles: 80 },
@@ -436,8 +437,11 @@ export class GameRenderer {
     while (this.farmGroup.children.length) {
       const child = this.farmGroup.children[0];
       this.farmGroup.remove(child);
+      // Ripe glow parts share textures/geometry with every other ripe bed, so
+      // only their per-bed materials and cloned crop materials are released.
+      child.userData.ripeGlow?.dispose?.();
       child.traverse?.((o) => {
-        if (o.isMesh) o.geometry?.dispose?.();
+        if (o.isMesh && !o.userData.sharedGeometry) o.geometry?.dispose?.();
       });
     }
     const stationBase = WORLD_LAYOUT.station;
@@ -509,11 +513,8 @@ export class GameRenderer {
         cropPlant.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         group.add(cropPlant);
         group.userData.cropPlant = cropPlant;
-        if (g >= 1) {
-          const glow = new THREE.PointLight('#ffd17a', 0.65, 2.1, 2);
-          glow.position.set(0.05, 1.0, 0.06);
-          group.add(glow);
-        }
+        const ripeGlow = this.addRipeGlow(group, cropPlant, plot, plot.plant.cropId, g);
+        if (ripeGlow) group.userData.ripeGlow = ripeGlow;
         group.userData.cropName = crop?.name || '';
       }
       this.farmGroup.add(group);
@@ -557,6 +558,371 @@ export class GameRenderer {
     }
     root.userData.kind = 'sixhand';
     this.farmGroup.add(root);
+  }
+
+  // Shared painted textures and one unit quad for every ripe crop's glow.
+  // Built once per renderer (the four textures are tinted per bed by material
+  // colour), and independent of the main painterly material set.
+  createRipeGlowAssets() {
+    if (this.ripeAssets !== undefined) return this.ripeAssets;
+    if (typeof document === 'undefined') { this.ripeAssets = null; return null; }
+    const paint = (size, draw) => {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      draw(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      return tex;
+    };
+    const TAU = RIPE_GLOW_TAU;
+
+    // Soft halo: an organic radial bloom with a few off-centre dabs so it
+    // reads as painted light rather than a clean disc.
+    const haloTexture = paint(256, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 2, c, c, c - 2);
+      g.addColorStop(0, 'rgba(255,255,255,0.92)');
+      g.addColorStop(0.18, 'rgba(255,250,236,0.6)');
+      g.addColorStop(0.4, 'rgba(255,245,222,0.27)');
+      g.addColorStop(0.66, 'rgba(255,240,208,0.09)');
+      g.addColorStop(0.86, 'rgba(255,236,198,0.026)');
+      g.addColorStop(1, 'rgba(255,236,198,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      for (const [x, y, r, a] of [[0.4, 0.62, 0.3, 0.1], [0.62, 0.38, 0.26, 0.09], [0.58, 0.68, 0.22, 0.07], [0.34, 0.4, 0.2, 0.06]]) {
+        const d = ctx.createRadialGradient(c * x, c * y, 0, c * x, c * y, s * r);
+        d.addColorStop(0, `rgba(255,248,228,${a})`);
+        d.addColorStop(1, 'rgba(255,248,228,0)');
+        ctx.fillStyle = d; ctx.fillRect(0, 0, s, s);
+      }
+    });
+
+    // Star bloom for the heart of the plant: soft core plus eight tapered rays.
+    const coreTexture = paint(256, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 1, c, c, c * 0.52);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.35, 'rgba(255,248,230,0.5)');
+      g.addColorStop(0.7, 'rgba(255,244,220,0.12)');
+      g.addColorStop(1, 'rgba(255,244,220,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      ctx.save(); ctx.translate(c, c);
+      const rays = [
+        [0.05, 0.95, 1], [Math.PI / 2 + 0.04, 0.95, 1],
+        [Math.PI / 4 + 0.08, 0.68, 0.7], [Math.PI * 0.75 + 0.06, 0.68, 0.7],
+        [Math.PI / 8, 0.48, 0.45], [Math.PI * 3 / 8, 0.48, 0.45],
+        [Math.PI * 5 / 8, 0.48, 0.45], [Math.PI * 7 / 8, 0.48, 0.45],
+      ];
+      for (const [a, len, w] of rays) {
+        ctx.save(); ctx.rotate(a);
+        const R = c * len;
+        const rg = ctx.createLinearGradient(0, 0, R, 0);
+        rg.addColorStop(0, 'rgba(255,255,255,0.85)');
+        rg.addColorStop(0.35, 'rgba(255,250,235,0.34)');
+        rg.addColorStop(1, 'rgba(255,250,235,0)');
+        ctx.fillStyle = rg;
+        const half = s * 0.026 * w;
+        ctx.beginPath();
+        ctx.moveTo(0, -half * 1.9);
+        ctx.quadraticCurveTo(R * 0.42, -half * 0.35, R, 0);
+        ctx.quadraticCurveTo(R * 0.42, half * 0.35, 0, half * 1.9);
+        ctx.quadraticCurveTo(-half * 0.4, 0, 0, -half * 1.9);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+
+    // Tiny four-point twinkle for the rising motes.
+    const sparkleTexture = paint(64, (ctx, s) => {
+      const c = s / 2;
+      ctx.save(); ctx.translate(c, c);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, c * 0.42);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.5, 'rgba(255,252,240,0.55)');
+      g.addColorStop(1, 'rgba(255,252,240,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, c * 0.42, 0, TAU); ctx.fill();
+      for (const a of [0.16, Math.PI / 2 + 0.1, Math.PI + 0.16, Math.PI * 1.5 + 0.1]) {
+        ctx.save(); ctx.rotate(a);
+        const R = c * 0.94;
+        const rg = ctx.createLinearGradient(0, 0, R, 0);
+        rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+        rg.addColorStop(0.45, 'rgba(255,250,235,0.4)');
+        rg.addColorStop(1, 'rgba(255,250,235,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.07);
+        ctx.quadraticCurveTo(R * 0.5, -s * 0.012, R, 0);
+        ctx.quadraticCurveTo(R * 0.5, s * 0.012, 0, s * 0.07);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+
+    // Ground pool plus a hand-drawn wobbly petal wreath: no crisp circle, just
+    // soft petals, dewdrop dots and a few brush-flick arcs at drifting radii.
+    const poolTexture = paint(256, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 2, c, c, c - 2);
+      g.addColorStop(0, 'rgba(255,250,235,0.62)');
+      g.addColorStop(0.3, 'rgba(255,245,220,0.34)');
+      g.addColorStop(0.58, 'rgba(255,240,208,0.13)');
+      g.addColorStop(0.82, 'rgba(255,236,198,0.035)');
+      g.addColorStop(1, 'rgba(255,236,198,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      ctx.save(); ctx.translate(c, c);
+      let seed = 612;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const petals = 11;
+      for (let i = 0; i < petals; i += 1) {
+        const a = (i / petals) * TAU + (rnd() - 0.5) * 0.16;
+        const rad = c * (0.63 + (rnd() - 0.5) * 0.08);
+        ctx.save();
+        ctx.translate(Math.cos(a) * rad, Math.sin(a) * rad);
+        ctx.rotate(a + Math.PI / 2 + (rnd() - 0.5) * 0.5);
+        const L = c * (0.13 + rnd() * 0.05);
+        const W = c * (0.05 + rnd() * 0.022);
+        const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
+        pg.addColorStop(0, 'rgba(255,252,240,0.86)');
+        pg.addColorStop(0.6, 'rgba(255,248,228,0.46)');
+        pg.addColorStop(1, 'rgba(255,248,228,0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.ellipse(0, 0, W, L, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+        const a2 = a + Math.PI / petals;
+        const r2 = c * (0.72 + (rnd() - 0.5) * 0.1);
+        ctx.fillStyle = 'rgba(255,250,232,0.78)';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a2) * r2, Math.sin(a2) * r2, c * (0.014 + rnd() * 0.012), 0, TAU);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,248,226,0.46)';
+      ctx.lineWidth = c * 0.024;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i += 1) {
+        const a0 = rnd() * TAU;
+        const span = 0.25 + rnd() * 0.3;
+        const rr = c * (0.61 + (rnd() - 0.5) * 0.07);
+        ctx.beginPath(); ctx.arc(0, 0, rr, a0, a0 + span); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    this.ripeAssets = {
+      haloTexture, coreTexture, sparkleTexture, poolTexture,
+      quadGeo: new THREE.PlaneGeometry(1, 1),
+    };
+    return this.ripeAssets;
+  }
+
+  disposeRipeGlowAssets() {
+    const assets = this.ripeAssets;
+    this.ripeAssets = undefined;
+    if (!assets) return;
+    assets.haloTexture?.dispose?.();
+    assets.coreTexture?.dispose?.();
+    assets.sparkleTexture?.dispose?.();
+    assets.poolTexture?.dispose?.();
+    assets.quadGeo?.dispose?.();
+  }
+
+  // Rune Factory style "ready to harvest" luminescence for one ripe bed:
+  // a warm halo, a star bloom in the heart of the plant, a pool with a
+  // hand-drawn petal wreath on the soil, rising star motes, a soft tinted
+  // point light, and an emissive lift on cloned crop materials (the shared
+  // painterly materials are never mutated). Returns an updater/disposer, or
+  // null when the crop is not ripe.
+  addRipeGlow(plotGroup, cropPlant, plot, cropId, growth) {
+    const info = ripeGlowFor(cropId, growth);
+    if (!info.ripe) return null;
+    const assets = this.createRipeGlowAssets();
+    if (!assets) return null;
+    const primary = new THREE.Color(info.color);
+    const secondary = new THREE.Color(info.secondary);
+    const phase = ripeGlowPhase(info, plot?.index ?? 0);
+    const disposables = [];
+    const own = (material) => { disposables.push(material); return material; };
+
+    const glowRoot = new THREE.Group();
+    glowRoot.name = 'Ripe glow';
+
+    // Ground pool and petal wreath in one additive plane just above the soil.
+    const groundBaseRot = phase * 0.63;
+    const groundMat = own(new THREE.MeshBasicMaterial({
+      map: assets.poolTexture, color: primary, transparent: true, opacity: info.poolOpacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    }));
+    const ground = new THREE.Mesh(assets.quadGeo, groundMat);
+    ground.userData.sharedGeometry = true;
+    ground.rotation.x = -Math.PI / 2;
+    ground.rotation.z = groundBaseRot;
+    // The station's painted tilled bed tops out at local 0.545 with furrows at
+    // 0.56 (region-kit "Starter garden beds"), so the pool floats just above
+    // them; the second bed's live soil tile sits lower and still reads flush.
+    ground.position.set(0, 0.568, 0);
+    ground.scale.set(info.poolWidth, info.poolDepth, 1);
+    ground.renderOrder = 4;
+    glowRoot.add(ground);
+
+    // Aura hangs from the plant's base so it leans with the crop's sway.
+    const sway = new THREE.Group();
+    sway.position.set(0, 0.51, 0);
+    glowRoot.add(sway);
+
+    const haloMat = own(new THREE.SpriteMaterial({
+      map: assets.haloTexture, color: primary, transparent: true, opacity: info.haloOpacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+    }));
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, info.haloLift, 0.02);
+    halo.scale.set(info.haloWidth, info.haloHeight, 1);
+    halo.renderOrder = 5;
+    sway.add(halo);
+
+    const coreMat = own(new THREE.SpriteMaterial({
+      map: assets.coreTexture, color: secondary, transparent: true, opacity: info.coreOpacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      rotation: phase * 0.5,
+    }));
+    const core = new THREE.Sprite(coreMat);
+    core.position.set(0, info.coreLift, 0.06);
+    core.scale.set(info.coreSize, info.coreSize, 1);
+    core.renderOrder = 6;
+    sway.add(core);
+
+    // Rising star motes, spread by the golden angle so every bed differs.
+    const sparkles = [];
+    for (let i = 0; i < info.sparkleCount; i += 1) {
+      const mat = own(new THREE.SpriteMaterial({
+        map: assets.sparkleTexture, color: i % 3 === 1 ? secondary : primary, transparent: true,
+        opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      }));
+      const sprite = new THREE.Sprite(mat);
+      sprite.renderOrder = 7;
+      sway.add(sprite);
+      sparkles.push({
+        sprite, mat,
+        angle: phase + i * RIPE_GLOW_TAU * 0.381966,
+        radius: info.sparkleRadius * (0.72 + 0.12 * ((i * 7) % 4)),
+        rise: info.sparkleRise * (0.8 + 0.1 * ((i * 5) % 4)),
+        baseY: 0.1 + 0.08 * ((i * 3) % 3),
+        spin: 0.34 + 0.1 * (i % 3),
+        speed: 0.16 + 0.045 * ((i * 11) % 4),
+        offset: (i * 0.618034 + 0.17) % 1,
+        size: info.sparkleSize * (0.72 + 0.16 * ((i * 13) % 3)),
+      });
+    }
+
+    // Tinted warm point light over the bed.
+    const light = new THREE.PointLight(primary, info.lightIntensity, 2.7, 2);
+    light.position.set(0.03, 1.0, 0.05);
+    glowRoot.add(light);
+
+    // Emissive lift: clone the crop's materials per ripe plant so the shared
+    // painterly materials stay untouched, and let the texture modulate the glow.
+    const emissiveMats = [];
+    const cloneCache = new Map();
+    const lift = new THREE.Color();
+    const cloneForGlow = (m) => {
+      if (!m) return m;
+      if (cloneCache.has(m)) return cloneCache.get(m);
+      const c = m.clone();
+      if (c.emissive) {
+        lift.set(info.color).lerp(secondary, 0.35);
+        c.emissive.copy(lift);
+        c.emissiveIntensity = info.emissiveIntensity;
+        if (c.map) { c.emissiveMap = c.map; c.needsUpdate = true; }
+      } else if (c.color) {
+        c.color.lerp(secondary, 0.45);
+      }
+      cloneCache.set(m, c);
+      disposables.push(c);
+      if (c.emissive) emissiveMats.push({ material: c, base: info.emissiveIntensity });
+      return c;
+    };
+    cropPlant.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map(cloneForGlow) : cloneForGlow(o.material);
+    });
+
+    plotGroup.add(glowRoot);
+
+    // Per-frame animation. Pure scalar writes: no allocations. Reduced motion
+    // keeps the full glow but freezes pulses, drift and orbit.
+    const update = (time, reducedMotion, dim, swayZ = 0) => {
+      const t = reducedMotion ? 0 : time;
+      const pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * info.pulseSpeed + phase);
+      const shimmer = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * info.pulseSpeed * 2.17 + phase * 1.6);
+      sway.rotation.z = reducedMotion ? 0 : swayZ;
+
+      haloMat.opacity = info.haloOpacity * (0.74 + 0.26 * pulse) * dim;
+      const haloScale = 0.95 + 0.09 * pulse;
+      halo.scale.set(info.haloWidth * haloScale, info.haloHeight * haloScale, 1);
+
+      coreMat.opacity = info.coreOpacity * (0.58 + 0.32 * pulse + 0.1 * shimmer) * dim;
+      const coreScale = info.coreSize * (0.86 + 0.2 * pulse);
+      core.scale.set(coreScale, coreScale, 1);
+      coreMat.rotation = phase * 0.5 + t * 0.2;
+
+      groundMat.opacity = info.poolOpacity * (0.84 + 0.16 * pulse) * dim;
+      const groundScale = 0.975 + 0.045 * pulse;
+      ground.scale.set(info.poolWidth * groundScale, info.poolDepth * groundScale, 1);
+      ground.rotation.z = groundBaseRot + Math.sin(t * 0.35 + phase) * 0.035;
+
+      light.intensity = info.lightIntensity * (0.82 + 0.26 * pulse) * (0.78 + 0.22 * dim);
+
+      for (let i = 0; i < emissiveMats.length; i += 1) {
+        const e = emissiveMats[i];
+        e.material.emissiveIntensity = e.base * (0.72 + 0.36 * pulse);
+      }
+
+      for (let i = 0; i < sparkles.length; i += 1) {
+        const sp = sparkles[i];
+        if (reducedMotion) {
+          sp.sprite.position.set(
+            Math.cos(sp.angle) * sp.radius * 0.8,
+            sp.baseY + sp.rise * 0.45,
+            Math.sin(sp.angle) * sp.radius * 0.62 + 0.04,
+          );
+          sp.mat.opacity = 0.55 * dim;
+          sp.mat.rotation = sp.angle * 0.5;
+          sp.sprite.scale.set(sp.size * 0.8, sp.size * 0.8, 1);
+          continue;
+        }
+        const u = (t * sp.speed + sp.offset) % 1;
+        const ang = sp.angle + t * sp.spin * 0.42;
+        const rad = sp.radius * (0.78 + 0.22 * Math.sin(t * 0.55 + sp.angle * 1.7));
+        const fade = Math.sin(Math.PI * u);
+        const twinkle = 0.6 + 0.4 * Math.sin(t * 2.9 + sp.angle * 2.1);
+        sp.mat.opacity = Math.pow(fade, 0.75) * (0.5 + 0.5 * twinkle) * dim;
+        sp.mat.rotation = sp.angle + t * 0.55;
+        const size = sp.size * (0.45 + 0.75 * Math.pow(fade, 0.55) * twinkle);
+        sp.sprite.scale.set(size, size, 1);
+        sp.sprite.position.set(
+          Math.cos(ang) * rad,
+          sp.baseY + sp.rise * u,
+          Math.sin(ang) * rad * 0.72 + 0.04,
+        );
+      }
+    };
+
+    const dispose = () => {
+      glowRoot.parent?.remove(glowRoot);
+      for (let i = 0; i < disposables.length; i += 1) disposables[i]?.dispose?.();
+      disposables.length = 0;
+      sparkles.length = 0;
+      emissiveMats.length = 0;
+    };
+
+    update(0, this.reducedMotion, 1, 0);
+    return { info, group: glowRoot, update, dispose };
   }
 
   refreshStationProps(state) {
@@ -1171,6 +1537,7 @@ export class GameRenderer {
       cloth.rotation.y = 0.12 + Math.sin(time * 1.7) * 0.12 + Math.sin(time * 3.9) * 0.035;
       cloth.scale.y = 1 + Math.sin(time * 2.3) * 0.04;
     }
+    const ripeDim = ripeNightDim(state.calendar?.minute);
     for (const child of this.farmGroup.children) {
       if (child.userData.kind === 'sixhand') {
         child.rotation.z = Math.sin(time * 0.7) * 0.025;
@@ -1178,6 +1545,8 @@ export class GameRenderer {
       } else if (child.userData.plotId) {
         const crop = child.userData.cropPlant;
         if (crop) crop.rotation.z = Math.sin(time * 1.3 + child.position.x) * 0.035;
+        const ripeGlow = child.userData.ripeGlow;
+        if (ripeGlow) ripeGlow.update(time, this.reducedMotion, ripeDim, crop ? crop.rotation.z : 0);
       }
     }
     // Weather.
@@ -1282,6 +1651,7 @@ export class GameRenderer {
   dispose() {
     this.lighting?.dispose?.();
     this.world?.dispose?.();
+    this.disposeRipeGlowAssets();
     this.renderer.dispose();
   }
 }

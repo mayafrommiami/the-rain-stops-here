@@ -7,6 +7,10 @@ export const FRAME_RATE = 24;
 export const FILM_DURATION = 350;
 export const FILM_FRAMES = FILM_DURATION * FRAME_RATE;
 export const SIGNAL_MINUTE = 18 * 60 + 12;
+// One full watering can covers four garden squares, and each square takes one
+// drink a day. Watering a growing crop nudges it on by a visible little step.
+export const WATER_CAN_MAX = 4;
+export const WATER_GROWTH_BOOST = 0.12;
 export const SEASONS = ['Mist', 'Surge', 'Ember', 'Glass'];
 export const MODES = {
   hearth: {
@@ -114,7 +118,7 @@ export const REGIONS = {
 };
 
 export const TOOLS = [
-  { id: 'can', name: 'Watering can', glyph: '◒', desc: 'Water a square, or draw an affordable row.' },
+  { id: 'can', name: 'Watering can', glyph: '◒', desc: 'Water up to four squares. One drink per square a day.' },
   { id: 'hook', name: 'Hook', glyph: '↶', desc: 'Turn a current, lift a lid, or steady a rope.' },
   { id: 'pick', name: 'Pick', glyph: '◆', desc: 'Read a seam and strike its thin side.' },
   { id: 'fork', name: 'Hand fork', glyph: '♧', desc: 'Loosen soil, gather roots and test a growing bed.' },
@@ -525,7 +529,7 @@ export const STORY_THREADS = {
 export const OPTIONAL_QUESTS = {
   sound: {
     name: 'Three orange curtains', region: 'sound', steps: ['Stand at the glass mooring', 'Observe the feeding fans', 'Choose to protect the kelp or shelter juveniles'],
-    reward: 'Ribbon broth or a glass fin casting. The record stays.',
+    reward: 'Kelp for ferry cakes or a glass minnow for the pan. The record stays.',
   },
   northIce: {
     name: 'Where the air will be', region: 'northIce', steps: ['Read the moving ice from the fixed mast', 'Swing the old marker clear of the lead', 'Guide the paired divers to a safe opening'],
@@ -549,7 +553,7 @@ export const SMALL_STORIES = [
   { id: 'six_boots', name: 'Six good boots', place: 'Field', line: 'Six hollow boot shells wait at the seam for a tunnelling animal.', action: 'Fit the shells at the tunnel mouth', result: 'The next mine shift begins at a gentler rhythm.' },
   { id: 'lifeguard', name: 'Lifeguard', place: 'Late', line: 'An empty seat overlooks the dry Salt pool.', action: 'Lower the tall seat for visitors', result: 'Rill takes up the watch with one dish of water and one very small swimmer.' },
   { id: 'guest_book', name: 'The guest book', place: 'Late', line: 'Travellers press their prints into soft pages of clay.', action: 'Press your own print', result: 'A later visitor leaves a careful blank space beside your mark.' },
-  { id: 'unnamed_fruit', name: 'A thing without a name', place: 'Late', line: 'Sedge offers a fruit grown from a seed caught in a tile joint.', action: 'Taste it and give it a private name', result: 'A local nickname, kept in the journal. Rename it next year.' },
+  { id: 'unnamed_fruit', name: 'A thing without a name', place: 'Late', line: 'Sedge offers a fruit grown from a seed caught in a tile joint.', action: 'Taste it and give it a private name', result: 'A local nickname, kept in the journal. It stays yours.' },
 ];
 
 export const FILM_SLOTS = [

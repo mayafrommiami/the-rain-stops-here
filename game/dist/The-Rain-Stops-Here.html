@@ -949,35 +949,10 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
 .route-item { border: 1px solid rgba(82, 63, 47, 0.18); background: rgba(255, 251, 239, 0.46); padding: 9px 11px; border-radius: 4px 11px 4px 11px; font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; }
 .route-item strong { display: block; font-family: var(--serif); font-size: 0.92rem; font-weight: 700; line-height: 1.2; }
 
-.wheel-stage { display: grid; place-items: center; padding: 8px 0 4px; }
-.tool-wheel {
-  position: relative; width: min(440px, 80vw); aspect-ratio: 1; border-radius: 50% 47% 52% 48% / 48% 52% 47% 50%;
-  border: 1.5px solid rgba(93, 67, 46, 0.4); background: radial-gradient(circle, #fff9e8 0 22%, #ead7b0 23% 25%, #f3e4c2 26% 100%);
-  box-shadow: inset 0 0 0 14px rgba(255, 252, 238, 0.38), 0 14px 30px rgba(67, 43, 26, 0.15);
-}
-.wheel-tool {
-  position: absolute; width: 104px; height: 104px; border-radius: 47% 53% 48% 52% / 52% 48% 53% 47%; border: 1.5px solid rgba(98, 69, 46, 0.42);
-  background: #fff8e6; color: #2b3447; transform: translate(-50%, -50%); cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  box-shadow: 0 6px 15px rgba(73, 49, 29, 0.14);
-}
-.wheel-tool .wheel-icon { width: 28px; height: 28px; display: grid; place-items: center; line-height: 0; color: #3c4050; }
-.wheel-tool small { font-size: 0.58rem; font-weight: 700; }
-.wheel-tool.previewed { border-color: #ad563e; background: #ffedc6; transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 0 5px rgba(173, 86, 62, 0.14); }
-.wheel-tool.locked { opacity: 0.38; }
-.wheel-center {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150px; height: 150px;
-  border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%; border: 1.5px solid rgba(94, 66, 44, 0.48); background: linear-gradient(145deg, #fdf5df, #e9d1a3);
-  display: grid; place-items: center; text-align: center; padding: 18px; color: #2b3345; cursor: pointer;
-  box-shadow: inset 0 0 0 6px rgba(255, 252, 240, 0.46), 0 8px 16px rgba(73, 49, 29, 0.14);
-}
-.wheel-center strong { display: block; font-family: var(--serif); font-size: 1.02rem; font-weight: 700; line-height: 1.15; }
-.wheel-center small { display: block; font-size: 0.64rem; color: #705d4d; margin-top: 3px; line-height: 1.25; }
-.wheel-center-copy { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.wheel-center-icon { width: 25px; height: 25px; color: #4e4c55; }
+/* The tool wheel (Purl's peg board) is styled in one block at the end of this
+   file: "TOOL WHEEL: PURL'S PEG BOARD". Nothing here is a circle. */
 .tab-with-icon { display: inline-flex; align-items: center; gap: 5px; }
 .tab-with-icon .ui-icon { width: 15px; height: 15px; }
-.wheel-help { text-align: center; color: #655d54; font-size: 0.76rem; margin-top: 14px; }
 
 .garden-table, .data-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
 .garden-table th, .data-table th { text-align: left; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: #8d664b; padding: 0 9px 8px; border-bottom: 1px solid rgba(85, 62, 45, 0.22); }
@@ -1206,8 +1181,6 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
   .film-caption { bottom: 182px; }
   .film-side { top: 76px; bottom: 178px; }
   .film-top strong { font-size: 1rem; }
-  .wheel-tool { width: 88px; height: 88px; }
-  .wheel-center { width: 125px; height: 125px; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
@@ -1230,15 +1203,6 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
   .panel-footer { min-height: 50px; padding: 5px 18px 7px; }
   .panel-tabs { padding-top: 2px; }
   .panel-tab { min-height: 48px; padding: 6px 10px; }
-  .wheel-stage { padding: 0; }
-  .tool-wheel { width: min(360px, 46vh); }
-  .wheel-tool { width: 58px; height: 58px; }
-  .wheel-tool span { font-size: 1.05rem; }
-  .wheel-tool .wheel-icon { width: 20px; height: 20px; }
-  .wheel-tool small { font-size: 0.48rem; }
-  .wheel-center { width: 88px; height: 88px; padding: 10px; }
-  .wheel-center strong { font-size: 0.76rem; }
-  .wheel-help { margin-top: 5px; font-size: 0.66rem; }
   .signal-banner, .migration-banner { top: 98px; }
   .world-banners { top: 98px; width: min(520px, calc(100vw - 20px)); }
   .toast-stack { top: 228px; }
@@ -1845,7 +1809,6 @@ body.lock-vitals .vitals { display: none; }
 .map-node strong { font-family: var(--serif); font-weight: 700; font-size: 1.12rem; line-height: 1.06; }
 .map-detail h3 { font-family: var(--display); font-weight: 700; font-size: 1.95rem; line-height: 1; }
 .route-item strong { font-family: var(--serif); font-weight: 700; font-size: 1.14rem; line-height: 1.12; }
-.wheel-center strong { font-family: var(--serif); font-weight: 700; font-size: 1.26rem; line-height: 1.06; }
 .plot-swatch { font-family: var(--serif); font-size: 1.06rem; }
 .seed-btn strong { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; line-height: 1.1; }
 .plan-card h4, .recipe-card h4, .field-card h4, .mode-card h4 { font-family: var(--serif); font-weight: 700; font-size: 1.28rem; line-height: 1.08; }
@@ -1987,7 +1950,6 @@ kbd {
 .panel-close:hover { transform: rotate(-7deg); }
 .film-play { border-radius: 48% 52% 50% 50% / 52% 48% 50% 49%; }
 .film-controls { border-radius: 30px 22px 26px 32px / 26px 30px 22px 28px; }
-.tool-wheel, .wheel-tool, .wheel-center { border-radius: 50% 47% 52% 48% / 48% 52% 47% 50%; }
 
 /* Paper panels: sketchy double frame and wobbly page corners */
 .panel-card { border-radius: 26px 34px 24px 32px / 30px 26px 34px 28px; border: 2px solid #c08c4c; box-shadow: 0 0 0 3px rgba(246, 234, 208, 0.9), 0 0 0 4.5px rgba(160, 112, 62, 0.5), 0 28px 90px rgba(3, 7, 20, 0.66); }
@@ -2061,7 +2023,6 @@ kbd {
 @media (max-height: 520px) and (orientation: landscape) {
   .dialogue-card p, #dialogue-text { font-size: 1.16rem; line-height: 1.2; }
   .panel-header h2 { font-size: 1.75rem; }
-  .wheel-center strong { font-size: 1rem; }
   .dialogue-speaker { font-size: 0.58rem; }
 }
 
@@ -2243,6 +2204,449 @@ input[type="range"]:focus-visible { outline: 3px solid #fff2c9; outline-offset: 
   .action-btn.small { width: 54px; height: 54px; }
   .action-btn.primary { width: 66px; height: 66px; }
   .action-btn kbd { min-width: 21px; height: 19px; font-size: 0.55rem; }
+}
+
+/* ==========================================================================
+   TOOL WHEEL: PURL'S PEG BOARD
+   Purl's kit is a hand-painted plank with six hand-cut seed-packet cards
+   taped up in two staggered rows, and a keeper's paper tag for the tool
+   being peeked at. Every shape is crooked on purpose: no rings, no round
+   blobs, no perfect circles.
+   ========================================================================== */
+.wheel-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 262px;
+  grid-template-areas: "board tag" "foot foot";
+  align-items: center;
+  gap: 10px 24px;
+  width: 100%;
+  max-width: 884px;
+  margin: 0 auto;
+  padding: 2px 0 0;
+}
+
+/* ---- The plank board ---- */
+.tool-wheel {
+  grid-area: board;
+  position: relative;
+  min-width: 0;
+  padding: 12px 16px 8px;
+  border: 2.5px solid #5c4129;
+  border-radius: 20px 34px 24px 38px / 30px 22px 36px 26px;
+  background:
+    linear-gradient(90deg, transparent 0 32.4%, rgba(74, 48, 24, 0.2) 32.4% 33%, rgba(255, 244, 218, 0.3) 33% 33.4%, transparent 33.4% 65.8%, rgba(74, 48, 24, 0.2) 65.8% 66.4%, rgba(255, 244, 218, 0.3) 66.4% 66.8%, transparent 66.8%),
+    repeating-linear-gradient(92deg, rgba(92, 62, 32, 0.09) 0 2px, transparent 2px 13px),
+    linear-gradient(172deg, #dcb984 0%, #cfa56b 48%, #c0905a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 244, 218, 0.5),
+    inset 0 -14px 24px rgba(76, 48, 22, 0.24),
+    0 5px 0 #855c35,
+    0 18px 26px rgba(46, 28, 12, 0.3);
+  transform: rotate(-0.5deg);
+  color: #2b3345;
+}
+.tool-wheel::before, .tool-wheel::after {
+  content: ""; position: absolute; top: 9px; width: 12px; height: 12px; z-index: 2;
+  background: linear-gradient(140deg, #ffe6a4 0%, #d29c45 45%, #7c5626 100%);
+  clip-path: polygon(50% 0, 62% 30%, 100% 22%, 72% 50%, 88% 92%, 50% 70%, 12% 94%, 26% 52%, 0 24%, 38% 28%);
+  filter: drop-shadow(0 1px 1px rgba(40, 24, 10, 0.55));
+}
+.tool-wheel::before { left: 12px; }
+.tool-wheel::after { right: 14px; transform: rotate(14deg); }
+
+/* ---- Board header: a taped sign, a curly pointer and a leaf ---- */
+.wheel-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px 0 24px; }
+.wheel-sign {
+  display: inline-block; flex: 0 0 auto; padding: 1px 12px 2px;
+  font-family: var(--hand); font-weight: 700; font-size: 1.3rem; line-height: 1.08;
+  color: #5e2c1d; background: #fff6df;
+  border: 1.5px solid #68482b;
+  border-radius: 8px 13px 7px 12px / 11px 7px 13px 8px;
+  box-shadow: 0 2px 0 rgba(74, 48, 24, 0.42);
+  transform: rotate(-2deg);
+  animation: wheel-sign-rock 7s ease-in-out infinite;
+}
+@keyframes wheel-sign-rock {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(-0.6deg) translateY(-1px); }
+}
+.wheel-scribble {
+  width: 52px; height: 24px; flex: 0 0 auto; transform: translateY(2px);
+  fill: none; stroke: #402814; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.74;
+}
+.wheel-doodle { fill: none; stroke: #402814; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.56; }
+.wheel-doodle-leaf { width: 46px; height: 28px; margin-left: auto; flex: 0 0 auto; transform: rotate(4deg); animation: wheel-drift 8s ease-in-out infinite; }
+.wheel-doodle-spark { position: absolute; top: 7px; left: 214px; width: 15px; height: 15px; z-index: 2; opacity: 0.72; animation: wheel-twinkle 4.6s ease-in-out infinite; }
+@keyframes wheel-drift {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(7.5deg) translateY(-1.5px); }
+}
+@keyframes wheel-twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.9) rotate(0deg); }
+  50% { opacity: 0.85; transform: scale(1.12) rotate(10deg); }
+}
+.wheel-twine { display: block; width: calc(100% - 10px); height: 11px; margin: -1px 5px -2px; overflow: visible; }
+.wheel-twine path { fill: none; stroke: #5d3f24; stroke-width: 2.4; stroke-linecap: round; }
+
+/* ---- The six taped-up tool cards ---- */
+.wheel-cards {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 16px; padding: 12px 6px 6px;
+}
+.wheel-tool {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-width: 0; min-height: 150px; padding: 24px 8px 12px;
+  border: 2px solid #58402a;
+  border-radius: 13px 21px 12px 19px / 18px 12px 22px 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0 28%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(166deg, #fff9ea 0%, #f8edd5 58%, #eedfbd 100%);
+  color: #263149;
+  font: inherit; text-align: center; cursor: pointer;
+  transform: translateY(var(--dy, 0px)) rotate(var(--tilt, 0deg));
+  box-shadow:
+    inset 0 -6px 0 rgba(120, 86, 48, 0.1),
+    0 3px 0 rgba(70, 46, 24, 0.5),
+    0 9px 14px rgba(40, 24, 10, 0.24);
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.25), box-shadow 180ms ease, border-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wheel-tool::before {
+  content: ""; position: absolute; inset: 5px; pointer-events: none;
+  border: 1.5px dashed rgba(92, 64, 38, 0.26);
+  border-radius: 9px 16px 8px 14px / 13px 8px 16px 10px;
+}
+.wheel-tape {
+  position: absolute; top: -10px; left: 14px; width: 48px; height: 17px; z-index: 2;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.34) 0 5px, transparent 5px 10px),
+    var(--tape, #ecc98b);
+  clip-path: polygon(0 14%, 7% 0, 92% 5%, 100% 0, 96% 86%, 100% 100%, 6% 94%, 0 100%);
+  transform: rotate(var(--tape-tilt, -4deg));
+  transform-origin: 30% 50%;
+  opacity: 0.93;
+  animation: wheel-tape-wiggle 6.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.9s);
+}
+@keyframes wheel-tape-wiggle {
+  0%, 100% { transform: rotate(var(--tape-tilt, -4deg)); }
+  50% { transform: rotate(calc(var(--tape-tilt, -4deg) + 2.4deg)) translateY(-0.5px); }
+}
+.wheel-patch {
+  position: relative; display: grid; place-items: center; flex: 0 0 auto;
+  width: 62px; height: 48px;
+  border: 1.5px solid rgba(74, 52, 34, 0.6);
+  border-radius: 11px 17px 10px 15px / 15px 10px 17px 11px;
+  background:
+    linear-gradient(160deg, rgba(255, 252, 240, 0.58) 0 38%, rgba(255, 252, 240, 0) 38%),
+    var(--wash, #e6cf9f);
+  box-shadow: inset 0 0 0 2px rgba(255, 250, 236, 0.5), 0 2px 0 rgba(64, 42, 22, 0.24);
+  transform: rotate(-2.2deg);
+  transition: transform 180ms ease;
+}
+.wheel-icon { display: block; width: 40px; height: 40px; line-height: 0; color: #2b3145; }
+.wheel-copy { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; max-width: 100%; }
+.wheel-name {
+  display: block; max-width: 100%; padding-bottom: 6px;
+  font-family: var(--hand); font-weight: 700; font-size: 1.3rem; line-height: 1.04; letter-spacing: 0.01em;
+  color: #243049; overflow-wrap: anywhere;
+  background: none center bottom / 100% 6px no-repeat;
+}
+.wheel-state {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--sans); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; line-height: 1.2;
+  color: #2f6d63;
+}
+.wheel-state.is-hand { color: #a2452e; }
+.wheel-state.is-peg { color: #65533f; }
+.wheel-lock { width: 11px; height: 11px; flex: 0 0 auto; }
+
+/* Peeked card: lifts off the board, gets a wiggly underline and a bobbing tab */
+.wheel-tool.previewed {
+  z-index: 3;
+  transform: translateY(calc(var(--dy, 0px) - 8px)) rotate(var(--soft, 0deg)) scale(1.05);
+  border-color: #ad563e;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0 28%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(166deg, #fffaf0 0%, #fff1d4 58%, #f6e0b4 100%);
+  box-shadow:
+    inset 0 -6px 0 rgba(173, 86, 62, 0.12),
+    0 5px 0 #9a4a34,
+    0 18px 24px rgba(46, 26, 12, 0.32);
+}
+.wheel-tool.previewed::before { border-color: rgba(173, 86, 62, 0.34); }
+.wheel-tool.previewed .wheel-patch { transform: rotate(2.2deg) scale(1.06); }
+.wheel-tool.previewed .wheel-name {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 7' preserveAspectRatio='none'%3E%3Cpath d='M2 4.6 C 12 1.6 20 6.4 31 3.6 S 52 1.4 62 4.6 S 74 6.2 78 3' fill='none' stroke='%23ad563e' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.wheel-pick {
+  position: absolute; top: -14px; right: 5px; z-index: 4;
+  padding: 0 7px 1px; white-space: nowrap;
+  font-family: var(--hand); font-weight: 700; font-size: 0.98rem; line-height: 1.18;
+  color: #fff6e4; background: #a8492f;
+  border: 1.5px solid #5c2a1c;
+  border-radius: 8px 11px 7px 10px / 9px 7px 11px 8px;
+  box-shadow: 0 2px 0 rgba(70, 30, 16, 0.4);
+  transform: rotate(3deg);
+  animation: wheel-bob 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes wheel-bob {
+  0%, 100% { transform: translateY(0) rotate(3deg); }
+  50% { transform: translateY(-4px) rotate(-1deg); }
+}
+
+/* Cards still on the peg: dashed, muted, and they blush back when peeked at */
+.wheel-tool.locked {
+  border-style: dashed; border-color: #7a6347;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 28%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(166deg, #f4ebda 0%, #ecdfc6 60%, #e2d2b2 100%);
+  box-shadow: inset 0 -6px 0 rgba(100, 76, 44, 0.08), 0 3px 0 rgba(70, 46, 24, 0.34), 0 7px 12px rgba(40, 24, 10, 0.2);
+}
+.wheel-tool.locked .wheel-tape { filter: saturate(0.5); opacity: 0.78; }
+.wheel-tool.locked .wheel-patch { background: linear-gradient(160deg, rgba(255, 252, 240, 0.42) 0 38%, rgba(255, 252, 240, 0) 38%), #d8cbb0; border-color: rgba(80, 60, 40, 0.46); }
+.wheel-tool.locked .wheel-icon { color: #6b5a45; opacity: 0.8; }
+.wheel-tool.locked .wheel-name { color: #5f4e3a; }
+.wheel-tool.locked::before { border-color: rgba(92, 64, 38, 0.16); }
+.wheel-tool.locked:hover .wheel-patch, .wheel-tool.locked.previewed .wheel-patch { background: linear-gradient(160deg, rgba(255, 252, 240, 0.56) 0 38%, rgba(255, 252, 240, 0) 38%), var(--wash, #e6cf9f); }
+.wheel-tool.locked:hover .wheel-icon, .wheel-tool.locked.previewed .wheel-icon { color: #2b3145; opacity: 1; }
+
+.wheel-board-foot { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 22px; margin-top: 1px; color: #402814; }
+.wheel-doodle-sprout { width: 19px; height: 21px; opacity: 0.62; }
+.wheel-board-note { font-family: var(--hand); font-weight: 700; font-size: 1.04rem; line-height: 1; opacity: 0.84; transform: rotate(-1.4deg); }
+
+/* ---- The keeper's tag: the tool in Purl's hand ---- */
+.wheel-center {
+  grid-area: tag;
+  position: relative; justify-self: center; align-self: center;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 100%; max-width: 270px; min-width: 0;
+  padding: 32px 18px 20px;
+  border: 2.5px solid #5c4129;
+  border-radius: 16px 22px 30px 20px / 22px 18px 34px 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 242, 0.55) 0 64px, rgba(255, 252, 242, 0) 64px),
+    linear-gradient(165deg, #fbf0d8 0%, #f2e2c0 55%, #e6cfa2 100%);
+  color: #243049; font: inherit; text-align: center; cursor: pointer;
+  transform: rotate(-1.3deg);
+  box-shadow: inset 0 0 0 2px rgba(255, 252, 240, 0.45), 0 4px 0 #8a6239, 0 16px 22px rgba(46, 28, 12, 0.26);
+  animation: wheel-tag-bob 6.4s ease-in-out infinite;
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@keyframes wheel-tag-bob {
+  0%, 100% { transform: rotate(-1.3deg) translateY(0); }
+  50% { transform: rotate(-0.9deg) translateY(-3px); }
+}
+.wheel-center::before {
+  content: ""; position: absolute; inset: 7px; pointer-events: none;
+  border: 1.5px dashed rgba(110, 76, 46, 0.3);
+  border-radius: 11px 16px 24px 14px / 16px 12px 28px 18px;
+}
+.wheel-tag-string { position: absolute; top: -27px; left: 50%; width: 78px; height: 30px; margin-left: -39px; overflow: visible; pointer-events: none; }
+.wheel-tag-string path { fill: none; stroke: #5d3f24; stroke-width: 2.4; stroke-linecap: round; }
+.wheel-tag-string .wheel-tack { fill: #d29c45; stroke: #5c4129; stroke-width: 1.6; stroke-linejoin: round; }
+.wheel-eye {
+  position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; margin-left: -8px; pointer-events: none;
+  transform: rotate(45deg);
+  border: 2.5px solid #5c4129; border-radius: 3px 5px 3px 4px;
+  background: #2f2115;
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 190, 0.35);
+}
+.wheel-tag-state {
+  position: relative; z-index: 1;
+  display: inline-block; padding: 2px 16px 3px;
+  font-family: var(--sans); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; line-height: 1.3;
+  color: #fff7e6; background: #2f6d63;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+.wheel-center.is-hand .wheel-tag-state { background: #a8492f; }
+.wheel-center.is-ready .wheel-tag-state { background: var(--accent, #2f6d63); }
+.wheel-center.is-peg .wheel-tag-state { background: #6a5741; }
+.wheel-center-patch {
+  position: relative; z-index: 1; display: grid; place-items: center; flex: 0 0 auto;
+  width: 92px; height: 72px; margin-bottom: 2px;
+  border: 1.5px solid rgba(74, 52, 34, 0.6);
+  border-radius: 14px 22px 12px 20px / 20px 13px 24px 15px;
+  background:
+    linear-gradient(160deg, rgba(255, 252, 240, 0.6) 0 38%, rgba(255, 252, 240, 0) 38%),
+    var(--wash, #e6cf9f);
+  box-shadow: inset 0 0 0 2.5px rgba(255, 250, 236, 0.5), 0 3px 0 rgba(64, 42, 22, 0.26);
+  transform: rotate(2.4deg);
+}
+.wheel-center-icon { width: 56px; height: 56px; color: #2b3145; }
+.wheel-center-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; max-width: 100%; }
+.wheel-center strong { display: block; font-family: var(--serif); font-weight: 700; font-size: 1.96rem; line-height: 0.98; letter-spacing: 0.004em; color: #202b44; overflow-wrap: anywhere; }
+.wheel-quip { display: block; font-family: var(--hand); font-weight: 700; font-size: 1.16rem; line-height: 1.12; color: #65503c; max-width: 15em; }
+.wheel-take {
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 1px;
+  min-height: 34px; padding: 3px 14px 4px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.18rem; line-height: 1;
+  color: #1f2a42; background: linear-gradient(180deg, #ffe1a2, #f0c271);
+  border: 2px solid #6b4a2c;
+  border-radius: 12px 18px 10px 16px / 16px 10px 18px 12px;
+  box-shadow: 0 3px 0 #8a6239, 0 5px 8px rgba(46, 28, 12, 0.22);
+  transform: rotate(-1deg);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.wheel-center.is-equipped .wheel-take { background: #f3e7cc; color: #6b4c32; box-shadow: 0 2px 0 rgba(120, 88, 52, 0.4); }
+.wheel-center.is-locked .wheel-take { background: #ece0c8; color: #65533f; border-style: dashed; box-shadow: none; }
+.wheel-take-arrow { width: 26px; height: 13px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.wheel-take-lock { width: 14px; height: 14px; flex: 0 0 auto; }
+.wheel-stamp {
+  position: absolute; top: 22px; right: -9px; z-index: 2;
+  padding: 1px 8px 2px; pointer-events: none;
+  font-family: var(--hand); font-weight: 700; font-size: 1.02rem; line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #a2452e; background: rgba(255, 246, 226, 0.92);
+  border: 2px solid #a2452e;
+  border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
+  transform: rotate(7deg);
+  box-shadow: 0 0 0 1.5px rgba(162, 69, 46, 0.18);
+}
+.wheel-center.is-locked { border-style: dashed; border-color: #79634a; }
+.wheel-center.is-locked .wheel-center-patch { background: linear-gradient(160deg, rgba(255, 252, 240, 0.42) 0 38%, rgba(255, 252, 240, 0) 38%), #d8cbb0; }
+.wheel-center.is-locked .wheel-center-icon { color: #6b5a45; }
+
+/* ---- Help line, honest hint, focus ---- */
+.wheel-foot { grid-area: foot; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.wheel-help { margin: 0; max-width: 48em; color: #5d5449; font-size: 0.8rem; line-height: 1.42; }
+.wheel-help strong { font-family: var(--serif); font-weight: 700; font-size: 1.08rem; color: #8d3e27; letter-spacing: 0.01em; }
+.wheel-help-state { font-weight: 700; color: #a2452e; white-space: nowrap; }
+.wheel-help-state.is-on { color: #2f6d63; }
+.wheel-hint { margin: 0; color: #685845; font-size: 0.7rem; line-height: 1.35; }
+.wheel-tool:focus-visible, .wheel-center:focus-visible { outline: 3px dashed #a8442c; outline-offset: 4px; z-index: 4; }
+
+/* Hover lift only where a real pointer can hover (no stuck states on touch) */
+@media (hover: hover) {
+  .wheel-tool:hover {
+    transform: translateY(calc(var(--dy, 0px) - 4px)) rotate(var(--soft, 0deg)) scale(1.02);
+    border-color: #7c5236;
+    box-shadow: inset 0 -6px 0 rgba(120, 86, 48, 0.07), 0 4px 0 rgba(70, 46, 24, 0.44), 0 13px 18px rgba(40, 24, 10, 0.26);
+    z-index: 2;
+  }
+  .wheel-tool.locked:hover { border-color: #a8624a; }
+  .wheel-center:hover {
+    box-shadow: inset 0 0 0 2px rgba(255, 252, 240, 0.5), 0 5px 0 #8a6239, 0 20px 26px rgba(46, 28, 12, 0.3);
+  }
+  .wheel-center:hover .wheel-take { transform: rotate(1.4deg) translateY(-1px); }
+}
+
+/* ---- Phones: board on top, keeper's tag as a two-up card below ---- */
+@media (max-width: 760px) {
+  .wheel-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "tag" "foot"; gap: 14px 0; max-width: 440px; padding: 0; }
+  .tool-wheel { padding: 8px 10px 8px; border-radius: 16px 26px 18px 28px / 22px 16px 26px 18px; }
+  .wheel-head { min-height: 26px; padding: 0 2px 0 18px; gap: 4px; }
+  .wheel-sign { font-size: 1.06rem; padding: 0 9px 1px; }
+  .wheel-scribble { width: 34px; height: 16px; }
+  .wheel-doodle-leaf { width: 30px; height: 18px; }
+  .wheel-doodle-spark { display: none; }
+  .wheel-twine { height: 8px; margin: -1px 4px -2px; }
+  .wheel-cards { gap: 19px 8px; padding: 10px 2px 2px; }
+  .wheel-tool { min-height: 110px; padding: 18px 4px 9px; gap: 4px; border-width: 1.75px; border-radius: 11px 17px 10px 15px / 15px 10px 17px 12px; }
+  .wheel-tape { top: -8px; left: 8px; width: 34px; height: 13px; }
+  .wheel-patch { width: 46px; height: 36px; border-radius: 9px 13px 8px 12px / 12px 8px 13px 9px; }
+  .wheel-icon { width: 29px; height: 29px; }
+  .wheel-name { font-size: 0.98rem; padding-bottom: 5px; background-size: 100% 5px; }
+  .wheel-state { font-size: 0.52rem; letter-spacing: 0.06em; gap: 2px; }
+  .wheel-lock { width: 9px; height: 9px; }
+  .wheel-pick { top: -11px; right: 3px; font-size: 0.84rem; padding: 0 5px 1px; }
+  .wheel-board-foot { display: none; }
+
+  .wheel-center {
+    justify-self: stretch; align-self: auto; max-width: none;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 0;
+    padding: 16px 14px 14px 13px; text-align: left; border-width: 2px;
+    border-radius: 14px 20px 22px 16px / 18px 16px 24px 18px;
+  }
+  .wheel-center::before { inset: 5px; border-radius: 10px 15px 17px 12px / 13px 12px 18px 14px; }
+  .wheel-tag-string, .wheel-eye { display: none; }
+  .wheel-tag-state { position: absolute; top: -11px; left: 12px; font-size: 0.52rem; padding: 1px 12px 2px; }
+  .wheel-center-patch { grid-column: 1; grid-row: 1 / span 2; width: 68px; height: 58px; margin: 0; }
+  .wheel-center-icon { width: 43px; height: 43px; }
+  .wheel-center-copy { grid-column: 2; grid-row: 1; align-items: flex-start; text-align: left; gap: 1px; }
+  .wheel-center strong { font-size: 1.52rem; line-height: 1; }
+  .wheel-quip { font-size: 1.02rem; line-height: 1.08; max-width: none; }
+  .wheel-take { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 5px; min-height: 32px; padding: 2px 11px 3px; font-size: 1.06rem; gap: 5px; }
+  .wheel-take-arrow { width: 22px; height: 11px; }
+  .wheel-take-lock { width: 12px; height: 12px; }
+  .wheel-stamp { top: 7px; right: 7px; font-size: 0.84rem; padding: 0 6px 1px; transform: rotate(5deg); }
+  .wheel-foot { gap: 3px; padding: 0 2px; }
+  .wheel-help { font-size: 0.76rem; line-height: 1.36; }
+  .wheel-help strong { font-size: 1rem; }
+  .wheel-hint { font-size: 0.66rem; }
+}
+
+/* ---- Short desktop windows (720p laptops): same board, a touch tighter ---- */
+@media (min-width: 761px) and (max-height: 760px) and (orientation: landscape) {
+  .wheel-stage { gap: 6px 24px; }
+  .wheel-cards { gap: 20px 16px; padding: 10px 6px 4px; }
+  .wheel-tool { min-height: 132px; padding: 20px 8px 10px; }
+  .wheel-patch { width: 56px; height: 42px; }
+  .wheel-icon { width: 36px; height: 36px; }
+  .wheel-name { padding-bottom: 5px; background-size: 100% 5px; }
+  .wheel-board-foot { min-height: 18px; }
+  .wheel-center { padding: 28px 18px 16px; }
+  .wheel-center-patch { width: 80px; height: 62px; }
+  .wheel-center-icon { width: 48px; height: 48px; }
+  .wheel-center strong { font-size: 1.78rem; }
+  .wheel-foot { gap: 2px; }
+}
+
+/* ---- Short landscape: board left, tag right, cards in a compact 3 x 2 ---- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .wheel-stage { grid-template-columns: minmax(0, 1fr) 222px; grid-template-areas: "board tag" "foot foot"; gap: 2px 14px; max-width: 840px; padding: 0; }
+  .tool-wheel { padding: 4px 10px 6px; border-width: 2px; }
+  .tool-wheel::before, .tool-wheel::after { top: 5px; width: 9px; height: 9px; }
+  .tool-wheel::before { left: 8px; }
+  .tool-wheel::after { right: 9px; }
+  .wheel-head { min-height: 20px; padding: 0 2px 0 17px; gap: 4px; }
+  .wheel-sign { font-size: 0.94rem; padding: 0 8px; }
+  .wheel-scribble { width: 28px; height: 13px; }
+  .wheel-doodle-leaf, .wheel-doodle-spark, .wheel-board-foot { display: none; }
+  .wheel-twine { height: 7px; margin: -2px 4px -2px; }
+  .wheel-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 7px; padding: 6px 2px 2px; }
+  .wheel-tool { flex-direction: row; justify-content: flex-start; gap: 7px; min-height: 54px; padding: 8px 6px 7px 7px; text-align: left; border-radius: 10px 15px 9px 14px / 13px 9px 16px 11px; }
+  .wheel-tool::before { display: none; }
+  .wheel-tape { top: -6px; left: 10px; width: 26px; height: 10px; }
+  .wheel-patch { width: 32px; height: 28px; border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px; }
+  .wheel-icon { width: 21px; height: 21px; }
+  .wheel-copy { align-items: flex-start; gap: 0; text-align: left; }
+  .wheel-name { font-size: 0.82rem; line-height: 1; padding-bottom: 2px; background-size: 100% 3px; }
+  .wheel-state { font-size: 0.46rem; letter-spacing: 0.04em; gap: 2px; }
+  .wheel-lock { width: 8px; height: 8px; }
+  .wheel-pick { top: -9px; right: 3px; font-size: 0.76rem; padding: 0 5px; }
+
+  .wheel-center {
+    justify-self: stretch; align-self: center; max-width: none;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 9px; row-gap: 0;
+    padding: 13px 11px 11px 10px; text-align: left; border-width: 2px;
+  }
+  .wheel-center::before { inset: 4px; }
+  .wheel-tag-string, .wheel-eye { display: none; }
+  .wheel-tag-state { position: absolute; top: -10px; left: 10px; font-size: 0.46rem; padding: 1px 10px 1px; }
+  .wheel-center-patch { grid-column: 1; grid-row: 1 / span 2; width: 46px; height: 42px; margin: 0; }
+  .wheel-center-icon { width: 30px; height: 30px; }
+  .wheel-center-copy { grid-column: 2; grid-row: 1; align-items: flex-start; text-align: left; gap: 0; }
+  .wheel-center strong { font-size: 1.26rem; }
+  .wheel-quip { font-size: 0.86rem; line-height: 1.05; }
+  .wheel-take { grid-column: 2; grid-row: 2; justify-self: start; min-height: 26px; margin-top: 3px; padding: 1px 9px 2px; font-size: 0.92rem; gap: 4px; }
+  .wheel-take-arrow { width: 20px; height: 10px; }
+  .wheel-take-lock { width: 11px; height: 11px; }
+  .wheel-stamp { top: 5px; right: 5px; font-size: 0.72rem; padding: 0 5px; }
+
+  .wheel-foot { gap: 1px; }
+  .wheel-help { font-size: 0.68rem; line-height: 1.3; }
+  .wheel-help strong { font-size: 0.92rem; }
+  .wheel-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-sign, .wheel-doodle-leaf, .wheel-doodle-spark, .wheel-tape, .wheel-pick, .wheel-center { animation: none !important; }
+  .wheel-tool, .wheel-patch, .wheel-take { transition: none !important; }
 }
 </style>
   </head>
@@ -2450,6 +2854,10 @@ const FRAME_RATE = 24;
 const FILM_DURATION = 350;
 const FILM_FRAMES = FILM_DURATION * FRAME_RATE;
 const SIGNAL_MINUTE = 18 * 60 + 12;
+// One full watering can covers four garden squares, and each square takes one
+// drink a day. Watering a growing crop nudges it on by a visible little step.
+const WATER_CAN_MAX = 4;
+const WATER_GROWTH_BOOST = 0.12;
 const SEASONS = ['Mist', 'Surge', 'Ember', 'Glass'];
 const MODES = {
   hearth: {
@@ -2557,7 +2965,7 @@ const REGIONS = {
 };
 
 const TOOLS = [
-  { id: 'can', name: 'Watering can', glyph: '◒', desc: 'Water a square, or draw an affordable row.' },
+  { id: 'can', name: 'Watering can', glyph: '◒', desc: 'Water up to four squares. One drink per square a day.' },
   { id: 'hook', name: 'Hook', glyph: '↶', desc: 'Turn a current, lift a lid, or steady a rope.' },
   { id: 'pick', name: 'Pick', glyph: '◆', desc: 'Read a seam and strike its thin side.' },
   { id: 'fork', name: 'Hand fork', glyph: '♧', desc: 'Loosen soil, gather roots and test a growing bed.' },
@@ -2968,7 +3376,7 @@ const STORY_THREADS = {
 const OPTIONAL_QUESTS = {
   sound: {
     name: 'Three orange curtains', region: 'sound', steps: ['Stand at the glass mooring', 'Observe the feeding fans', 'Choose to protect the kelp or shelter juveniles'],
-    reward: 'Ribbon broth or a glass fin casting. The record stays.',
+    reward: 'Kelp for ferry cakes or a glass minnow for the pan. The record stays.',
   },
   northIce: {
     name: 'Where the air will be', region: 'northIce', steps: ['Read the moving ice from the fixed mast', 'Swing the old marker clear of the lead', 'Guide the paired divers to a safe opening'],
@@ -2992,7 +3400,7 @@ const SMALL_STORIES = [
   { id: 'six_boots', name: 'Six good boots', place: 'Field', line: 'Six hollow boot shells wait at the seam for a tunnelling animal.', action: 'Fit the shells at the tunnel mouth', result: 'The next mine shift begins at a gentler rhythm.' },
   { id: 'lifeguard', name: 'Lifeguard', place: 'Late', line: 'An empty seat overlooks the dry Salt pool.', action: 'Lower the tall seat for visitors', result: 'Rill takes up the watch with one dish of water and one very small swimmer.' },
   { id: 'guest_book', name: 'The guest book', place: 'Late', line: 'Travellers press their prints into soft pages of clay.', action: 'Press your own print', result: 'A later visitor leaves a careful blank space beside your mark.' },
-  { id: 'unnamed_fruit', name: 'A thing without a name', place: 'Late', line: 'Sedge offers a fruit grown from a seed caught in a tile joint.', action: 'Taste it and give it a private name', result: 'A local nickname, kept in the journal. Rename it next year.' },
+  { id: 'unnamed_fruit', name: 'A thing without a name', place: 'Late', line: 'Sedge offers a fruit grown from a seed caught in a tile joint.', action: 'Taste it and give it a private name', result: 'A local nickname, kept in the journal. It stays yours.' },
 ];
 
 const FILM_SLOTS = [
@@ -3185,6 +3593,8 @@ __exports["FRAME_RATE"] = FRAME_RATE;
 __exports["FILM_DURATION"] = FILM_DURATION;
 __exports["FILM_FRAMES"] = FILM_FRAMES;
 __exports["SIGNAL_MINUTE"] = SIGNAL_MINUTE;
+__exports["WATER_CAN_MAX"] = WATER_CAN_MAX;
+__exports["WATER_GROWTH_BOOST"] = WATER_GROWTH_BOOST;
 __exports["SEASONS"] = SEASONS;
 __exports["MODES"] = MODES;
 __exports["REGION_ORDER"] = REGION_ORDER;
@@ -4003,7 +4413,7 @@ __exports["advanceOpening"] = advanceOpening;
 
 __define("site/src/sim/state.js", function (__exports, __req) {
 "use strict";
-const { GAME_VERSION, GENERATION_VERSION, MODES, CROPS, STORY_THREADS, RESIDENTS } = __req("site/src/content/world.js");
+const { GAME_VERSION, GENERATION_VERSION, MODES, CROPS, STORY_THREADS, RESIDENTS, WATER_CAN_MAX } = __req("site/src/content/world.js");
 const { seasonOf } = __req("site/src/sim/clock.js");
 const { EVENING_GUEST_IDS, EVENING_MORNING_IDS } = __req("site/src/content/endgame.js");
 const { defaultOpeningState } = __req("site/src/sim/opening.js");
@@ -4057,6 +4467,8 @@ function createInitialState(options = {}) {
       plant: null,
       everSupported: false,
       wateredByGravity: false,
+      lastWateredDay: null,
+      lastWateredMinute: null,
       care: [],
     };
   });
@@ -4126,7 +4538,7 @@ function createInitialState(options = {}) {
       yaw: 0,
       tool: 'can',
       carrying: null,
-      water: 2,
+      water: WATER_CAN_MAX,
       health: 6,
       energy: 100,
       hunger: 100,
@@ -4198,6 +4610,8 @@ function createInitialState(options = {}) {
       sobriety: 0,
       waterings: 0,
       lampLit: false,
+      lastWateredDay: null,
+      lastWateredMinute: null,
     },
     station: {
       cupTaken: false,
@@ -4374,7 +4788,7 @@ function createInitialState(options = {}) {
       finalFilmPending: true,
       graduationNear: false,
       graduationFar: false,
-      okuPractice: false,
+      oruPractice: false,
       sideScreenRaised: false,
       lensSet: false,
       irrigationSet: false,
@@ -4457,6 +4871,10 @@ function createInitialState(options = {}) {
       spoilers: false,
     },
     receipts: {},
+    // One-time discoveries, mini-events and resource grants that should not
+    // repeat within a playthrough (roof scrap, far bank, crab trade, frontier
+    // outcomes). Missing keys mean "not used yet", so old saves stay valid.
+    oneShots: {},
     commandCounters: {
       total: 0,
       duplicateCommands: 0,
@@ -4498,6 +4916,21 @@ function createInitialState(options = {}) {
 function cloneState(state) {
   if (globalThis.structuredClone) return globalThis.structuredClone(state);
   return JSON.parse(JSON.stringify(state));
+}
+
+// Normalise the save-compatible watering fields added with the four-square
+// can. Undefined means the square or plant has not been watered yet.
+function ensureWaterState(state) {
+  if (!state?.player) return state;
+  if (!Number.isFinite(state.player.water)) state.player.water = 0;
+  state.player.water = Math.max(0, Math.min(WATER_CAN_MAX, Math.trunc(state.player.water)));
+  if (Array.isArray(state.plots)) {
+    for (const plot of state.plots) {
+      if (plot && plot.lastWateredDay === undefined) plot.lastWateredDay = null;
+    }
+  }
+  if (state.plant && state.plant.lastWateredDay === undefined) state.plant.lastWateredDay = null;
+  return state;
 }
 
 function finiteNumber(value, fallback = 0) {
@@ -4549,6 +4982,7 @@ __exports["START_MINUTE"] = START_MINUTE;
 __exports["normalizeSeed"] = normalizeSeed;
 __exports["createInitialState"] = createInitialState;
 __exports["cloneState"] = cloneState;
+__exports["ensureWaterState"] = ensureWaterState;
 __exports["finiteNumber"] = finiteNumber;
 __exports["assertValidStateNumbers"] = assertValidStateNumbers;
 __exports["currentCropInfo"] = currentCropInfo;
@@ -4997,10 +5431,40 @@ __exports["exportState"] = exportState;
 
 __define("site/src/sim/agronomy.js", function (__exports, __req) {
 "use strict";
-const { CROPS, RECIPES } = __req("site/src/content/world.js");
+const { CROPS, RECIPES, WATER_CAN_MAX, WATER_GROWTH_BOOST } = __req("site/src/content/world.js");
 const { weatherAt } = __req("site/src/sim/clock.js");
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+const WATERED_TODAY_REASON = 'This square was watered today. It will drink again tomorrow.';
+
+function wateredToday(state, plot) {
+  return Boolean(plot && plot.lastWateredDay === state.calendar.day);
+}
+
+// One drink per square per day: checks eligibility before spending water.
+function canWaterPlot(state, plot) {
+  if (!plot || !plot.unlocked) return { ok: false, reason: 'That square is not part of the bed yet.' };
+  if (wateredToday(state, plot)) return { ok: false, reason: WATERED_TODAY_REASON };
+  if ((state.player.water || 0) <= 0) return { ok: false, reason: 'The watering can is empty. Refill it at the gutter or rain tank.' };
+  return { ok: true };
+}
+
+// Watering a growing plant gives it a small immediate growth nudge so a drink
+// visibly moves it on. If that nudge finishes the crop, announce it ripe the
+// same way the minute tick does.
+function boostGrowthFromWater(state, plot, events) {
+  const plant = plot.plant;
+  if (!plant || plant.growth >= 1) return { before: plant?.growth ?? null, after: plant?.growth ?? null };
+  const before = plant.growth;
+  plant.growth = clamp01(plant.growth + WATER_GROWTH_BOOST);
+  if (plant.growth >= 1 && !plant.ripeAnnounced) {
+    plant.ripeAnnounced = true;
+    plot.state = 'ripe';
+    events.push({ type: 'crop_ripe', plotId: plot.id, cropId: plant.cropId });
+  }
+  return { before, after: plant.growth };
+}
 
 function plotById(state, plotId) {
   return state.plots.find((plot) => plot.id === plotId);
@@ -5053,8 +5517,6 @@ function plantSeed(state, plotId, cropId = null) {
   plot.state = 'growing';
   plot.everSupported = true;
   state.farm.starterPlanted += 1;
-  const distinct = new Set(state.plots.filter((p) => p.everSupported).map((p) => p.plant?.cropId || p.lastCropId).filter(Boolean));
-  if (distinct.size >= 4) distinct.size = 4;
   return {
     ok: true,
     plot,
@@ -5069,16 +5531,23 @@ function plantSeed(state, plotId, cropId = null) {
 function waterPlot(state, plotId) {
   const plot = plotById(state, plotId);
   if (!plot) return { ok: false, reason: 'Unknown garden square.' };
-  if (!plot.unlocked) return { ok: false, reason: 'That square is not part of the bed yet.' };
-  if ((state.player.water || 0) <= 0) return { ok: false, reason: 'The watering can is empty. Refill it at the gutter or rain tank.' };
+  const allowed = canWaterPlot(state, plot);
+  if (!allowed.ok) return allowed;
   const before = plot.moisture;
   plot.moisture = clamp01(plot.moisture + 0.34);
   plot.salt = clamp01(plot.salt + 0.01 * (state.plots.indexOf(plot) % 2));
   state.player.water--;
+  plot.lastWateredDay = state.calendar.day;
+  plot.lastWateredMinute = state.calendar.minute;
   state.commandCounters.pours = (state.commandCounters.pours || 0) + 1;
-  plot.care.push({ type: 'hand_water', day: state.calendar.day, minute: state.calendar.minute, before, after: plot.moisture });
-  state.farm.rowsWatered += 1;
   const events = [{ type: 'watered', plotId, amount: plot.moisture - before, source: 'can' }];
+  const growth = boostGrowthFromWater(state, plot, events);
+  plot.care.push({
+    type: 'hand_water', day: state.calendar.day, minute: state.calendar.minute,
+    before, after: plot.moisture,
+    growthBefore: growth.before, growthAfter: growth.after,
+  });
+  state.farm.rowsWatered += 1;
   if (!state.station.cupTaken) events.push({ type: 'cup_left_at_plant' });
   return { ok: true, remaining: state.player.water, wet: [plotId], plot, events };
 }
@@ -5105,12 +5574,16 @@ function waterRow(input = {}) {
 function applyWaterRow(state, plotIds, commandId = null, cancelled = false) {
   if (commandId && state.receipts[commandId]) return state.receipts[commandId];
   const unique = [];
+  const skipped = [];
   const seen = new Set();
   for (const id of plotIds || []) {
     if (seen.has(id)) continue;
     seen.add(id);
     const plot = plotById(state, id);
-    if (plot?.unlocked) unique.push(id);
+    if (!plot?.unlocked) continue;
+    // Already watered today: skip the square rather than spending a pour on it.
+    if (wateredToday(state, plot)) { skipped.push(id); continue; }
+    unique.push(id);
   }
   if (cancelled) {
     const result = { remaining: state.player.water, wet: [], cancelled: true };
@@ -5119,11 +5592,11 @@ function applyWaterRow(state, plotIds, commandId = null, cancelled = false) {
   }
   const wet = [];
   for (const id of unique) {
-    if (state.player.water <= 0) break;
+    if ((state.player.water || 0) <= 0) break;
     const r = waterPlot(state, id);
     if (r.ok) wet.push(id);
   }
-  const result = { remaining: state.player.water, wet };
+  const result = { remaining: state.player.water, wet, skipped };
   if (commandId) state.receipts[commandId] = result;
   return result;
 }
@@ -5131,12 +5604,25 @@ function applyWaterRow(state, plotIds, commandId = null, cancelled = false) {
 function coolDownWaterRow(state, cells, commandId, cancelled = false, waterOverride = null) {
   if (commandId && state.receipts[commandId]) return state.receipts[commandId];
   const water = waterOverride ?? state.player.water;
-  const plan = waterRow({ cells, water, cancelled });
+  const eligible = [];
+  const seen = new Set();
+  for (const id of cells || []) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const plot = plotById(state, id);
+    if (!plot?.unlocked) continue;
+    if (wateredToday(state, plot)) continue;
+    eligible.push(id);
+  }
+  const plan = waterRow({ cells: eligible, water, cancelled });
   state.player.water = plan.remaining;
   for (const id of plan.wet) {
     const plot = plotById(state, id);
     if (!plot) continue;
     plot.moisture = clamp01(plot.moisture + 0.34);
+    plot.lastWateredDay = state.calendar.day;
+    plot.lastWateredMinute = state.calendar.minute;
+    boostGrowthFromWater(state, plot, []);
     plot.care.push({ type: 'row_water', day: state.calendar.day, minute: state.calendar.minute });
     state.commandCounters.pours = (state.commandCounters.pours || 0) + 1;
   }
@@ -5146,13 +5632,13 @@ function coolDownWaterRow(state, cells, commandId, cancelled = false, waterOverr
 }
 
 function refillCan(state, source = 'gutter') {
-  if ((state.player.water || 0) >= 2) return { ok: false, reason: 'The can is already full.' };
+  if ((state.player.water || 0) >= WATER_CAN_MAX) return { ok: false, reason: 'The can is already full.' };
   if (source === 'tank' && state.inventory.tank.charge <= 0) return { ok: false, reason: 'The rain tank is empty.' };
   if (source === 'gutter' && !state.station.gutterCleared && !state.station.kettlePiped) {
     return { ok: false, reason: 'The gutter is still choked with leaves.' };
   }
   if (source === 'tank') state.inventory.tank.charge -= 1;
-  state.player.water = 2;
+  state.player.water = WATER_CAN_MAX;
   return { ok: true, source, events: [{ type: 'can_refilled', source }] };
 }
 
@@ -5196,6 +5682,8 @@ function plotPreview(state, plotId) {
     salt: plot.salt,
     disease: plot.disease,
     heat: plot.heat,
+    wateredToday: wateredToday(state, plot),
+    canWater: plot.unlocked && !wateredToday(state, plot) && (state.player.water || 0) > 0,
     care: plot.care.slice(-3),
   };
 }
@@ -5463,6 +5951,9 @@ function addItemExport(state, id, count = 1) {
 
 
 
+__exports["WATERED_TODAY_REASON"] = WATERED_TODAY_REASON;
+__exports["wateredToday"] = wateredToday;
+__exports["canWaterPlot"] = canWaterPlot;
 __exports["plantSeed"] = plantSeed;
 __exports["waterPlot"] = waterPlot;
 __exports["waterRow"] = waterRow;
@@ -6277,7 +6768,7 @@ __exports["advanceInvariant"] = advanceInvariant;
 
 __define("site/src/sim/commands.js", function (__exports, __req) {
 "use strict";
-const { CROPS, RECIPES, BUILDINGS, MATERIALS, SHOP_MATERIALS, STORY_THREADS, OPTIONAL_QUESTS, SMALL_STORIES, MODES, SIGNAL_MINUTE } = __req("site/src/content/world.js");
+const { CROPS, RECIPES, BUILDINGS, MATERIALS, SHOP_MATERIALS, STORY_THREADS, OPTIONAL_QUESTS, SMALL_STORIES, MODES, SIGNAL_MINUTE, WATER_CAN_MAX } = __req("site/src/content/world.js");
 const { calendarRate, addGameMinutes, advanceActiveSeconds, sleepToMorning, absoluteMinute, weatherAt, weatherForDay, formatClock } = __req("site/src/sim/clock.js");
 const { plantSeed, waterPlot, applyWaterRow, harvestPlot, refillCan, tickAgronomyMinute, cookRecipe, serveMeal, canCook, applyRainToPlant, addIngredient, addItemExport } = __req("site/src/sim/agronomy.js");
 const { completeScene, activeScene, scenePrerequisite, endingInvitationStatus, summitChecklist, evaluateClearance, deriveInspectionInput, inspection, firstActivePublicService } = __req("site/src/sim/story.js");
@@ -6305,6 +6796,23 @@ function emit(state, type, data = {}) {
     visualAppearanceVersion: 1,
   });
   return event;
+}
+
+// Small persistent ledger for flavor interactions that should happen once,
+// or once per day. Old saves without the field simply start empty.
+function onceDone(state, key) {
+  return Boolean(state.oneShots && state.oneShots[key]);
+}
+function markOnce(state, key) {
+  state.oneShots ||= {};
+  state.oneShots[key] = true;
+}
+function dayDone(state, key) {
+  return Boolean(state.oneShots) && state.oneShots[key] === state.calendar.day;
+}
+function markDay(state, key) {
+  state.oneShots ||= {};
+  state.oneShots[key] = state.calendar.day;
 }
 
 function addItem(state, id, n = 1) {
@@ -6374,7 +6882,8 @@ function availableInteractions(state, region, anchor) {
         // is counting down to 18:12, the flag itself offers the wait, so the
         // player can let the evening arrive instead of standing idle.
         if (openingStage(state)?.id === 'flag') add('flag_wait', 'Wait for 18:12', 'Let the evening come to the socket.');
-        add('flag_inspect', 'Inspect the flag', 'Red swallowtail. Two punctures. One missing petal.');
+        if (s.flagRepaired) add('flag_inspect', 'Inspect the mended flag', 'Red swallowtail. The petal is mended; the seam still shows.');
+        else add('flag_inspect', 'Inspect the flag', 'Red swallowtail. Two punctures. One missing petal.');
         if (state.story.I.cursor >= 1 && !s.flagRepaired) add('flag_repair', 'Mend the loose petal', 'Stitch it with a loose red fiber.');
       }
     } else if (a === 'cup') {
@@ -6392,25 +6901,41 @@ function availableInteractions(state, region, anchor) {
         }
       } else {
         add('plant_visit', 'Sit with the first plant', 'Its leaves stay open for good.');
-        if (state.player.water > 0) add('plant_care', 'Water the persistent plant', 'It remembers who opened it first.');
+        if (state.plant.lastWateredDay === state.calendar.day) {
+          add('plant_care', 'Water the persistent plant', 'Watered today. It will drink again tomorrow.', false, 'This plant was watered today. It will drink again tomorrow.');
+        } else if (state.player.water > 0) {
+          add('plant_care', 'Water the persistent plant', 'It remembers who opened it first.');
+        } else {
+          add('plant_care', 'Water the persistent plant', 'The can is empty.', false, 'The watering can is empty. Refill it at the gutter or rain tank.');
+        }
       }
     } else if (a === 'gutter') {
       if (!s.gutterLeafCleared) add('gutter_clear', 'Clear the leaf from the gutter', 'A brass nut is caught beneath it.');
       else {
-        if (state.player.water < 2) add('can_refill_gutter', 'Refill the watering can', 'Water runs from the cleared gutter.');
-        add('gutter_gather', 'Gather roof scrap', 'A twist of metal in the grate.');
+        if (state.player.water < WATER_CAN_MAX) add('can_refill_gutter', 'Refill the watering can', 'Water runs from the cleared gutter. One fill tops up all four pours.');
+        if (!onceDone(state, 'station:roof-scrap')) add('gutter_gather', 'Gather roof scrap', 'A twist of metal and a glazed tile shard in the grate.');
+        if (state.player.water >= WATER_CAN_MAX && onceDone(state, 'station:roof-scrap')) {
+          add('gutter_inspect', 'Inspect the clear gutter', 'Roof water runs clean. The grate is picked bare.');
+        }
       }
     } else if (a === 'drawer') {
-      if (!s.gearNutFound && !s.gutterLeafCleared) add('hatch_knock', 'Knock on the pressure hatch', 'Something answers from inside the wall.');
+      if (!s.gearNutFound && !s.gutterLeafCleared && !s.hatchKnocked) add('hatch_knock', 'Knock on the pressure hatch', 'Something answers from inside the wall.');
+      else if (!s.gearNutFound && !s.gutterLeafCleared && s.hatchKnocked) add('hatch_listen', 'Listen at the sealed hatch', 'Something shifts behind the wall, waiting for the leaf to clear.');
       if (s.gearNutFound && !s.drawerOpened) add('drawer_open', 'Open the catch tray', 'The brass nut fell into this tray.');
-      if (state.story.I.cursor === 3 && state.station.benchDrawerOpen && !s.gateCastSolved) {
+      if (state.story.I.cursor === 3 && state.station.benchDrawerOpen && !state.clues.gateCastSolved) {
         add('cast_examine', 'Match cast to gate drawing', 'A thumb latch outside. None inside.');
       }
-      if (s.drawerOpened && s.gateCastSolved) add('drawer_inspect', 'Inspect the dry drawer', 'Dry inside. Seeds, chalk, a glazed key.');
+      if (s.drawerOpened && state.clues.gateCastSolved) add('drawer_inspect', 'Inspect the dry drawer', 'Dry inside. Seeds, chalk, a glazed key.');
     } else if (a === 'kettle') {
       if (!s.nutSeated) add('kettle_pipe', 'Fit the nut and join the pipe', s.gearNutFound ? 'The brass nut fits the pipe joint.' : 'The gutter leaf hides a brass nut.', s.gearNutFound, 'Clear the gutter leaf first.');
       else if (!s.kettleHeated) add('kettle_heat', 'Heat the kettle', 'Steam reaches the mended pipe.');
-      else add('kettle_meal', 'Share the first bowl', 'Ilex swaps the cracked bowl for a whole one.');
+      else {
+        // The first bowl is a one-time welcome. Once it is shared, the kettle
+        // stays a repeatable place to serve warm broth.
+        const firstBowl = !state.film.ledger.some((e) => e.type === 'first_kettle_bowl');
+        add('kettle_meal', firstBowl ? 'Share the first bowl' : 'Share a bowl of warm broth',
+          firstBowl ? 'Ilex swaps the cracked bowl for a whole one.' : 'A warm bowl from the kettle.');
+      }
     } else if (a === 'greenhouse') {
       if (s.paneChoice === 'none') {
         add('pane_greenhouse', 'Fit Ilex’s pane to greenhouse', 'The borrowed cloth becomes the lift dial.');
@@ -6431,12 +6956,14 @@ function availableInteractions(state, region, anchor) {
       else add('bench_inspect', 'Inspect the teaching bench', 'Two footprints, a taut cord, a pawl drawer.');
     } else if (a === 'kitchenLamp') {
       if (!s.blinkCompared) add('lamp_compare', 'Compare lantern and far bank', 'Open and close the pieced shutter three times.');
-      else add('lamp_inspect', 'Look at the far bank again', 'One light returns without a reflection.');
+      else if (!onceDone(state, 'station:far-bank')) add('lamp_inspect', 'Look at the far bank', 'One light returns without a reflection.');
+      else add('lamp_inspect_quiet', 'Inspect the kitchen lantern', 'The shutter is closed. The far bank keeps its one light.');
     } else if (a === 'calibration') {
       if (state.story.V.cursor === 1 && !state.clues.apertureAligned) add('gauge_align', 'Align aperture with both gauges', 'One straight cut, one curling approach.');
       else if (state.clues.apertureAligned && !state.invariant.completed) add('invariant_enter', 'Enter the Invariant', 'The room with the unchanging minute.');
       else if (state.invariant.completed && !state.clues.calibration.tuned) add('vane_tune', 'Tune the exterior supports', 'Hold two cycles against the unchanging minute.');
-      else add('calibration_inspect', 'Inspect the calibrated vane', 'The mark is filled. Both mechanisms agree.');
+      else if (state.clues.calibration.tuned) add('calibration_inspect', 'Inspect the calibrated vane', 'The mark is filled. Both mechanisms agree.');
+      else add('calibration_inspect', 'Inspect the station vane', 'Two gauges wait for a straight cut and a curling approach.');
     } else if (a === 'mapBoard') {
       add('open_map', 'Open the route board', 'Live leads, open routes and three next steps.');
       add('shop_open', 'Visit the seed counter', 'Seeds, repair parts and a patient seed bench.');
@@ -6471,17 +6998,30 @@ function availableInteractions(state, region, anchor) {
         add('stones_return', 'Return the pebble later', 'Fen sees who picked their stone up.');
         add('stones_exchange', 'Offer a second black stone', 'One has a tiny window-like inclusion.');
         add('stones_acknowledge', 'Touch it, no exchange', 'You understand the count.');
+      } else if (state.story.II.cursor >= 3) {
+        if (!onceDone(state, 'ward:stones-count')) add('stones_count', 'Watch Fen count', 'One pebble down. One picked up on return.');
+        if (!onceDone(state, 'ward:crab-trade')) {
+          const hasShard = hasItem(state, 'glazed_shard');
+          add('crab_exchange', 'Trade a shard to the crab', hasShard ? 'It returns two borrowed washers.' : 'It only trades for a glazed tile shard.', hasShard, 'A glazed tile shard may still lie in the station roof grate.');
+        }
+        if (onceDone(state, 'ward:stones-count') && onceDone(state, 'ward:crab-trade')) {
+          add('stones_inspect', 'Inspect the black stones', 'Fen keeps the count without you.');
+        }
       } else {
-        add('stones_count', 'Watch Fen count again', 'One pebble down. One picked up on return.');
-        add('crab_exchange', 'Trade a shard to the crab', 'It returns a borrowed washer.');
+        add('stones_wait', 'Look at the counting stones', 'Black pebbles wait beside the water. Fen will come to count them.');
       }
     } else if (a === 'liftDial') {
       if (state.story.I.cursor === 1) {
         add('lift_align', 'Align the three marks', s.kettleHeated ? 'Let your free hand find the painted-over pin.' : 'The lift approach opens after the kettle is warm.', s.kettleHeated, 'Heat the station kettle first.');
       } else add('lift_inspect', 'Inspect the lift dial', 'A cloth dial or borrowed glass turns a second groove.');
     } else if (a === 'tray') {
-      add('ward_gather', 'Gather sand and clay', 'Two materials recover with the next drift.');
-      add('ward_awl', 'Leave a gravel knock for the awl', 'Watch it investigate away from your path.');
+      if (dayDone(state, 'ward:gather-day')) {
+        add('ward_gather', 'Gather sand and clay', 'The next drift brings more tomorrow.', false, 'The drift has already given what it will today. Come back tomorrow.');
+      } else {
+        add('ward_gather', 'Gather sand and clay', 'Two sand and two clay recover with the next drift.');
+      }
+      if (!onceDone(state, 'ward:awl-knock')) add('ward_awl', 'Leave a gravel knock for the awl', 'Watch it investigate away from your path.');
+      else add('tray_inspect', 'Inspect the gravel tray', 'Loose tile, wet gravel and a velvet awl keeping its distance.');
     } else if (a === 'ferry') {
       add('open_map', 'Open the travel map');
     }
@@ -6490,8 +7030,11 @@ function availableInteractions(state, region, anchor) {
       if (state.story.III.cursor === 0) add('prints_match', 'Match prints to a leaf tracing', 'Big six-kneed Sailback. Small toes follow.');
       else add('prints_inspect', 'Inspect the moss impressions', 'Three old layers show where the herd crossed.');
     } else if (a === 'bridle') {
-      add('bridle_watch', 'Watch the living bridge', 'Every frond lifts before it moves.');
-      if (state.story.III.cursor >= 1) add('bridle_ride', 'Ask the Bridle to carry you', 'It taps each false foot, then lowers its back.');
+      const watched = onceDone(state, 'canopy:bridle-watch');
+      const ridden = onceDone(state, 'canopy:bridle-ride');
+      if (!watched) add('bridle_watch', 'Watch the living bridge', 'Every frond lifts before it moves.');
+      if (state.story.III.cursor >= 1 && !ridden) add('bridle_ride', 'Ask the Bridle to carry you', 'It taps each false foot, then lowers its back.');
+      if (watched || ridden) add('bridle_inspect', 'Inspect the living bridge', 'The fronds rest. Every false foot taps once in a while.');
     } else if (a === 'fence') {
       if (state.story.III.cursor === 1) {
         add('fence_ramp', 'Weave a ramp over the fence', 'A leaf boat tests it first.');
@@ -6519,8 +7062,9 @@ function availableInteractions(state, region, anchor) {
         add('report_baskets', 'Leave baskets for next season', 'The roof plant flowers where they rested.');
       } else add('report_inspect', 'Inspect the visitors’ book', 'Clay pages hold the pressure of many feet.');
     } else if (a === 'rill') {
-      add('rill_weather', 'Ask Rill which way it breathes', 'A forecast that includes a recipe.');
-      add('moth_shelter', 'Shelter a moth under the lantern', 'Two pale heads flash twice and fold into silver.');
+      if (!dayDone(state, 'canopy:rill-weather-day')) add('rill_weather', 'Ask Rill which way it breathes', 'A forecast that includes a recipe.');
+      if (!onceDone(state, 'canopy:moth-shelter')) add('moth_shelter', 'Shelter a moth under the lantern', 'Two pale heads flash twice and fold into silver.');
+      add('rill_chat', 'Talk with Rill', 'Rill keeps one eye on the dough and one on the sky.');
     }
   } else if (region === 'lungworks') {
     if (a === 'mine' || a === 'vent') {
@@ -6528,13 +7072,16 @@ function availableInteractions(state, region, anchor) {
       else if (!state.lungworks.oreFractured) add('mine_strike', 'Strike the seam’s thin side', 'Watch the three vanes. Strike when they settle.');
       else {
         add('mine_inspect', 'Inspect the fracture', 'Violet stone, a gold arc, more ore below.');
-        if (!state.lungworks.bestStrike) add('coin_sky', 'Look up the hollow chimney', 'The sky is no bigger than a coin.');
+        if (!onceDone(state, 'lungworks:coin-sky')) add('coin_sky', 'Look up the hollow chimney', 'The sky is no bigger than a coin.');
       }
-      add('vent_cycle_a', 'Turn vane A to the warm pipe');
-      add('vent_cycle_b', 'Turn vane B to the warm pipe');
-      add('vent_cycle_c', 'Turn vane C to the warm pipe');
+      if (!state.home.utilities.heat) {
+        if (!state.lungworks.bypass.a) add('vent_cycle_a', 'Turn vane A to the warm pipe');
+        if (!state.lungworks.bypass.b) add('vent_cycle_b', 'Turn vane B to the warm pipe');
+        if (!state.lungworks.bypass.c) add('vent_cycle_c', 'Turn vane C to the warm pipe');
+      }
     } else if (a === 'rubbing') {
-      if (state.lungworks.oreFractured) add('take_rubbing', 'Take a marked charcoal rubbing', 'Two contacts, a closed gate, a curved approach.');
+      if (state.lungworks.oreFractured && !state.lungworks.rubbingTaken) add('take_rubbing', 'Take a marked charcoal rubbing', 'Two contacts, a closed gate, a curved approach.');
+      else if (state.lungworks.rubbingTaken) add('rubbing_taken_inspect', 'Inspect the charcoal rubbing', 'Two contacts, a closed gate, a curved approach.');
       else add('rubbing_inspect', 'Inspect the marked wall seam', 'Break the ore to see the diagram inside.');
     } else if (a === 'drum') {
       if (!state.lungworks.drumRecovered) {
@@ -6553,8 +7100,11 @@ function availableInteractions(state, region, anchor) {
         add('service_pavilion', 'Lay out a public pavilion', 'Loaned ropes and one brace. Returned on dismantle.');
       }
     } else if (a === 'heat' || a === 'bypass') {
-      if (!state.home.utilities.heat) add('vent_cycle_a', 'Turn vanes toward heat', 'Three vanes redirect the pressure sleeve.');
-      else add('heat_inspect', 'Inspect the restored heat line', 'Warm air reaches the beds and the archive pump.');
+      if (!state.home.utilities.heat) {
+        if (!state.lungworks.bypass.a) add('vent_cycle_a', 'Turn vane A toward heat', 'Three vanes redirect the pressure sleeve.');
+        if (!state.lungworks.bypass.b) add('vent_cycle_b', 'Turn vane B toward heat', 'Three vanes redirect the pressure sleeve.');
+        if (!state.lungworks.bypass.c) add('vent_cycle_c', 'Turn vane C toward heat', 'Three vanes redirect the pressure sleeve.');
+      } else add('heat_inspect', 'Inspect the restored heat line', 'Warm air reaches the beds and the archive pump.');
     }
   } else if (region === 'salt') {
     if (a === 'mosaic') {
@@ -6578,12 +7128,18 @@ function availableInteractions(state, region, anchor) {
     }
   } else if (region === 'orchard') {
     if (a === 'casts') {
-      if (state.story.IV.cursor === 0) add('casts_fit', 'Fit another feeding cast', `${state.inventory.archive.casts} of 3 organic hollows matched.`);
+      if (state.story.IV.cursor === 0) {
+        const casts = state.inventory.archive.casts || 0;
+        add('casts_fit', casts === 0 ? 'Fit a feeding cast' : 'Fit another feeding cast', `${casts} of 3 organic hollows matched.`);
+      }
       else add('casts_inspect', 'Inspect casts and spoon', 'Three mouths fit. The fourth has no match.');
     } else if (a === 'tuner') {
       if (state.story.IV.cursor === 1)
         add('tuner_open', 'Set the archive spring', 'Set damper, water, shutter, pump. Rest 24 hours.');
-      else add('tuner_inspect', 'Inspect the grown bloom', 'One white tongue unrolls beyond Purl’s arms.');
+      else {
+        const bloomed = state.inventory.archive.last_bell_bulb === 'last_bell.bloom.01' || state.inventory.archive.last_bell_state === 'bloom_open';
+        add('tuner_inspect', bloomed ? 'Inspect the grown bloom' : 'Inspect the archive spring', bloomed ? 'One white tongue unrolls beyond Purl’s arms.' : 'The spring is still set for the dark hours.');
+      }
     } else if (a === 'bench') {
       if (state.story.IV.cursor === 2) {
         add('field_brush', 'Try a dry brush', 'Pollen moves, but no fruit sets.');
@@ -6591,20 +7147,27 @@ function availableInteractions(state, region, anchor) {
         add('field_slide', 'Compare the newest slide', 'One wrong mark repeats in every surviving clone.');
       } else add('field_bench_inspect', 'Inspect the field bench', 'Brush dust, a slide, one missing curve in clay.');
     } else if (a === 'drawers') {
-      if (state.story.IV.cursor === 3) add('drawer_open_archive', 'Open another archive drawer', 'Each drawer is numbered by the shape of a mouth.');
-      else add('archive_drawer_inspect', 'Inspect the closed drawer wall', 'Hundreds of lids, each slightly different.');
+      if (state.story.IV.cursor === 3) {
+        const opened = state.orchard.bedDrawerOpened || 0;
+        add('drawer_open_archive', opened === 0 ? 'Open an archive drawer' : 'Open another archive drawer', 'Each drawer is numbered by the shape of a mouth.');
+      } else add('archive_drawer_inspect', 'Inspect the closed drawer wall', 'Hundreds of lids, each slightly different.');
     } else if (a === 'stand' || a === 'bloom' || a === 'sedgespot') {
       if (state.story.IV.cursor === 4) {
-        add('bulb_tend', 'Tend the living clone', 'Water the remaining bulb every morning.');
+        add('bulb_tend', 'Tend the living clone', 'Leave the bulb in its pot under the archive lamp.');
         add('bulb_press', 'Press a record when it blooms', 'Keep the shape, not the living line.');
         add('bulb_plant', 'Plant a seed by the empty stand', 'Let the empty outline join a fuller garden.');
-      } else if (state.orchard.disposition) add('stand_visit', 'Return to the stand', 'The choice you made is still visible.');
-      else add('stand_inspect', 'Inspect the empty stand', 'A pot, a lamp, a space the size of one bloom.');
+      } else if (state.orchard.disposition) {
+        const returned = onceDone(state, 'orchard:stand-return');
+        const laterMorning = state.calendar.day > (state.story.IV.scenes.IV5?.day || state.calendar.day);
+        if (returned) add('stand_inspect_after', 'Inspect the stand', 'A lived-in pot, a lamp and the shape of one choice.');
+        else if (laterMorning) add('stand_visit', 'Return to the stand', 'The choice you made is still visible.');
+        else add('stand_visit', 'Visit the stand', 'The choice you made is still visible.');
+      } else add('stand_inspect', 'Inspect the empty stand', 'A pot, a lamp, a space the size of one bloom.');
     }
   } else if (region === 'engine') {
     if (a === 'model' || a === 'levers') {
       add('model_open', 'Open the valley model', 'Move three basins. See what each choice costs.');
-      if (state.engine.waterPolicy && !state.engine.lastEveningBegun) add('summit_model_confirm', 'Confirm the edge of the valley', 'Keep this policy ready for the summit.');
+      if (state.engine.waterPolicy && !state.engine.lastEveningBegun && !state.engine.waterPreviewConfirmed) add('summit_model_confirm', 'Confirm the edge of the valley', 'Keep this policy ready for the summit.');
     } else if (a === 'oru') {
       if (state.story.V.cursor === 2) {
         add('oru_pulse', 'Offer Oru a pattern', 'Any three intervals. Repeat them once.');
@@ -6614,7 +7177,7 @@ function availableInteractions(state, region, anchor) {
       add('mode_lens', 'Fit the aperture as a far lens', 'Oru’s reply can count as a clear inspection.');
       add('mode_irrigation', 'Aperture to irrigation', 'Water for the orchard. A side screen keeps sight.');
       add('mode_manual', 'Manual far shutters', 'A reliable sightline for each crossing.');
-      if (state.engine.oruPractice === false) add('practice_lens', 'Practice through the lens', 'Needs a learned Oru pattern and a fitted lens.', state.clues.oruLearned && state.engine.lensSet, 'Learn Oru’s pattern and fit the far lens.');
+      if (!state.engine.oruPractice) add('practice_lens', 'Practice through the lens', 'Needs a learned Oru pattern and a fitted lens.', state.clues.oruLearned && state.engine.lensSet, 'Learn Oru’s pattern and fit the far lens.');
       add('raise_screen', 'Raise the side screen', 'A sightline for Oru while the orchard drinks.');
     } else if (a === 'chair' || a === 'gallery') {
       if (state.story.V.cursor === 3) {
@@ -6622,8 +7185,12 @@ function availableInteractions(state, region, anchor) {
         add('gallery_irrigation', 'Envelope down: irrigation', null);
         add('gallery_manual', 'Envelope down: manual shutters', null);
       } else if (state.engine.farChairVisited) {
-        add('gallery_inspect', 'Inspect the far chair', 'One arm is newly clean under the salt.');
-        add('train_inspectors', 'Train near and far inspectors', state.home.servicesActive.includes('school') ? 'Two graduates test both ends of the line.' : 'A School of repairs must be active.', state.home.servicesActive.includes('school'), 'Build and staff the School of repairs.');
+        add('gallery_inspect', 'Inspect the far chair', 'Salt dust spares one arm of the far chair.');
+        if (state.engine.graduationNear && state.engine.graduationFar) {
+          add('inspectors_inspect', 'Watch the trained inspectors', 'Two graduates test both ends of the line.');
+        } else {
+          add('train_inspectors', 'Train near and far inspectors', state.home.servicesActive.includes('school') ? 'Two graduates test both ends of the line.' : 'A School of repairs must be active.', state.home.servicesActive.includes('school'), 'Build and staff the School of repairs.');
+        }
       } else add('gallery_inspect_empty', 'Inspect the far gallery', 'A maintenance lift offers a safer way up.');
     } else if (a === 'summit') {
       if (endingInvitationStatus(state).ready) {
@@ -6636,25 +7203,38 @@ function availableInteractions(state, region, anchor) {
       add('invariant_enter', 'Follow the rail interval', state.clues.apertureAligned ? 'The chamber is open.' : 'Align the aperture at the station calibration vane first.', state.clues.apertureAligned, 'Align both gauges at the station vane.');
     }
   } else if (region === 'sound') {
-    if (a === 'mooring' || a === 'feeding') {
-      add('sound_moor', 'Moor the skiff and look below', 'Leaf fish move as one over the waking reef.');
-      add('sound_observe', 'Watch the feeder in silence', 'Three pleated orange curtains open in order.');
-      add('sound_protect', 'Move the rope; protect the kelp', 'At home, tomorrow’s ferry brings ribbon broth.');
-      add('sound_shelter', 'Leave the kelp; take a casting', 'A guest returns with a glass casting of one fin.');
+    if (a === 'mooring' || a === 'feeding' || a === 'panel') {
+      if (state.frontier.soundOutcome) {
+        add('sound_inspect', 'Look out over the reef', 'Three orange curtains breathe with the tide.');
+      } else {
+        if (!onceDone(state, 'sound:moor')) add('sound_moor', 'Moor the skiff and look below', 'Leaf fish move as one over the waking reef.');
+        if (!onceDone(state, 'sound:observe')) add('sound_observe', 'Watch the feeder in silence', 'Three pleated orange curtains open in order.');
+        add('sound_protect', 'Move the rope; protect the kelp', 'Kelp comes home for a pot of ferry cakes.');
+        add('sound_shelter', 'Leave the kelp; take a minnow', 'A glass minnow comes home for the pan.');
+      }
     } else if (a === 'lead') {
-      add('sound_drift', 'Wait for the tide to free it', 'No tap needed. The tide frees it.');
+      if (state.frontier.soundOutcome) add('sound_inspect', 'Look out over the reef', 'Three orange curtains breathe with the tide.');
+      else add('sound_drift', 'Wait for the tide to free it', 'No tap needed. The tide frees it.');
     }
   } else if (region === 'northIce') {
-    if (a === 'mast' || a === 'panel' || a === 'lead') {
-      add('north_mark', 'Swing the marker clear', 'The fixed mast stays; the ice moves around it.');
-      add('north_guide', 'Strike both posts in order', 'Guides both fan-eared divers along the dark lane.');
-      add('north_bypass', 'Open the low-risk bypass', 'Held contact with timing assist does the same.');
+    if (a === 'mast' || a === 'panel' || a === 'lead' || a === 'mooring' || a === 'feeding') {
+      if (state.frontier.northOutcome) {
+        add('north_inspect', 'Watch the ice from the fixed mast', 'Two fan-eared divers surface and swim out.');
+      } else {
+        add('north_mark', 'Swing the marker clear', 'The fixed mast stays; the ice moves around it.');
+        add('north_guide', 'Strike both posts in order', 'Guides both fan-eared divers along the dark lane.');
+        add('north_bypass', 'Open the low-risk bypass', 'Held contact with timing assist does the same.');
+      }
     }
   } else if (region === 'southCoast') {
-    if (a === 'rookery' || a === 'panel') {
-      add('south_breakwind', 'Turn the panel into a windbreak', 'Two diver colonies keep the slick calm.');
-      add('south_tunnel', 'Open the low service tunnel', 'The colony crosses without the wind-torn panel.');
-      add('south_watch', 'Watch the parent find its chick', 'The empty path between the two groups fills.');
+    if (a === 'rookery' || a === 'panel' || a === 'tunnel' || a === 'mooring' || a === 'feeding' || a === 'lead') {
+      if (state.frontier.southOutcome) {
+        add('south_inspect', 'Watch the colony', 'A parent calls. A chick answers. The path between them fills.');
+      } else {
+        add('south_breakwind', 'Turn the panel into a windbreak', 'Two diver colonies keep the slick calm.');
+        add('south_tunnel', 'Open the low service tunnel', 'The colony crosses without the wind-torn panel.');
+        add('south_watch', 'Watch the parent find its chick', 'The empty path between the two groups fills.');
+      }
     }
   }
   return list;
@@ -6828,7 +7408,7 @@ function handleInteract(state, anchor, choice, payload, context) {
     if (anchor === 'flag') {
       if (choice === 'flag_wait') return waitAtFlag(state);
       if (choice === 'flag_inspect') {
-        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A red fiber is caught in the socket. One petal is missing.' } });
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: state.station.flagRepaired ? 'Red swallowtail, mended with red thread. The seam still shows.' : 'A red fiber is caught in the socket. One petal is missing.' } });
       }
       if (choice === 'flag_repair') {
         state.station.flagRepaired = true;
@@ -6880,8 +7460,13 @@ function handleInteract(state, anchor, choice, payload, context) {
       }
       if (choice === 'plant_care') {
         if (!state.plant.firstCause) return finishResult(state, false, [], { reason: 'The folded plant waits for its first water.' });
-        if (state.player.water <= 0) return { ok: false, reason: 'The can is empty.' };
+        if (state.plant.lastWateredDay === state.calendar.day) {
+          return finishResult(state, false, [], { reason: 'This plant was watered today. It will drink again tomorrow.' });
+        }
+        if ((state.player.water || 0) <= 0) return finishResult(state, false, [], { reason: 'The can is empty. Refill it at the gutter or rain tank.' });
         state.player.water--;
+        state.plant.lastWateredDay = state.calendar.day;
+        state.plant.lastWateredMinute = state.calendar.minute;
         state.plant.waterings++;
         const ev = emit(state, 'persistent_plant_watered', { firstCause: state.plant.firstCause });
         return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The leaves open wider. What happened first still stands.' } });
@@ -6892,12 +7477,15 @@ function handleInteract(state, anchor, choice, payload, context) {
         if (!state.plant.firstCause) {
           return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Six little hands hold an amber light. The folded leaves wait for water.' } });
         }
-        const r = applyRainToPlant(state, state.plant.firstCause);
+        // Sitting with the plant is a pure look: only plant_care spends a pour.
         return finishResult(state, true, [], { dialogue: { speaker: null, text: state.plant.firstCause === 'cup' ? 'It remembers the cup. One amber lamp stays lit by the gutter.' : 'It remembers the gutter. One amber lamp stays lit by the cup ring.' } });
       }
     }
     if (anchor === 'gutter') {
       if (choice === 'gutter_clear') {
+        if (state.station.gutterLeafCleared) {
+          return finishResult(state, false, [], { reason: 'The gutter leaf is already clear. Water runs freely.' });
+        }
         state.station.gutterLeafCleared = true;
         state.station.gutterCleared = true;
         state.station.gearNutFound = true;
@@ -6919,17 +7507,34 @@ function handleInteract(state, anchor, choice, payload, context) {
         return finishResult(state, r.ok, r.events || [], { reason: r.reason });
       }
       if (choice === 'gutter_gather') {
+        if (onceDone(state, 'station:roof-scrap')) {
+          return finishResult(state, false, [], { reason: 'The grate is picked clean. Nothing else is caught in it.' });
+        }
+        markOnce(state, 'station:roof-scrap');
         addItem(state, 'scrap', 1);
         addItem(state, 'clay', 1);
-        return finishResult(state, true, [emit(state, 'gutter_scrap', {})], { dialogue: { speaker: null, text: 'A warm tile shard and a twist of roof metal.' } });
+        addItem(state, 'glazed_shard', 1);
+        return finishResult(state, true, [emit(state, 'gutter_scrap', {})], { dialogue: { speaker: null, text: 'A warm glazed shard, a twist of roof metal and a pinch of clay.' } });
+      }
+      if (choice === 'gutter_inspect') {
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Roof water runs clean. The grate is picked bare.' } });
       }
     }
     if (anchor === 'drawer') {
       if (choice === 'hatch_knock') {
+        if (state.station.hatchKnocked) {
+          return finishResult(state, false, [], { reason: 'Something already answered. It is waiting for the gutter leaf to clear.' });
+        }
         state.station.hatchKnocked = true;
         return finishResult(state, true, [emit(state, 'hatch_knock', {})], { dialogue: { speaker: null, text: 'Two muffled knocks answer from inside the wall.' } });
       }
+      if (choice === 'hatch_listen') {
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Something shifts behind the wall, waiting for the leaf to clear.' } });
+      }
       if (choice === 'drawer_open') {
+        if (state.station.drawerOpened) {
+          return finishResult(state, false, [], { reason: 'The catch tray is already open and empty.' });
+        }
         state.station.drawerOpened = true;
         addItem(state, 'glazed_key', 1);
         addItem(state, 'chalk', 1);
@@ -6952,6 +7557,9 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (anchor === 'kettle') {
       if (choice === 'kettle_pipe') {
+        if (state.station.nutSeated) {
+          return finishResult(state, false, [], { reason: 'The brass nut is already seated and the pipe is joined.' });
+        }
         state.station.nutSeated = true;
         state.station.kettlePiped = true;
         removeItem(state, 'gear_nut', 1);
@@ -6962,6 +7570,12 @@ function handleInteract(state, anchor, choice, payload, context) {
         });
       }
       if (choice === 'kettle_heat') {
+        if (state.station.kettleHeated) {
+          return finishResult(state, false, [], { reason: 'The kettle is already warm and the lift is awake.' });
+        }
+        if (!state.station.nutSeated) {
+          return finishResult(state, false, [], { reason: 'Fit the nut and join the pipe first.' });
+        }
         state.station.kettleHeated = true;
         state.residents.ilex.trust = Math.max(1, state.residents.ilex.trust);
         state.residents.ilex.active = true;
@@ -6980,6 +7594,9 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (anchor === 'greenhouse') {
       if (['pane_greenhouse', 'pane_lift', 'pane_cloth'].includes(choice)) {
+        if (state.station.paneChoice !== 'none') {
+          return finishResult(state, false, [], { reason: 'The pane and cloth are already placed.' });
+        }
         const evs = [];
         if (choice === 'pane_greenhouse') {
           state.station.paneChoice = 'greenhouse';
@@ -7001,7 +7618,7 @@ function handleInteract(state, anchor, choice, payload, context) {
           evs.push(emit(state, 'pane_cloth', {}));
         }
         return finishResult(state, true, evs, {
-          dialogue: { speaker: null, text: choice === 'pane_greenhouse' ? 'The pane goes to the lift dial. The greenhouse keeps its glass.' : choice === 'pane_lift' ? 'A clean dial for the lift. Cloth closes the greenhouse.' : 'Ilex tucks the pane away. Cloth closes both openings.' },
+          dialogue: { speaker: null, text: choice === 'pane_greenhouse' ? 'The pane fits the greenhouse. The borrowed cloth becomes the lift dial.' : choice === 'pane_lift' ? 'A clean pane dial for the lift. Cloth closes the greenhouse.' : 'Ilex tucks the pane away. Cloth closes both openings.' },
         });
       }
       if (choice === 'greenhouse_inspect') {
@@ -7032,13 +7649,24 @@ function handleInteract(state, anchor, choice, payload, context) {
         }
         return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'The far light answers when the kitchen shutter is closed.' } });
       }
-      if (choice === 'lamp_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'One glint repeats without any glass to explain it.' } });
+      if (choice === 'lamp_inspect') {
+        if (onceDone(state, 'station:far-bank')) {
+          return finishResult(state, false, [], { reason: 'You have already looked at the far bank. One light is enough.' });
+        }
+        markOnce(state, 'station:far-bank');
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'One glint repeats without any glass to explain it.' } });
+      }
+      if (choice === 'lamp_inspect_quiet') {
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The shutter is closed. The far bank keeps its one light.' } });
+      }
     }
     if (anchor === 'calibration') {
       if (choice === 'gauge_align') return openInteractionPanel(state, anchor, 'gauge_align', opts);
       if (choice === 'invariant_enter') return { ok: true, enterInvariant: true, events: [] };
       if (choice === 'vane_tune') return tuneCalibrationVane(state);
-      if (choice === 'calibration_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The supports disagree, wait, then settle into one interval.' } });
+      if (choice === 'calibration_inspect') {
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: state.clues.calibration.tuned ? 'The mark is filled. Both mechanisms agree on one interval.' : 'Two gauges wait for a straight cut and a curling approach.' } });
+      }
     }
     if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
     if (choice === 'shop_open') return { ok: true, openPanel: 'shop', events: [] };
@@ -7049,7 +7677,7 @@ function handleInteract(state, anchor, choice, payload, context) {
 
   // Drowned Ward
   if (region === 'ward') {
-    if (anchor === 'bell' && state.story.II.cursor === 0) {
+    if (anchor === 'bell' && state.story.II.cursor === 0 && ['bell_shutter', 'bell_tray', 'bell_arcade'].includes(choice)) {
       const method = choice.replace('bell_', '');
       state.mantle.fenChoice = method;
       state.residents.fen.state = 'guest';
@@ -7063,7 +7691,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         dialogue: { speaker: 'Fen', text: 'Fen hauls a neighbor’s things uphill. All three ways out stay open.' },
       });
     }
-    if (anchor === 'ledge' && state.story.II.cursor === 1) {
+    if (anchor === 'ledge' && state.story.II.cursor === 1 && ['ledge_landing', 'ledge_window', 'ledge_outdoor', 'ledge_visitor'].includes(choice)) {
       const arrangement = choice.replace('ledge_', '');
       state.mantle.fenArrangement = arrangement;
       state.mantle.fenLandingBuilt = true;
@@ -7075,7 +7703,8 @@ function handleInteract(state, anchor, choice, payload, context) {
         dialogue: { speaker: null, text: arrangement === 'visitor' ? 'Fen tests the dry ledge, then brings a bright shell back.' : 'Fen tries each way out, then moves a lamp in and a cracked pot out.' },
       });
     }
-    if (anchor === 'stones' && state.story.II.cursor === 2) {
+    if (anchor === 'stones' && state.story.II.cursor === 2 &&
+        ['stones_leave', 'stones_return', 'stones_exchange', 'stones_acknowledge'].includes(choice)) {
       const action = choice.replace('stones_', '');
       state.mantle.fenCountSeen = true;
       state.clues.pebbleAction = action;
@@ -7086,7 +7715,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         dialogue: { speaker: null, text: action === 'exchange' ? 'Fen holds both black stones. Their ripples meet in one dark seam.' : action === 'acknowledge' ? 'Fen dips once without asking you to pick it up.' : 'One black stone stays by the water, counting the gap until you come back.' },
       });
     }
-    if (anchor === 'liftDial' && state.story.I.cursor === 1) {
+    if (anchor === 'liftDial' && state.story.I.cursor === 1 && choice === 'lift_align') {
       state.clues.liftedPin = true;
       state.clues.brassRubbing = true;
       state.residents.spindle.state = 'guest';
@@ -7099,21 +7728,47 @@ function handleInteract(state, anchor, choice, payload, context) {
       });
     }
     if (anchor === 'tray' && choice === 'ward_gather') {
+      if (dayDone(state, 'ward:gather-day')) {
+        return finishResult(state, false, [], { reason: 'The drift has already given what it will today. Come back tomorrow.' });
+      }
       addItem(state, 'sand', 2); addItem(state, 'clay', 2);
-      return finishResult(state, true, [emit(state, 'ward_gather', {})]);
+      markDay(state, 'ward:gather-day');
+      return finishResult(state, true, [emit(state, 'ward_gather', {})], { dialogue: { speaker: null, text: 'Two clean sand and two clay settle out of the drift.' } });
     }
     if (anchor === 'tray' && choice === 'ward_awl') {
+      if (onceDone(state, 'ward:awl-knock')) {
+        return finishResult(state, false, [], { reason: 'The velvet awl already knows this knock. It keeps to the warm vent.' });
+      }
+      markOnce(state, 'ward:awl-knock');
       const ev = emit(state, 'weighted_knock', {});
       return finishResult(state, true, [ev], { dialogue: { speaker: null, text: 'A loose tile rings. The velvet awl turns toward it and steps aside.' } });
     }
+    if (anchor === 'tray' && choice === 'tray_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Loose tile, wet gravel and a velvet awl keeping its distance.' } });
+    }
     if (anchor === 'stones' && choice === 'stones_count') {
+      if (state.story.II.cursor < 3) return finishResult(state, false, [], { reason: 'Fen has not counted here yet.' });
+      if (onceDone(state, 'ward:stones-count')) {
+        return finishResult(state, false, [], { reason: 'You have already watched Fen count. The stones stay where they are.' });
+      }
+      markOnce(state, 'ward:stones-count');
       return finishResult(state, true, [emit(state, 'stone_count_watched', {})], { dialogue: { speaker: null, text: 'One stone for each passenger. Each hand finds its own on return.' } });
     }
     if (anchor === 'stones' && choice === 'crab_exchange') {
-      if (!hasItem(state, 'glazed_shard')) addItem(state, 'glazed_shard', 1);
+      if (state.story.II.cursor < 3) return finishResult(state, false, [], { reason: 'Fen has not counted the stones yet.' });
+      if (onceDone(state, 'ward:crab-trade')) {
+        return finishResult(state, false, [], { reason: 'The crab is done trading. It sits back under its mosaic with the shard.' });
+      }
+      if (!hasItem(state, 'glazed_shard')) {
+        return finishResult(state, false, [], { reason: 'The crab only trades for a glazed tile shard. One may still lie in the station roof grate.' });
+      }
       removeItem(state, 'glazed_shard', 1);
       state.inventory.washers += 2;
-      return finishResult(state, true, [emit(state, 'crab_exchange', {})], { dialogue: { speaker: null, text: 'The crab swaps a stolen washer for the shard and taps a shell.' } });
+      markOnce(state, 'ward:crab-trade');
+      return finishResult(state, true, [emit(state, 'crab_exchange', {})], { dialogue: { speaker: null, text: 'The crab swaps two stolen washers for the shard and taps a shell.' } });
+    }
+    if (anchor === 'stones' && (choice === 'stones_inspect' || choice === 'stones_wait')) {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: choice === 'stones_inspect' ? 'Black pebbles hold the count. A tile crab watches from the shallows.' : 'Black pebbles wait beside the water. Fen will come to count them.' } });
     }
     if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Blue water moves light across the soffit. Something answers the wall.' } });
@@ -7121,7 +7776,7 @@ function handleInteract(state, anchor, choice, payload, context) {
 
   // Saffron Canopy
   if (region === 'canopy') {
-    if (anchor === 'prints' && state.story.III.cursor === 0) {
+    if (anchor === 'prints' && state.story.III.cursor === 0 && choice === 'prints_match') {
       state.migration.provisionalPlan = 'pending';
       state.clues.migrationPrints = true;
       state.clues.shellStainObservation = true;
@@ -7135,9 +7790,16 @@ function handleInteract(state, anchor, choice, payload, context) {
       });
     }
     if (anchor === 'bridle' && choice === 'bridle_ride') {
+      if (onceDone(state, 'canopy:bridle-ride')) {
+        return finishResult(state, false, [], { reason: 'The Bridle has already carried you across.' });
+      }
+      if (state.story.III.cursor < 1) {
+        return finishResult(state, false, [], { reason: 'The bridge is still shy of you. Watch it first.' });
+      }
+      markOnce(state, 'canopy:bridle-ride');
       return finishResult(state, true, [emit(state, 'sailback_ride', {})], { dialogue: { speaker: null, text: 'The living bridge lowers its back and carries you across.' } });
     }
-    if (anchor === 'fence' && state.story.III.cursor === 1) {
+    if (anchor === 'fence' && state.story.III.cursor === 1 && ['fence_ramp', 'fence_panel', 'fence_reed', 'fence_wait', 'fence_rescue'].includes(choice)) {
       const fenceChoice = choice.replace('fence_', '');
       state.migration.fenceChoice = fenceChoice;
       state.migration.routeTested = true;
@@ -7148,7 +7810,7 @@ function handleInteract(state, anchor, choice, payload, context) {
         dialogue: { speaker: null, text: fenceChoice === 'rescue' ? 'A leaf boat clears the low ramp. One juvenile turns back to the herd.' : 'A leaf boat rides the tested route. No parent is hurt.' },
       });
     }
-    if (anchor === 'winch' && state.story.III.cursor === 2) {
+    if (anchor === 'winch' && state.story.III.cursor === 2 && ['winch_raised', 'winch_seasonal', 'winch_ferry', 'winch_standBack'].includes(choice)) {
       const plan = choice.replace('winch_', '');
       state.migration.plan = plan;
       state.migration.provisionalPlan = plan;
@@ -7168,7 +7830,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       const tick = tickWorld(state, remaining, { migrationAllowed: true });
       return finishResult(state, true, tick.events, { dialogue: { speaker: null, text: state.migration.outcome === 'survived' ? 'Bodies move past like a soft train. The last small footstep lingers.' : state.migration.outcome === 'lateRescue' ? 'The main herd takes the inland pass. One juvenile turns at the sound of boots.' : 'The crossing leaves only empty impressions in the mud.' } });
     }
-    if (anchor === 'report' && state.story.III.cursor === 4) {
+    if (anchor === 'report' && state.story.III.cursor === 4 && ['report_count', 'report_return', 'report_companion', 'report_baskets'].includes(choice)) {
       const mode = choice.replace('report_', '');
       state.migration.count = mode;
       state.migration.visitorChoice = mode;
@@ -7185,14 +7847,32 @@ function handleInteract(state, anchor, choice, payload, context) {
       });
     }
     if (anchor === 'rill' && choice === 'rill_weather') {
+      if (dayDone(state, 'canopy:rill-weather-day')) {
+        return finishResult(state, false, [], { reason: 'Rill has already given today’s forecast. The dough is still rising.' });
+      }
+      markDay(state, 'canopy:rill-weather-day');
       state.residents.rill.trust = Math.max(2, state.residents.rill.trust);
       return finishResult(state, true, [emit(state, 'rill_forecast', {})], { dialogue: { speaker: 'Rill', text: 'If the dough rises before the spoons go in, bring your laundry down.' } });
     }
     if (anchor === 'rill' && choice === 'moth_shelter') {
+      if (onceDone(state, 'canopy:moth-shelter')) {
+        return finishResult(state, false, [], { reason: 'The mirror moth is already folded asleep beside the lamp.' });
+      }
+      markOnce(state, 'canopy:moth-shelter');
       return finishResult(state, true, [emit(state, 'moth_shelter', {})], { dialogue: { speaker: null, text: 'Two silver heads flash twice, fold into one letter and sleep beside the lamp.' } });
     }
+    if (anchor === 'rill' && choice === 'rill_chat') {
+      return finishResult(state, true, [], { dialogue: { speaker: 'Rill', text: 'Dough likes a steady warm and a little patience. So do most things.' } });
+    }
     if (anchor === 'bridle' && choice === 'bridle_watch') {
+      if (onceDone(state, 'canopy:bridle-watch')) {
+        return finishResult(state, false, [], { reason: 'You have already watched the bridge wake.' });
+      }
+      markOnce(state, 'canopy:bridle-watch');
       return finishResult(state, true, [emit(state, 'bridle_watched', {})], { dialogue: { speaker: null, text: 'A ripple of tiny feet crosses the bark before the enormous back lifts.' } });
+    }
+    if (anchor === 'bridle' && choice === 'bridle_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The fronds rest. Every false foot taps once in a while.' } });
     }
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Leaf backs turn violet. Above, a hundred tiny feet step together.' } });
   }
@@ -7208,6 +7888,9 @@ function handleInteract(state, anchor, choice, payload, context) {
       return finishResult(state, true, [emit(state, 'mine_tools_borrowed', {})], { dialogue: { speaker: null, text: 'A looped pick, a lamp and an air bladder. Keep them till the bell.' } });
     }
     if (choice === 'mine_strike') {
+      if (state.lungworks.oreFractured) {
+        return finishResult(state, false, [], { reason: 'The seam is already split. The diagram glows in the fracture.' });
+      }
       const sequence = state.calendar.activeSeconds % 22;
       const gust = sequence >= 10 && sequence < 15;
       if (gust) {
@@ -7218,20 +7901,24 @@ function handleInteract(state, anchor, choice, payload, context) {
       }
       state.lungworks.oreStrikes += 1;
       const clean = sequence >= 15 || sequence < 7;
-      if (!state.lungworks.oreFractured) {
-        if (state.lungworks.oreStrikes >= 2) {
-          state.lungworks.oreFractured = true;
-          state.lungworks.bestStrike = clean;
-          const evs = [emit(state, 'ore_fractured', { best: clean })];
-          if (clean) evs.push(emit(state, 'best_strike', {}));
-          return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The thin side splits. Gold runs past the contact; a diagram glows.' } });
-        }
-        return finishResult(state, true, [emit(state, 'ore_strike', { first: true, clean })], { dialogue: { speaker: null, text: 'A pale line turns gold. One more clean strike will break the seam.' } });
+      if (state.lungworks.oreStrikes >= 2) {
+        state.lungworks.oreFractured = true;
+        state.lungworks.bestStrike = clean;
+        const evs = [emit(state, 'ore_fractured', { best: clean })];
+        if (clean) evs.push(emit(state, 'best_strike', {}));
+        return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The thin side splits. Gold runs past the contact; a diagram glows.' } });
       }
-      return finishResult(state, true, [emit(state, 'ore_strike_extra', {})]);
+      return finishResult(state, true, [emit(state, 'ore_strike', { first: true, clean })], { dialogue: { speaker: null, text: 'A pale line turns gold. One more clean strike will break the seam.' } });
     }
     if (choice?.startsWith('vent_cycle_')) {
       const key = choice.slice(-1);
+      if (!['a', 'b', 'c'].includes(key)) return finishResult(state, false, [], { reason: 'Unknown vane.' });
+      if (state.home.utilities.heat) {
+        return finishResult(state, false, [], { reason: 'All three vanes already turn toward the warm pipe.' });
+      }
+      if (state.lungworks.bypass[key]) {
+        return finishResult(state, false, [], { reason: `Vane ${key.toUpperCase()} already points to the warm pipe.` });
+      }
       state.lungworks.bypass[key] = true;
       const evs = [emit(state, 'vent_bypass_turned', { key })];
       if (state.lungworks.bypass.a && state.lungworks.bypass.b && state.lungworks.bypass.c) {
@@ -7241,25 +7928,44 @@ function handleInteract(state, anchor, choice, payload, context) {
       }
       return finishResult(state, true, evs, { dialogue: { speaker: null, text: state.home.utilities.heat ? 'Warm air turns through all three vanes and runs under the station beds.' : `Vane ${key.toUpperCase()} turns toward the warm pipe.` } });
     }
-    if (choice === 'take_rubbing' && state.lungworks.oreFractured) {
+    if (choice === 'take_rubbing') {
+      if (!state.lungworks.oreFractured) return finishResult(state, false, [], { reason: 'Break the ore to see the diagram inside.' });
+      if (state.lungworks.rubbingTaken) {
+        return finishResult(state, false, [], { reason: 'The rubbing is already folded in your satchel.' });
+      }
       state.lungworks.rubbingTaken = true;
       if (!state.clues.drawings.includes('rubbing')) state.clues.drawings.push('rubbing');
       return finishResult(state, true, [emit(state, 'rubbing_taken', {})], { dialogue: { speaker: null, text: 'Charcoal rubs two contacts and a curved approach.' } });
     }
-    if (choice === 'coin_sky' && state.lungworks.oreFractured) {
+    if (choice === 'rubbing_taken_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Two contacts, a closed gate and a curved approach in charcoal.' } });
+    }
+    if (choice === 'coin_sky') {
+      if (!state.lungworks.oreFractured) return finishResult(state, false, [], { reason: 'The chimney opens above the unbroken seam.' });
+      if (onceDone(state, 'lungworks:coin-sky')) {
+        return finishResult(state, false, [], { reason: 'You have already looked up the hollow chimney. The sky stays small and bright.' });
+      }
+      markOnce(state, 'lungworks:coin-sky');
       return finishResult(state, true, [emit(state, 'coin_sky', {})], { dialogue: { speaker: null, text: 'The sky is no bigger than a coin. A thin cloud crosses it.' } });
     }
     if (choice === 'drum_recover') {
+      if (state.lungworks.drumRecovered) {
+        return finishResult(state, false, [], { reason: 'The survey drum is already open in its niche.' });
+      }
       state.lungworks.drumRecovered = true;
       state.home.surveyDrum = true;
       return finishResult(state, true, [emit(state, 'survey_drum_recovered', {})], { dialogue: { speaker: null, text: 'A folding table and plot stencil. Three terraces open.' } });
     }
     if (choice === 'table_recover') {
+      if (state.lungworks.tableRecovered) {
+        return finishResult(state, false, [], { reason: 'The assembly table is already unfolded.' });
+      }
+      if (!state.lungworks.drumRecovered) return finishResult(state, false, [], { reason: 'Recover the survey drum first.' });
       state.lungworks.tableRecovered = true;
       state.home.assemblyTable = true;
       return finishResult(state, true, [emit(state, 'assembly_table_ready', {})], { dialogue: { speaker: null, text: 'The table snaps level. Four ropes and a brace stay on loan.' } });
     }
-    if (choice?.startsWith('entry_') && state.story.II.cursor === 4) {
+    if (choice?.startsWith('entry_') && state.story.II.cursor === 4 && ['entry_resident', 'entry_shared', 'entry_traveling'].includes(choice)) {
       const custody = choice.replace('entry_', '');
       state.mantle.custody = custody;
       const done = complete(state, 'II5', custody, { custody });
@@ -7281,10 +7987,22 @@ function handleInteract(state, anchor, choice, payload, context) {
   // Salt Cathedral
   if (region === 'salt') {
     if (choice === 'mosaic_solve') {
+      if (state.salt.mosaicComplete) {
+        return finishResult(state, false, [], { reason: 'The swimmer is already whole in the deep end.' });
+      }
       state.salt.mosaicComplete = true;
       return finishResult(state, true, [emit(state, 'mosaic_swimmer', {})], { dialogue: { speaker: null, text: 'Fired tiles click into a swimmer. One arm reaches too far.' } });
     }
+    if (choice === 'mosaic_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'From across the pool, the swimmer takes a human proportion.' } });
+    }
+    if (choice === 'echo_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A shell catches a slow line of brine. The right arch keeps its echo.' } });
+    }
     if (choice?.startsWith('echo_')) {
+      if (state.salt.echoSolved) {
+        return finishResult(state, false, [], { reason: 'The right arch already answered. A shell holds the brine.' });
+      }
       const arch = choice.replace('echo_', '');
       if (arch !== 'right') {
         return finishResult(state, false, [emit(state, 'echo_wrong_arch', { arch })], { reason: 'Too early. Watch the luminous mark beside the arches.', dialogue: { speaker: null, text: 'The first return is loud. The second comes too soon.' } });
@@ -7294,15 +8012,33 @@ function handleInteract(state, anchor, choice, payload, context) {
       return finishResult(state, true, [emit(state, 'echo_arch', { arch: 'right' })], { dialogue: { speaker: null, text: 'A second echo returns. A shell beneath catches brine.' } });
     }
     if (choice === 'negative_develop') {
+      if (state.salt.negativeDeveloped) {
+        return finishResult(state, false, [], { reason: 'The glass negative is already developed.' });
+      }
+      if (!state.salt.echoSolved) {
+        return finishResult(state, false, [], { reason: 'It needs brine from the correct echo arch.' });
+      }
       state.salt.negativeDeveloped = true;
       if (!state.clues.drawings.includes('negative')) state.clues.drawings.push('negative');
       const evs = [emit(state, 'negative_developed', {})];
       evs.push(...unlockRegion(state, 'orchard', 'salt high path'));
       return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The brine clears a glass negative: a gate, daylight, one unnamed passenger.' } });
     }
+    if (choice === 'negative_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: state.salt.negativeDeveloped ? 'The two contacts match the station bench.' : 'It needs brine from the correct echo arch.' } });
+    }
     if (choice === 'salt_chair') {
+      if (state.salt.chairInspected) {
+        return finishResult(state, false, [], { reason: 'You have already counted both rows and the repaired eleventh seat.' });
+      }
       state.salt.chairInspected = true;
       return finishResult(state, true, [emit(state, 'chair_eleven', {})], { dialogue: { speaker: null, text: 'Ten seats face the north wall. An eleventh lies sideways, foot repaired.' } });
+    }
+    if (choice === 'salt_chair_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Eleven seats. One has a darker foot.' } });
+    }
+    if (choice === 'salt_bench_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'An outward boot scrape points away from the gate.' } });
     }
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Salt light crosses the dry pool. Tiny pink fans turn without wind.' } });
   }
@@ -7310,6 +8046,9 @@ function handleInteract(state, anchor, choice, payload, context) {
   // Red Orchard
   if (region === 'orchard') {
     if (choice === 'casts_fit') {
+      if (state.story.IV.cursor !== 0) {
+        return finishResult(state, false, [], { reason: 'All three casts already fit. The spoon rests in the first hollow.' });
+      }
       state.inventory.archive.casts = Math.min(3, state.inventory.archive.casts + 1);
       const evs = [emit(state, 'cast_fitted', { count: state.inventory.archive.casts })];
       if (state.inventory.archive.casts >= 3) {
@@ -7324,7 +8063,11 @@ function handleInteract(state, anchor, choice, payload, context) {
       return finishResult(state, true, evs, { dialogue: { speaker: null, text: `${state.inventory.archive.casts} of 3 casts fit. The next tray has no match.` } });
     }
     if (choice === 'tuner_open') return openInteractionPanel(state, anchor, 'tuner_open', opts);
-    if (choice?.startsWith('field_')) {
+    if (choice === 'tuner_inspect') {
+      const bloomed = state.inventory.archive.last_bell_bulb === 'last_bell.bloom.01' || state.inventory.archive.last_bell_state === 'bloom_open';
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: bloomed ? 'One white tongue unrolls beyond Purl’s arms.' : 'The spring is still set for the dark hours.' } });
+    }
+    if (['field_brush', 'field_moth', 'field_slide'].includes(choice)) {
       const test = choice.replace('field_', '');
       if (state.story.IV.cursor === 2) {
         if (!state.orchard.fieldTests.includes(test)) state.orchard.fieldTests.push(test);
@@ -7351,7 +8094,7 @@ function handleInteract(state, anchor, choice, payload, context) {
       }
       return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'A small drawer: three sterile labels marked like the Last Bell. Nothing living.' } });
     }
-    if (choice?.startsWith('bulb_') && state.story.IV.cursor === 4) {
+    if (choice?.startsWith('bulb_') && state.story.IV.cursor === 4 && ['bulb_tend', 'bulb_press', 'bulb_plant'].includes(choice)) {
       const disposition = choice.replace('bulb_', '');
       state.orchard.disposition = disposition === 'plant' ? 'plantElsewhere' : disposition;
       state.inventory.archive.last_bell_state = disposition === 'tend' ? 'living' : disposition === 'press' ? 'pressed' : 'planted_elsewhere';
@@ -7364,10 +8107,17 @@ function handleInteract(state, anchor, choice, payload, context) {
       });
     }
     if (choice === 'stand_visit') {
+      if (onceDone(state, 'orchard:stand-return')) {
+        return finishResult(state, false, [], { reason: 'You have already returned to the stand. What you chose is growing there now.' });
+      }
       if (state.calendar.day > (state.story.IV.scenes.IV5?.day || state.calendar.day)) {
+        markOnce(state, 'orchard:stand-return');
         return finishResult(state, true, [emit(state, 'return_to_stand', { disposition: state.orchard.disposition })], { dialogue: { speaker: null, text: 'By morning the stand shows your choice. The left side stayed dark.' } });
       }
       return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The pot and the empty outline remain exactly where you left them.' } });
+    }
+    if (choice === 'stand_inspect_after' || choice === 'stand_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: choice === 'stand_inspect_after' ? 'A lived-in pot, a lamp and the shape of one choice.' : 'A pot, a lamp, a space the size of one bloom.' } });
     }
   }
 
@@ -7378,6 +8128,9 @@ function handleInteract(state, anchor, choice, payload, context) {
       return openInteractionPanel(state, anchor, 'model_open', opts);
     }
     if (choice === 'summit_model_confirm') {
+      if (state.engine.waterPreviewConfirmed) {
+        return finishResult(state, false, [], { reason: 'The valley model is already set for the summit. Move it again to change the policy.' });
+      }
       state.engine.waterPreviewConfirmed = true;
       return finishResult(state, true, [emit(state, 'water_policy_previewed', { policy: state.engine.waterPolicy })]);
     }
@@ -7404,11 +8157,12 @@ function handleInteract(state, anchor, choice, payload, context) {
       return finishResult(state, true, [emit(state, 'side_screen', { raised: state.engine.sideScreenRaised })], { dialogue: { speaker: null, text: state.engine.sideScreenRaised ? 'The side screen rises. Oru has a sightline.' : 'The side screen folds down.' } });
     }
     if (choice === 'practice_lens') {
+      if (state.engine.oruPractice) return finishResult(state, false, [], { reason: 'The practiced reply is already ready.' });
       if (!state.clues.oruLearned || !state.engine.lensSet) return { ok: false, reason: 'The practiced reply needs Oru’s learned pattern and a clear far lens.' };
       state.engine.oruPractice = true;
       return finishResult(state, true, [emit(state, 'oru_practice', {})], { dialogue: { speaker: null, text: 'The far grass answers once, with the same pause.' } });
     }
-    if (choice?.startsWith('gallery_') && state.story.V.cursor === 3) {
+    if (choice?.startsWith('gallery_') && state.story.V.cursor === 3 && ['gallery_lens', 'gallery_irrigation', 'gallery_manual'].includes(choice)) {
       const mode = choice.replace('gallery_', '');
       state.clues.galleryChoice = mode;
       state.clues.farChairVisited = true;
@@ -7426,9 +8180,37 @@ function handleInteract(state, anchor, choice, payload, context) {
       });
     }
     if (choice === 'train_inspectors') {
+      if (state.engine.graduationNear && state.engine.graduationFar) {
+        return finishResult(state, false, [], { reason: 'Both inspectors are already trained and on the line.' });
+      }
+      if (!state.home.servicesActive.includes('school')) {
+        return finishResult(state, false, [], { reason: 'A School of repairs must be active.' });
+      }
       state.engine.graduationNear = true;
       state.engine.graduationFar = true;
       return finishResult(state, true, [emit(state, 'inspectors_trained', { near: true, far: true })], { dialogue: { speaker: null, text: 'Two graduates pass the practice line and send back a clear flag.' } });
+    }
+    if (choice === 'inspectors_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Two graduates test both ends of the line and send back a clear flag.' } });
+    }
+    if (choice === 'gallery_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Salt dust spares one arm of the far chair.' } });
+    }
+    if (choice === 'gallery_inspect_empty') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A maintenance lift offers a safer way up to the far gallery.' } });
+    }
+    if (choice === 'return_final_evening') {
+      if (!state.engine.lastEveningBegun || state.engine.finalCommitted) {
+        return finishResult(state, false, [], { reason: 'The last evening is not waiting to be resumed.' });
+      }
+      state.player.region = 'station';
+      state.player.x = -1.8;
+      state.player.z = 2.4;
+      state.player.sheltered = true;
+      return finishResult(state, true, [emit(state, 'returned_for_last_evening', {})], {
+        dialogue: { speaker: null, text: 'The platform waits just short of 18:12. The flag is ready.' },
+        travelTo: 'station', finalEvening: true,
+      });
     }
     if (choice === 'summit_preview') {
       return finishResult(state, false, [], { dialogue: { speaker: null, text: endingInvitationStatus(state).reason } });
@@ -7439,31 +8221,77 @@ function handleInteract(state, anchor, choice, payload, context) {
   // Optional frontier
   if (region === 'sound') {
     if (choice === 'sound_moor' || choice === 'sound_observe') {
+      const key = choice === 'sound_moor' ? 'sound:moor' : 'sound:observe';
+      if (state.frontier.soundOutcome || onceDone(state, key)) {
+        return finishResult(state, false, [], { reason: 'The reef has already shown you its fish. The next choice is still yours to make.' });
+      }
+      markOnce(state, key);
       state.frontier.soundFirstSeen = true;
-      return finishResult(state, true, [emit(state, 'sound_observed', { choice })], { dialogue: { speaker: null, text: 'Three orange curtains open. Behind the last fold, silver fish move as one.' } });
+      const seenLine = choice === 'sound_moor'
+        ? 'Leaf fish move as one beneath the moored skiff, then scatter into the reef.'
+        : 'Three pleated orange curtains open in order. Silver fish turn beneath them.';
+      return finishResult(state, true, [emit(state, 'sound_observed', { choice })], { dialogue: { speaker: null, text: seenLine } });
     }
     if (choice === 'sound_protect' || choice === 'sound_shelter') {
+      if (state.frontier.soundOutcome) {
+        return finishResult(state, false, [], { reason: 'The reef has already answered. The choice is made.' });
+      }
       state.frontier.soundOutcome = choice === 'sound_protect' ? 'protect_kelp' : 'shelter_juveniles';
-      addIngredient(state, choice === 'sound_protect' ? 'kelp' : 'glass_fin', 1);
-      return finishResult(state, true, [emit(state, choice === 'sound_protect' ? 'sound_kelp_protected' : 'sound_juvenile_shelter', {})], { dialogue: { speaker: null, text: choice === 'sound_protect' ? 'The line moves clear. The reef wakes a little wider.' : 'The juveniles hide behind the curtain. A glass fin casting comes home.' } });
+      addIngredient(state, choice === 'sound_protect' ? 'kelp' : 'minnow', 1);
+      return finishResult(state, true, [emit(state, choice === 'sound_protect' ? 'sound_kelp_protected' : 'sound_juvenile_shelter', {})], {
+        dialogue: {
+          speaker: null,
+          text: choice === 'sound_protect'
+            ? 'The line moves clear. A ribbon of kelp comes home for a pot of ferry cakes.'
+            : 'The juveniles hide behind the curtain. A glass minnow comes home for the pan.',
+        },
+      });
     }
     if (choice === 'sound_drift') {
-      state.frontier.soundOutcome ||= 'drift';
+      if (state.frontier.soundOutcome) {
+        return finishResult(state, false, [], { reason: 'The mooring is already free.' });
+      }
+      state.frontier.soundOutcome = 'drift';
       return finishResult(state, true, [emit(state, 'sound_drift', {})], { dialogue: { speaker: null, text: 'You wait. The tide frees the mooring without a single tap.' } });
+    }
+    if (choice === 'sound_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Three orange curtains breathe with the tide. The reef keeps its own record.' } });
     }
   }
   if (region === 'northIce') {
     if (choice === 'north_mark' || choice === 'north_guide' || choice === 'north_bypass') {
+      if (state.frontier.northOutcome) {
+        return finishResult(state, false, [], { reason: 'The divers have already found their opening.' });
+      }
       state.frontier.northSafeLead = true;
       state.frontier.northOutcome = choice;
-      return finishResult(state, true, [emit(state, 'north_lead_safe', { method: choice })], { dialogue: { speaker: null, text: 'The marker swings aside. Two fan-eared divers surface and swim out.' } });
+      const northLine = choice === 'north_mark'
+        ? 'The marker swings clear. Two fan-eared divers surface and swim out.'
+        : choice === 'north_guide'
+          ? 'Two sharp knocks ring along the dark lane. The fan-eared divers follow the sound and surface.'
+          : 'The low bypass opens. Both divers take the quiet lane and surface.';
+      return finishResult(state, true, [emit(state, 'north_lead_safe', { method: choice })], { dialogue: { speaker: null, text: northLine } });
+    }
+    if (choice === 'north_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Two fan-eared divers surface and breathe at a distance from the fixed mast.' } });
     }
   }
   if (region === 'southCoast') {
     if (choice === 'south_breakwind' || choice === 'south_tunnel' || choice === 'south_watch') {
+      if (state.frontier.southOutcome) {
+        return finishResult(state, false, [], { reason: 'The colony has already crossed. The path stays filled.' });
+      }
       state.frontier.southPathFilled = true;
       state.frontier.southOutcome = choice;
-      return finishResult(state, true, [emit(state, 'south_return', { method: choice })], { dialogue: { speaker: null, text: 'A parent calls. A chick answers. The path between them fills.' } });
+      const southLine = choice === 'south_breakwind'
+        ? 'The panel turns edge-on. Two diver colonies settle into the calm behind it.'
+        : choice === 'south_tunnel'
+          ? 'The low service tunnel opens. The colony files through out of the wind.'
+          : 'A parent calls. A chick answers. The path between them fills.';
+      return finishResult(state, true, [emit(state, 'south_return', { method: choice })], { dialogue: { speaker: null, text: southLine } });
+    }
+    if (choice === 'south_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A parent calls. A chick answers. The path between them stays filled.' } });
     }
   }
   return finishResult(state, false, [], { reason: 'That action is not available here yet.' });
@@ -7893,6 +8721,7 @@ function submitPanel(state, panel, payload = {}, context = {}) {
     return finishResult(state, true, evs, { dialogue: { speaker: null, text: 'The straight road ends at a cliff. The curling rail goes on.' } });
   }
   if (panel === 'tuner_open') {
+    if (state.story.IV.cursor !== 1) return { ok: false, reason: 'The archive spring is already tuned.' };
     const damperOk = payload.damper === 'ceramic-mid';
     const waterOk = Boolean(payload.filtered);
     const darkOk = Boolean(payload.shutterClosed);
@@ -8108,8 +8937,13 @@ function buildStructure(state, planId, x, z, rotation = 0) {
   }
   const evs = [emit(state, 'structure_built', { planId, id: record.id, loan: Boolean(plan.loan) })];
   if (planId === 'public_garden') {
-    // A real public service gets its own ordinary seeds and bed.
-    for (const crop of ['pocket_bean', 'rain_radish', 'mirror_cress']) state.inventory.seeds[crop] = (state.inventory.seeds[crop] || 0) + 1;
+    // A real public service gets its own ordinary seeds and bed. The starter
+    // packets arrive once per journey; rebuilding after a dismantle does not
+    // mint more.
+    if (!onceDone(state, 'home:public-garden-seeds')) {
+      markOnce(state, 'home:public-garden-seeds');
+      for (const crop of ['pocket_bean', 'rain_radish', 'mirror_cress']) state.inventory.seeds[crop] = (state.inventory.seeds[crop] || 0) + 1;
+    }
   }
   if (planId === 'cistern' && state.plots.filter((p) => p.everSupported).length >= 4) {
     for (const plot of state.plots) plot.wateredByGravity = true;
@@ -105137,6 +105971,160 @@ class Lighting {
 __exports["createLighting"] = createLighting;
 });
 
+__define("site/src/render/ripe-glow.js", function (__exports, __req) {
+"use strict";
+// Pure description of the "ready to harvest" luminescence that wraps a ripe
+// garden crop. Nothing here touches the DOM or three.js so the balance and the
+// per-crop tints can be asserted from Node; game-render.js turns the returned
+// plan into sprites, a ground pool, a point light and an emissive lift.
+//
+// Rune Factory read: a ripe plant should look like it is quietly announcing
+// itself from across the garden. Every tint leans golden dawn, then shifts a
+// little toward what the crop is (bean gold, tomato rose, radish coral, ink
+// cap teal, blossom pink, Last Bell white-gold).
+
+const RIPE_GLOW_TAU = Math.PI * 2;
+
+// color: main halo / pool / point-light tint.
+// secondary: bright core star bloom and the alternate sparkle tint.
+// intensity: overall strength multiplier (0.9 quiet .. 1.08 radiant).
+// sparkles: how many rising star motes orbit the plant (4..6).
+const RIPE_GLOW_PALETTE = {
+  pocket_bean: { color: '#ffd166', secondary: '#fff3c4', intensity: 1.02, sparkles: 5 },
+  small_carrot: { color: '#ffb45c', secondary: '#ffe6b8', intensity: 0.98, sparkles: 5 },
+  glass_tomato: { color: '#ff8fa3', secondary: '#ffe0e2', intensity: 1.04, sparkles: 5 },
+  tin_potato: { color: '#ffd98a', secondary: '#fff2cf', intensity: 0.94, sparkles: 4 },
+  lantern_pear: { color: '#ffe07a', secondary: '#fff7d2', intensity: 1.06, sparkles: 6 },
+  rain_radish: { color: '#ff8577', secondary: '#ffd3c4', intensity: 1.00, sparkles: 5 },
+  loom_reed: { color: '#f0d489', secondary: '#fff5d6', intensity: 0.95, sparkles: 4 },
+  ink_cap: { color: '#63dfd0', secondary: '#d8fff7', intensity: 1.00, sparkles: 5 },
+  mirror_cress: { color: '#b6f2df', secondary: '#f4fffb', intensity: 0.96, sparkles: 4 },
+  bell_pepper: { color: '#ff9d6c', secondary: '#ffe2c7', intensity: 1.00, sparkles: 5 },
+  cloud_cotton: { color: '#fff3dd', secondary: '#ffffff', intensity: 1.00, sparkles: 5 },
+  brine_plum: { color: '#a3abff', secondary: '#e4e8ff', intensity: 1.02, sparkles: 5 },
+  storm_pea: { color: '#ffc470', secondary: '#fff1d2', intensity: 1.03, sparkles: 5 },
+  lull_moss: { color: '#a5e8a6', secondary: '#e9ffe6', intensity: 0.92, sparkles: 4 },
+  hinge_blossom: { color: '#ff9ec7', secondary: '#ffe2f0', intensity: 1.06, sparkles: 6 },
+  last_bell: { color: '#fff0c2', secondary: '#ffffff', intensity: 1.08, sparkles: 6 },
+};
+
+const RIPE_GLOW_DEFAULT = {
+  color: '#ffd17a', secondary: '#fff3c9', intensity: 1, sparkles: 5,
+};
+
+// Growth at which a crop counts as ready to harvest (matches the farm's own
+// `g >= 1` check in game-render.js and the agronomy rules).
+const RIPE_GROWTH = 1;
+
+function phaseOf(cropId) {
+  // Small FNV-1a hash folded into a stable starting phase in [0, TAU).
+  const text = String(cropId ?? '');
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (((h >>> 0) % 1024) / 1024) * RIPE_GLOW_TAU;
+}
+
+/**
+ * Describe the ripe luminescence for one crop. Pure and deterministic: the
+ * same cropId and growth always return the same plan. Unripe crops return
+ * `ripe: false` with every visual field zeroed so callers can gate on either.
+ */
+function ripeGlowFor(cropId, growth) {
+  const g = Number(growth);
+  const ripe = Number.isFinite(g) && g >= RIPE_GROWTH;
+  const id = cropId == null ? '' : String(cropId);
+  const tint = RIPE_GLOW_PALETTE[id] || RIPE_GLOW_DEFAULT;
+  if (!ripe) {
+    return {
+      ripe: false,
+      cropId: id,
+      color: tint.color,
+      secondary: tint.secondary,
+      intensity: 0,
+      haloWidth: 0,
+      haloHeight: 0,
+      haloOpacity: 0,
+      haloLift: 0,
+      coreSize: 0,
+      coreOpacity: 0,
+      coreLift: 0,
+      poolWidth: 0,
+      poolDepth: 0,
+      poolOpacity: 0,
+      sparkleCount: 0,
+      sparkleSize: 0,
+      sparkleRadius: 0,
+      sparkleRise: 0,
+      lightIntensity: 0,
+      pulseSpeed: 0,
+      emissiveIntensity: 0,
+      phase: phaseOf(id),
+    };
+  }
+  const k = tint.intensity;
+  return {
+    ripe: true,
+    cropId: id,
+    color: tint.color,
+    secondary: tint.secondary,
+    intensity: k,
+    // Soft halo: an upright oval so it never reads as a flat disc.
+    haloWidth: 1.7 * k,
+    haloHeight: 2.08 * k,
+    haloOpacity: Math.min(0.8, 0.5 * k),
+    haloLift: 0.47,
+    // Star bloom sitting in the heart of the plant: kept translucent so the
+    // crop's own colours still read through the rays.
+    coreSize: 0.9 * k,
+    coreOpacity: Math.min(0.62, 0.44 * k),
+    coreLift: 0.46,
+    // Ground pool + hand-drawn petal wreath: sized to sit on the 1.44 x 1.24 bed.
+    poolWidth: 2.34,
+    poolDepth: 1.96,
+    poolOpacity: Math.min(0.86, 0.68 * k),
+    sparkleCount: tint.sparkles,
+    sparkleSize: 0.25,
+    sparkleRadius: 0.46,
+    sparkleRise: 1.05,
+    lightIntensity: 1.05 * k,
+    pulseSpeed: 1.1 + 0.14 * k,
+    emissiveIntensity: 0.4 * k,
+    phase: phaseOf(id),
+  };
+}
+
+/** Stable, plot-specific phase offset so neighbouring crops breathe out of step. */
+function ripeGlowPhase(info, plotIndex = 0) {
+  const base = Number.isFinite(info?.phase) ? info.phase : 0;
+  const idx = Number.isFinite(plotIndex) ? plotIndex : 0;
+  const a = (base + idx * 1.91) % RIPE_GLOW_TAU;
+  return a < 0 ? a + RIPE_GLOW_TAU : a;
+}
+
+/**
+ * Additive glow reads brighter against the dark, so ease it down at night to
+ * keep it magical rather than blinding. Smooth across the clock: 1 at noon,
+ * about 0.78 at 17:10, 0.72 through the night.
+ */
+function ripeNightDim(minute) {
+  const m = Number.isFinite(minute) ? ((minute % 1440) + 1440) % 1440 : 720;
+  // 0 at 06:00 and 18:00, 1 at noon.
+  const daylight = Math.max(0, Math.sin(Math.PI * (m - 360) / 720));
+  return 1 - 0.28 * (1 - daylight);
+}
+
+__exports["RIPE_GLOW_TAU"] = RIPE_GLOW_TAU;
+__exports["RIPE_GLOW_PALETTE"] = RIPE_GLOW_PALETTE;
+__exports["RIPE_GLOW_DEFAULT"] = RIPE_GLOW_DEFAULT;
+__exports["RIPE_GROWTH"] = RIPE_GROWTH;
+__exports["ripeGlowFor"] = ripeGlowFor;
+__exports["ripeGlowPhase"] = ripeGlowPhase;
+__exports["ripeNightDim"] = ripeNightDim;
+});
+
 __define("site/src/render/game-render.js", function (__exports, __req) {
 "use strict";
 const THREE = __req("site/vendor/three/build/three.module.js");
@@ -105147,6 +106135,7 @@ const { invariantAt } = __req("site/src/sim/invariant.js");
 const { weatherAt } = __req("site/src/sim/clock.js");
 const { OpenWorld, WORLD_LAYOUT } = __req("site/src/render/open-world.js");
 const { createLighting } = __req("site/src/render/lighting.js");
+const { ripeGlowFor, ripeGlowPhase, ripeNightDim, RIPE_GLOW_TAU } = __req("site/src/render/ripe-glow.js");
 
 const QUALITY = {
   low: { dpr: 0.85, rain: 420, shadows: 1024, particles: 80 },
@@ -105577,8 +106566,11 @@ class GameRenderer {
     while (this.farmGroup.children.length) {
       const child = this.farmGroup.children[0];
       this.farmGroup.remove(child);
+      // Ripe glow parts share textures/geometry with every other ripe bed, so
+      // only their per-bed materials and cloned crop materials are released.
+      child.userData.ripeGlow?.dispose?.();
       child.traverse?.((o) => {
-        if (o.isMesh) o.geometry?.dispose?.();
+        if (o.isMesh && !o.userData.sharedGeometry) o.geometry?.dispose?.();
       });
     }
     const stationBase = WORLD_LAYOUT.station;
@@ -105650,11 +106642,8 @@ class GameRenderer {
         cropPlant.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         group.add(cropPlant);
         group.userData.cropPlant = cropPlant;
-        if (g >= 1) {
-          const glow = new THREE.PointLight('#ffd17a', 0.65, 2.1, 2);
-          glow.position.set(0.05, 1.0, 0.06);
-          group.add(glow);
-        }
+        const ripeGlow = this.addRipeGlow(group, cropPlant, plot, plot.plant.cropId, g);
+        if (ripeGlow) group.userData.ripeGlow = ripeGlow;
         group.userData.cropName = crop?.name || '';
       }
       this.farmGroup.add(group);
@@ -105698,6 +106687,371 @@ class GameRenderer {
     }
     root.userData.kind = 'sixhand';
     this.farmGroup.add(root);
+  }
+
+  // Shared painted textures and one unit quad for every ripe crop's glow.
+  // Built once per renderer (the four textures are tinted per bed by material
+  // colour), and independent of the main painterly material set.
+  createRipeGlowAssets() {
+    if (this.ripeAssets !== undefined) return this.ripeAssets;
+    if (typeof document === 'undefined') { this.ripeAssets = null; return null; }
+    const paint = (size, draw) => {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      draw(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      return tex;
+    };
+    const TAU = RIPE_GLOW_TAU;
+
+    // Soft halo: an organic radial bloom with a few off-centre dabs so it
+    // reads as painted light rather than a clean disc.
+    const haloTexture = paint(256, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 2, c, c, c - 2);
+      g.addColorStop(0, 'rgba(255,255,255,0.92)');
+      g.addColorStop(0.18, 'rgba(255,250,236,0.6)');
+      g.addColorStop(0.4, 'rgba(255,245,222,0.27)');
+      g.addColorStop(0.66, 'rgba(255,240,208,0.09)');
+      g.addColorStop(0.86, 'rgba(255,236,198,0.026)');
+      g.addColorStop(1, 'rgba(255,236,198,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      for (const [x, y, r, a] of [[0.4, 0.62, 0.3, 0.1], [0.62, 0.38, 0.26, 0.09], [0.58, 0.68, 0.22, 0.07], [0.34, 0.4, 0.2, 0.06]]) {
+        const d = ctx.createRadialGradient(c * x, c * y, 0, c * x, c * y, s * r);
+        d.addColorStop(0, `rgba(255,248,228,${a})`);
+        d.addColorStop(1, 'rgba(255,248,228,0)');
+        ctx.fillStyle = d; ctx.fillRect(0, 0, s, s);
+      }
+    });
+
+    // Star bloom for the heart of the plant: soft core plus eight tapered rays.
+    const coreTexture = paint(256, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 1, c, c, c * 0.52);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.35, 'rgba(255,248,230,0.5)');
+      g.addColorStop(0.7, 'rgba(255,244,220,0.12)');
+      g.addColorStop(1, 'rgba(255,244,220,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      ctx.save(); ctx.translate(c, c);
+      const rays = [
+        [0.05, 0.95, 1], [Math.PI / 2 + 0.04, 0.95, 1],
+        [Math.PI / 4 + 0.08, 0.68, 0.7], [Math.PI * 0.75 + 0.06, 0.68, 0.7],
+        [Math.PI / 8, 0.48, 0.45], [Math.PI * 3 / 8, 0.48, 0.45],
+        [Math.PI * 5 / 8, 0.48, 0.45], [Math.PI * 7 / 8, 0.48, 0.45],
+      ];
+      for (const [a, len, w] of rays) {
+        ctx.save(); ctx.rotate(a);
+        const R = c * len;
+        const rg = ctx.createLinearGradient(0, 0, R, 0);
+        rg.addColorStop(0, 'rgba(255,255,255,0.85)');
+        rg.addColorStop(0.35, 'rgba(255,250,235,0.34)');
+        rg.addColorStop(1, 'rgba(255,250,235,0)');
+        ctx.fillStyle = rg;
+        const half = s * 0.026 * w;
+        ctx.beginPath();
+        ctx.moveTo(0, -half * 1.9);
+        ctx.quadraticCurveTo(R * 0.42, -half * 0.35, R, 0);
+        ctx.quadraticCurveTo(R * 0.42, half * 0.35, 0, half * 1.9);
+        ctx.quadraticCurveTo(-half * 0.4, 0, 0, -half * 1.9);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+
+    // Tiny four-point twinkle for the rising motes.
+    const sparkleTexture = paint(64, (ctx, s) => {
+      const c = s / 2;
+      ctx.save(); ctx.translate(c, c);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, c * 0.42);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.5, 'rgba(255,252,240,0.55)');
+      g.addColorStop(1, 'rgba(255,252,240,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, c * 0.42, 0, TAU); ctx.fill();
+      for (const a of [0.16, Math.PI / 2 + 0.1, Math.PI + 0.16, Math.PI * 1.5 + 0.1]) {
+        ctx.save(); ctx.rotate(a);
+        const R = c * 0.94;
+        const rg = ctx.createLinearGradient(0, 0, R, 0);
+        rg.addColorStop(0, 'rgba(255,255,255,0.95)');
+        rg.addColorStop(0.45, 'rgba(255,250,235,0.4)');
+        rg.addColorStop(1, 'rgba(255,250,235,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.07);
+        ctx.quadraticCurveTo(R * 0.5, -s * 0.012, R, 0);
+        ctx.quadraticCurveTo(R * 0.5, s * 0.012, 0, s * 0.07);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+
+    // Ground pool plus a hand-drawn wobbly petal wreath: no crisp circle, just
+    // soft petals, dewdrop dots and a few brush-flick arcs at drifting radii.
+    const poolTexture = paint(256, (ctx, s) => {
+      const c = s / 2;
+      const g = ctx.createRadialGradient(c, c, 2, c, c, c - 2);
+      g.addColorStop(0, 'rgba(255,250,235,0.62)');
+      g.addColorStop(0.3, 'rgba(255,245,220,0.34)');
+      g.addColorStop(0.58, 'rgba(255,240,208,0.13)');
+      g.addColorStop(0.82, 'rgba(255,236,198,0.035)');
+      g.addColorStop(1, 'rgba(255,236,198,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+      ctx.save(); ctx.translate(c, c);
+      let seed = 612;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const petals = 11;
+      for (let i = 0; i < petals; i += 1) {
+        const a = (i / petals) * TAU + (rnd() - 0.5) * 0.16;
+        const rad = c * (0.63 + (rnd() - 0.5) * 0.08);
+        ctx.save();
+        ctx.translate(Math.cos(a) * rad, Math.sin(a) * rad);
+        ctx.rotate(a + Math.PI / 2 + (rnd() - 0.5) * 0.5);
+        const L = c * (0.13 + rnd() * 0.05);
+        const W = c * (0.05 + rnd() * 0.022);
+        const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
+        pg.addColorStop(0, 'rgba(255,252,240,0.86)');
+        pg.addColorStop(0.6, 'rgba(255,248,228,0.46)');
+        pg.addColorStop(1, 'rgba(255,248,228,0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.ellipse(0, 0, W, L, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+        const a2 = a + Math.PI / petals;
+        const r2 = c * (0.72 + (rnd() - 0.5) * 0.1);
+        ctx.fillStyle = 'rgba(255,250,232,0.78)';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a2) * r2, Math.sin(a2) * r2, c * (0.014 + rnd() * 0.012), 0, TAU);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,248,226,0.46)';
+      ctx.lineWidth = c * 0.024;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i += 1) {
+        const a0 = rnd() * TAU;
+        const span = 0.25 + rnd() * 0.3;
+        const rr = c * (0.61 + (rnd() - 0.5) * 0.07);
+        ctx.beginPath(); ctx.arc(0, 0, rr, a0, a0 + span); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    this.ripeAssets = {
+      haloTexture, coreTexture, sparkleTexture, poolTexture,
+      quadGeo: new THREE.PlaneGeometry(1, 1),
+    };
+    return this.ripeAssets;
+  }
+
+  disposeRipeGlowAssets() {
+    const assets = this.ripeAssets;
+    this.ripeAssets = undefined;
+    if (!assets) return;
+    assets.haloTexture?.dispose?.();
+    assets.coreTexture?.dispose?.();
+    assets.sparkleTexture?.dispose?.();
+    assets.poolTexture?.dispose?.();
+    assets.quadGeo?.dispose?.();
+  }
+
+  // Rune Factory style "ready to harvest" luminescence for one ripe bed:
+  // a warm halo, a star bloom in the heart of the plant, a pool with a
+  // hand-drawn petal wreath on the soil, rising star motes, a soft tinted
+  // point light, and an emissive lift on cloned crop materials (the shared
+  // painterly materials are never mutated). Returns an updater/disposer, or
+  // null when the crop is not ripe.
+  addRipeGlow(plotGroup, cropPlant, plot, cropId, growth) {
+    const info = ripeGlowFor(cropId, growth);
+    if (!info.ripe) return null;
+    const assets = this.createRipeGlowAssets();
+    if (!assets) return null;
+    const primary = new THREE.Color(info.color);
+    const secondary = new THREE.Color(info.secondary);
+    const phase = ripeGlowPhase(info, plot?.index ?? 0);
+    const disposables = [];
+    const own = (material) => { disposables.push(material); return material; };
+
+    const glowRoot = new THREE.Group();
+    glowRoot.name = 'Ripe glow';
+
+    // Ground pool and petal wreath in one additive plane just above the soil.
+    const groundBaseRot = phase * 0.63;
+    const groundMat = own(new THREE.MeshBasicMaterial({
+      map: assets.poolTexture, color: primary, transparent: true, opacity: info.poolOpacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    }));
+    const ground = new THREE.Mesh(assets.quadGeo, groundMat);
+    ground.userData.sharedGeometry = true;
+    ground.rotation.x = -Math.PI / 2;
+    ground.rotation.z = groundBaseRot;
+    // The station's painted tilled bed tops out at local 0.545 with furrows at
+    // 0.56 (region-kit "Starter garden beds"), so the pool floats just above
+    // them; the second bed's live soil tile sits lower and still reads flush.
+    ground.position.set(0, 0.568, 0);
+    ground.scale.set(info.poolWidth, info.poolDepth, 1);
+    ground.renderOrder = 4;
+    glowRoot.add(ground);
+
+    // Aura hangs from the plant's base so it leans with the crop's sway.
+    const sway = new THREE.Group();
+    sway.position.set(0, 0.51, 0);
+    glowRoot.add(sway);
+
+    const haloMat = own(new THREE.SpriteMaterial({
+      map: assets.haloTexture, color: primary, transparent: true, opacity: info.haloOpacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+    }));
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, info.haloLift, 0.02);
+    halo.scale.set(info.haloWidth, info.haloHeight, 1);
+    halo.renderOrder = 5;
+    sway.add(halo);
+
+    const coreMat = own(new THREE.SpriteMaterial({
+      map: assets.coreTexture, color: secondary, transparent: true, opacity: info.coreOpacity,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      rotation: phase * 0.5,
+    }));
+    const core = new THREE.Sprite(coreMat);
+    core.position.set(0, info.coreLift, 0.06);
+    core.scale.set(info.coreSize, info.coreSize, 1);
+    core.renderOrder = 6;
+    sway.add(core);
+
+    // Rising star motes, spread by the golden angle so every bed differs.
+    const sparkles = [];
+    for (let i = 0; i < info.sparkleCount; i += 1) {
+      const mat = own(new THREE.SpriteMaterial({
+        map: assets.sparkleTexture, color: i % 3 === 1 ? secondary : primary, transparent: true,
+        opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      }));
+      const sprite = new THREE.Sprite(mat);
+      sprite.renderOrder = 7;
+      sway.add(sprite);
+      sparkles.push({
+        sprite, mat,
+        angle: phase + i * RIPE_GLOW_TAU * 0.381966,
+        radius: info.sparkleRadius * (0.72 + 0.12 * ((i * 7) % 4)),
+        rise: info.sparkleRise * (0.8 + 0.1 * ((i * 5) % 4)),
+        baseY: 0.1 + 0.08 * ((i * 3) % 3),
+        spin: 0.34 + 0.1 * (i % 3),
+        speed: 0.16 + 0.045 * ((i * 11) % 4),
+        offset: (i * 0.618034 + 0.17) % 1,
+        size: info.sparkleSize * (0.72 + 0.16 * ((i * 13) % 3)),
+      });
+    }
+
+    // Tinted warm point light over the bed.
+    const light = new THREE.PointLight(primary, info.lightIntensity, 2.7, 2);
+    light.position.set(0.03, 1.0, 0.05);
+    glowRoot.add(light);
+
+    // Emissive lift: clone the crop's materials per ripe plant so the shared
+    // painterly materials stay untouched, and let the texture modulate the glow.
+    const emissiveMats = [];
+    const cloneCache = new Map();
+    const lift = new THREE.Color();
+    const cloneForGlow = (m) => {
+      if (!m) return m;
+      if (cloneCache.has(m)) return cloneCache.get(m);
+      const c = m.clone();
+      if (c.emissive) {
+        lift.set(info.color).lerp(secondary, 0.35);
+        c.emissive.copy(lift);
+        c.emissiveIntensity = info.emissiveIntensity;
+        if (c.map) { c.emissiveMap = c.map; c.needsUpdate = true; }
+      } else if (c.color) {
+        c.color.lerp(secondary, 0.45);
+      }
+      cloneCache.set(m, c);
+      disposables.push(c);
+      if (c.emissive) emissiveMats.push({ material: c, base: info.emissiveIntensity });
+      return c;
+    };
+    cropPlant.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map(cloneForGlow) : cloneForGlow(o.material);
+    });
+
+    plotGroup.add(glowRoot);
+
+    // Per-frame animation. Pure scalar writes: no allocations. Reduced motion
+    // keeps the full glow but freezes pulses, drift and orbit.
+    const update = (time, reducedMotion, dim, swayZ = 0) => {
+      const t = reducedMotion ? 0 : time;
+      const pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * info.pulseSpeed + phase);
+      const shimmer = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * info.pulseSpeed * 2.17 + phase * 1.6);
+      sway.rotation.z = reducedMotion ? 0 : swayZ;
+
+      haloMat.opacity = info.haloOpacity * (0.74 + 0.26 * pulse) * dim;
+      const haloScale = 0.95 + 0.09 * pulse;
+      halo.scale.set(info.haloWidth * haloScale, info.haloHeight * haloScale, 1);
+
+      coreMat.opacity = info.coreOpacity * (0.58 + 0.32 * pulse + 0.1 * shimmer) * dim;
+      const coreScale = info.coreSize * (0.86 + 0.2 * pulse);
+      core.scale.set(coreScale, coreScale, 1);
+      coreMat.rotation = phase * 0.5 + t * 0.2;
+
+      groundMat.opacity = info.poolOpacity * (0.84 + 0.16 * pulse) * dim;
+      const groundScale = 0.975 + 0.045 * pulse;
+      ground.scale.set(info.poolWidth * groundScale, info.poolDepth * groundScale, 1);
+      ground.rotation.z = groundBaseRot + Math.sin(t * 0.35 + phase) * 0.035;
+
+      light.intensity = info.lightIntensity * (0.82 + 0.26 * pulse) * (0.78 + 0.22 * dim);
+
+      for (let i = 0; i < emissiveMats.length; i += 1) {
+        const e = emissiveMats[i];
+        e.material.emissiveIntensity = e.base * (0.72 + 0.36 * pulse);
+      }
+
+      for (let i = 0; i < sparkles.length; i += 1) {
+        const sp = sparkles[i];
+        if (reducedMotion) {
+          sp.sprite.position.set(
+            Math.cos(sp.angle) * sp.radius * 0.8,
+            sp.baseY + sp.rise * 0.45,
+            Math.sin(sp.angle) * sp.radius * 0.62 + 0.04,
+          );
+          sp.mat.opacity = 0.55 * dim;
+          sp.mat.rotation = sp.angle * 0.5;
+          sp.sprite.scale.set(sp.size * 0.8, sp.size * 0.8, 1);
+          continue;
+        }
+        const u = (t * sp.speed + sp.offset) % 1;
+        const ang = sp.angle + t * sp.spin * 0.42;
+        const rad = sp.radius * (0.78 + 0.22 * Math.sin(t * 0.55 + sp.angle * 1.7));
+        const fade = Math.sin(Math.PI * u);
+        const twinkle = 0.6 + 0.4 * Math.sin(t * 2.9 + sp.angle * 2.1);
+        sp.mat.opacity = Math.pow(fade, 0.75) * (0.5 + 0.5 * twinkle) * dim;
+        sp.mat.rotation = sp.angle + t * 0.55;
+        const size = sp.size * (0.45 + 0.75 * Math.pow(fade, 0.55) * twinkle);
+        sp.sprite.scale.set(size, size, 1);
+        sp.sprite.position.set(
+          Math.cos(ang) * rad,
+          sp.baseY + sp.rise * u,
+          Math.sin(ang) * rad * 0.72 + 0.04,
+        );
+      }
+    };
+
+    const dispose = () => {
+      glowRoot.parent?.remove(glowRoot);
+      for (let i = 0; i < disposables.length; i += 1) disposables[i]?.dispose?.();
+      disposables.length = 0;
+      sparkles.length = 0;
+      emissiveMats.length = 0;
+    };
+
+    update(0, this.reducedMotion, 1, 0);
+    return { info, group: glowRoot, update, dispose };
   }
 
   refreshStationProps(state) {
@@ -106312,6 +107666,7 @@ class GameRenderer {
       cloth.rotation.y = 0.12 + Math.sin(time * 1.7) * 0.12 + Math.sin(time * 3.9) * 0.035;
       cloth.scale.y = 1 + Math.sin(time * 2.3) * 0.04;
     }
+    const ripeDim = ripeNightDim(state.calendar?.minute);
     for (const child of this.farmGroup.children) {
       if (child.userData.kind === 'sixhand') {
         child.rotation.z = Math.sin(time * 0.7) * 0.025;
@@ -106319,6 +107674,8 @@ class GameRenderer {
       } else if (child.userData.plotId) {
         const crop = child.userData.cropPlant;
         if (crop) crop.rotation.z = Math.sin(time * 1.3 + child.position.x) * 0.035;
+        const ripeGlow = child.userData.ripeGlow;
+        if (ripeGlow) ripeGlow.update(time, this.reducedMotion, ripeDim, crop ? crop.rotation.z : 0);
       }
     }
     // Weather.
@@ -106423,6 +107780,7 @@ class GameRenderer {
   dispose() {
     this.lighting?.dispose?.();
     this.world?.dispose?.();
+    this.disposeRipeGlowAssets();
     this.renderer.dispose();
   }
 }
@@ -106920,6 +108278,28 @@ class FilmStage {
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
+    if (this.activePlan?.kind === 'card') this.frameCardView();
+  }
+
+  // Fit the whole 1440x810 title / credit / maker card inside any frame.
+  // The old fixed 8.25 m camera with a 32 degree lens cropped the left and
+  // right of every card (and a sliver of the top and bottom) at 16:10 and
+  // 16:9, cutting the first letters off the title. Fit by width and height
+  // with a small breathing margin; portrait frames shrink the card to fit.
+  frameCardView() {
+    const aspect = Math.max(0.25, this.camera.aspect || 16 / 9);
+    const fov = 36;
+    const half = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    const planeW = 8.9;
+    const planeH = 5.00625;
+    const dist = Math.max((planeH / 2) / half, (planeW / 2) / (half * aspect)) + 0.6;
+    this.camera.fov = fov;
+    this.camera.position.set(0, 0, dist);
+    this.camera.near = 0.06;
+    this.camera.far = Math.max(120, dist + 12);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+    this.camera.userData.fixed = true;
   }
 
   slotAt(time) {
@@ -107027,11 +108407,7 @@ class FilmStage {
       this.cardMaterial.needsUpdate = true;
       this.scene.background.set('#14213d');
       this.scene.fog.density = 0.002;
-      this.camera.position.set(0, 0, 8.25);
-      this.camera.lookAt(0, 0, 0);
-      this.camera.fov = 32;
-      this.camera.updateProjectionMatrix();
-      this.camera.userData.fixed = true;
+      this.frameCardView();
     } else if (plan.kind === 'insert') {
       this.insertRoot.visible = true;
       this.seamMesh.visible = plan.insert === 'seam';
@@ -107255,6 +108631,7 @@ const PATHS = {
   fork: '<path d="M7 2.8v5.8c0 1.4 1 2.2 2.2 2.2h1.2c1.2 0 2.2-.8 2.2-2.2V2.8"/><path d="M12.6 10.8l-2.2 10.6"/><path d="M4.6 17.2l3.2 3.6M19.1 4.1L13 18.8"/>',
   flag: '<path d="M5.2 21V3.8"/><path d="M5.4 4.4l13.2 2.8-4.1 3.2 4.3 3.3-13.4-1.1z" fill="currentColor" fill-opacity=".22"/><circle cx="5.2" cy="2.9" r="1.2"/>',
   rod: '<path d="M5.2 19.2L19 4.8"/><path d="M19 4.8c1.8 3.1 1.7 5.6-.3 7.2"/><path d="M18.6 12c-1.4 0-2.3.6-2.8 1.7"/>',
+  lock: '<path d="M6.2 10.8h11.6v8.6H6.2z"/><path d="M8.6 10.8V8.3c0-2 1.5-3.5 3.4-3.5s3.4 1.5 3.4 3.5v2.5"/><path d="M12 13.7v2.6"/>',
   harvest: '<path d="M12 21V9"/><path d="M12 15c-3.8-.2-6.3-2.4-7-6.4 3.9.1 6.4 2.2 7 6.4zM12 12.3c.6-3.8 2.7-6 6.7-6.8-.2 3.8-2.3 6.2-6.7 6.8z"/>',
   plant: '<path d="M12 21v-8"/><path d="M12 13c-3.4-.1-5.8-2-6.6-5.8 3.5.1 5.8 1.8 6.6 5.8zM12 10.2c.6-3 2.3-4.8 5.6-5.5-.1 3.1-1.8 5.1-5.6 5.5z"/>',
   travel: '<path d="M4 12h14"/><path d="M13 7l5 5-5 5"/><path d="M4 7.5v9"/>',
@@ -111672,7 +113049,7 @@ __exports["countTemplateShare"] = countTemplateShare;
 
 __define("site/src/ui/panels.js", function (__exports, __req) {
 "use strict";
-const { REGIONS, REGION_ORDER, MODES, CROPS, RECIPES, BUILDINGS, MATERIALS, TOOLS, SPECIES, RESIDENTS, OPTIONAL_QUESTS, ACHIEVEMENTS, SHOP_MATERIALS, SMALL_STORIES } = __req("site/src/content/world.js");
+const { REGIONS, REGION_ORDER, MODES, CROPS, RECIPES, BUILDINGS, MATERIALS, TOOLS, SPECIES, RESIDENTS, OPTIONAL_QUESTS, ACHIEVEMENTS, SHOP_MATERIALS, SMALL_STORIES, WATER_CAN_MAX } = __req("site/src/content/world.js");
 const { activeLeads, endingInvitationStatus, summitChecklist, allThreadsComplete } = __req("site/src/sim/story.js");
 const { plotPreview, canCook } = __req("site/src/sim/agronomy.js");
 const { achievementViews } = __req("site/src/sim/achievements.js");
@@ -111882,15 +113259,20 @@ function renderGarden(state) {
     const v = previews[i];
     const moisture = Math.round(v.moisture * 100);
     const fit = v.fit == null ? '' : `<span class="tag ${v.fit > 0.9 ? '' : 'warn'}">${v.fit > 0.9 ? 'in band' : 'needs care'}</span>`;
-    const care = v.state === 'ripe' ? 'harvest' : p.plant ? 'water' : 'plant';
-    const careLabel = care === 'harvest' ? 'Harvest' : care === 'water' ? 'Water' : 'Plant';
+    const wateredTag = v.wateredToday && v.state !== 'ripe' ? '<span class="tag">watered today</span>' : '';
+    const care = v.state === 'ripe' ? 'harvest' : p.plant ? (v.wateredToday ? 'watered' : 'water') : 'plant';
+    const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? 'Water' : 'Plant';
+    const careIcon = care === 'harvest' ? 'harvest' : care === 'watered' || care === 'water' ? 'water' : 'plant';
+    const careAttrs = care === 'watered'
+      ? `disabled title="Each square takes one drink a day. It will drink again tomorrow." aria-label="Watered today"`
+      : `data-plot-action="${care}"`;
     return `<tr class="${selected && p.unlocked ? '' : 'selected'}">
       <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span></td>
-      <td data-label="Plant & stage"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}</td>
+      <td data-label="Plant & stage"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}${wateredTag}</td>
       <td data-label="Moisture → next hour">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : `<span class="locked-tag">${lockMark()}locked</span>`}</td>
       <td data-label="Growth">${p.unlocked ? `${Math.round(v.growth * 100)}%` : '·'}</td>
       <td data-label="Nutrient">${p.unlocked ? `${Math.round(v.nutrients * 100)}%` : '·'}</td>
-      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" data-plot-action="${care}" data-plot-id="${p.id}">${pen(care === 'harvest' ? 'harvest' : care === 'water' ? 'water' : 'plant')}<span>${careLabel}</span></button>` : '·'}</td>
+      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" ${careAttrs} data-plot-id="${p.id}">${pen(careIcon)}<span>${careLabel}</span></button>` : '·'}</td>
     </tr>`;
   }).join('');
   const itemChip = (kind, id, n) => `<span class="ichip item-chip">${ci(kind, id)}<span>${esc(CROPS[id]?.name || RECIPES[id]?.name || id)}</span><b>×${n}</b></span>`;
@@ -111940,13 +113322,13 @@ function renderGarden(state) {
           </div>
         </div>
         <div class="seed-grid">${seedButtons}</div>
-        <div class="notice">Plant: nearest empty square. Water: E or drag.</div>
+        <div class="notice">Plant: nearest empty square. Water: E or drag. One drink per square a day.</div>
       </section>
       <section class="journal-section">
         <h3>Water &amp; weather</h3>
         <div class="progress-list">
-          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can charge</span><small>${state.player.water} of 2</small></div>
-          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} pours</small></div>
+          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can charge</span><small>${state.player.water} of ${WATER_CAN_MAX} pours</small></div>
+          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} fills</small></div>
           <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>${esc(weather.name)}</span><small>${Math.round((weather.rain || 0) * 1000)} rain per hour</small></div>
         </div>
       </section>
@@ -112698,27 +114080,116 @@ function renderMap(app, selectedRegion = null) {
   };
 }
 
+// The tool wheel is Purl's peg board: a hand-painted plank with six hand-cut
+// seed-packet cards taped up in staggered rows, and a keeper's tag that shows
+// whichever tool is being peeked at. Nothing here is a circle: no rings, no
+// round blobs, just crooked paper, washi tape, twine and brass tacks.
+const WHEEL_META = {
+  can: { tilt: '-2.6deg', soft: '-0.8deg', dy: '4px', wash: '#9ccbd2', accent: '#2f6d63', tape: '#f0b27a', tapeTilt: '-6deg', label: 'Drip can', quip: 'Four squares to a can.' },
+  hook: { tilt: '2.2deg', soft: '0.7deg', dy: '-3px', wash: '#ecd08d', accent: '#8a5a22', tape: '#9ec9b4', tapeTilt: '5deg', label: 'Lid hook', quip: 'Lids, knots and currents.' },
+  pick: { tilt: '-1.6deg', soft: '-0.5deg', dy: '5px', wash: '#e3a78f', accent: '#a8492f', tape: '#f2d58a', tapeTilt: '-4deg', label: 'Seam pick', quip: 'Tap the seam, not the stone.' },
+  fork: { tilt: '2.8deg', soft: '0.9deg', dy: '-2px', wash: '#b4d19f', accent: '#36776b', tape: '#e9a48d', tapeTilt: '6deg', label: 'Root fork', quip: 'Loosen, lift, sniff.' },
+  flag: { tilt: '-2.1deg', soft: '-0.7deg', dy: '5px', wash: '#eda18e', accent: '#a8492f', tape: '#9fc3d6', tapeTilt: '-5deg', label: 'Way flag', quip: 'Red cloth, old promise.' },
+  rod: { tilt: '1.9deg', soft: '0.6deg', dy: '0px', wash: '#c3b6e4', accent: '#4b3f78', tape: '#f0c983', tapeTilt: '4deg', label: 'Long rod', quip: 'For the far catch.' },
+};
+const WHEEL_FALLBACK = { tilt: '0deg', soft: '0deg', dy: '0px', wash: '#e2c894', accent: '#6a5741', tape: '#ecc98b', tapeTilt: '-3deg', label: 'Pocket tool', quip: 'A small useful thing.' };
+
 function renderWheel(app, previewTool) {
   const s = app.state;
   const preview = previewTool || s.tools.selected;
   const owned = new Set(s.tools.owned);
-  const pos = [[50, 9], [86, 31], [86, 69], [50, 91], [14, 69], [14, 31]];
-  const tools = TOOLS.map((tool, i) => `<button class="wheel-tool ${preview === tool.id ? 'previewed' : ''} ${owned.has(tool.id) ? '' : 'locked'}" ${['pick', 'can'].includes(tool.id) ? `data-qa="${tool.id}"` : ''} style="left:${pos[i][0]}%;top:${pos[i][1]}%" data-wheel-tool="${tool.id}">
-    <span class="wheel-icon">${icon(TOOL_ICON[tool.id] || 'spark')}</span><small>${esc(TOOL_SHORT[tool.id] || tool.name)}</small>
-  </button>`).join('');
   const selected = TOOLS.find((t) => t.id === preview) || TOOLS[0];
+  const selectedMeta = WHEEL_META[selected.id] || WHEEL_FALLBACK;
+  const previewOwned = owned.has(preview);
+  const previewEquipped = preview === s.tools.selected;
+  const tools = TOOLS.map((tool, i) => {
+    const m = WHEEL_META[tool.id] || WHEEL_FALLBACK;
+    const isOwned = owned.has(tool.id);
+    const isEquipped = tool.id === s.tools.selected;
+    const isPreview = preview === tool.id;
+    const state = isEquipped ? 'in hand' : isOwned ? 'ready' : 'on the peg';
+    const stateAria = isEquipped ? 'in hand' : isOwned ? 'ready in the kit' : 'on the peg, not in the kit yet';
+    return `<button class="wheel-tool ${isPreview ? 'previewed' : ''} ${isEquipped ? 'equipped' : ''} ${isOwned ? '' : 'locked'}" type="button" ${['pick', 'can'].includes(tool.id) ? `data-qa="${tool.id}" ` : ''}data-wheel-tool="${tool.id}" aria-pressed="${isPreview}" aria-label="${esc(tool.name)}: ${stateAria}. Preview tool." style="--tilt:${m.tilt};--soft:${m.soft};--dy:${m.dy};--wash:${m.wash};--tape:${m.tape};--tape-tilt:${m.tapeTilt};--i:${i}">
+      <span class="wheel-tape" aria-hidden="true"></span>
+      <span class="wheel-patch" aria-hidden="true"><span class="wheel-icon">${icon(TOOL_ICON[tool.id] || 'spark')}</span></span>
+      <span class="wheel-copy">
+        <span class="wheel-name">${esc(m.label)}</span>
+        <span class="wheel-state ${isEquipped ? 'is-hand' : isOwned ? 'is-ready' : 'is-peg'}">${isOwned ? '' : icon('lock', 'ui-icon wheel-lock')}<span>${state}</span></span>
+      </span>
+      ${isPreview ? '<span class="wheel-pick" aria-hidden="true">this one!</span>' : ''}
+    </button>`;
+  }).join('');
+  const tagTone = previewEquipped ? 'is-hand' : previewOwned ? 'is-ready' : 'is-peg';
+  const tagState = previewEquipped ? 'in hand' : previewOwned ? 'ready when you are' : 'still on the peg';
+  const quip = previewOwned ? selectedMeta.quip : 'Not in the kit yet. Soon, perhaps.';
+  const takeLabel = previewEquipped ? 'In your hand' : previewOwned ? 'Take it' : 'Not in the kit yet';
+  const center = `<button class="wheel-center ${previewEquipped ? 'is-equipped' : ''} ${previewOwned ? '' : 'is-locked'} ${tagTone}" type="button" data-wheel-equip="${preview}" style="--wash:${selectedMeta.wash};--accent:${selectedMeta.accent}" aria-label="${previewOwned ? (previewEquipped ? `${esc(selected.name)} is equipped` : `Equip ${esc(selected.name)}`) : `${esc(selected.name)} is not in the kit yet`}">
+    <svg class="wheel-tag-string" viewBox="0 0 96 34" aria-hidden="true" focusable="false">
+      <path d="M 48 9 C 45 18 41 25 38 33" />
+      <path d="M 48 9 C 52 18 55 25 58 33" />
+      <path class="wheel-tack" d="M 41 3 l 8 -2 l 3 8 l -8 2 z" />
+    </svg>
+    <span class="wheel-eye" aria-hidden="true"></span>
+    <span class="wheel-tag-state">${tagState}</span>
+    <span class="wheel-center-patch" aria-hidden="true">${icon(TOOL_ICON[selected.id] || 'spark', 'ui-icon wheel-center-icon')}</span>
+    <span class="wheel-center-copy">
+      <strong>${esc(selected.name)}</strong>
+      <small class="wheel-quip">${esc(quip)}</small>
+    </span>
+    <span class="wheel-take">${previewOwned ? '' : icon('lock', 'ui-icon wheel-take-lock')}<span>${takeLabel}</span>${previewOwned && !previewEquipped ? '<svg class="wheel-take-arrow" viewBox="0 0 34 16" aria-hidden="true" focusable="false"><path d="M 2 9 C 10 3 20 4 30 8 M 24 3 L 31 8 L 23 13" /></svg>' : ''}</span>
+    ${previewEquipped ? '<span class="wheel-stamp" aria-hidden="true">equipped</span>' : ''}
+  </button>`;
+  // openPanel and previewWheelTool swap the panel HTML right after this
+  // returns, which drops keyboard focus on the floor. Once the new markup is
+  // in place, hand focus back to the card being peeked at so Tab and Enter
+  // carry on from there (and pointer users see no focus ring).
+  if (typeof document !== 'undefined' && typeof queueMicrotask === 'function') {
+    queueMicrotask(() => {
+      if (app?.panelKind !== 'wheel') return;
+      document.querySelector('#panel-content .wheel-tool.previewed')?.focus({ preventScroll: true });
+    });
+  }
   return {
-    kicker: 'TOOLS',
+    kicker: "PURL'S POCKET KIT",
     title: 'Tool wheel',
     tabs: '',
     content: `<div class="wheel-stage">
-      <div class="tool-wheel">
-        ${tools}
-        <button class="wheel-center" data-wheel-equip="${preview}">
-          <span class="wheel-center-copy">${icon(TOOL_ICON[selected.id] || 'spark', 'ui-icon wheel-center-icon')}<strong>${esc(selected.name)}</strong><small>${owned.has(preview) ? 'Tap to equip' : 'Not in the kit yet'}</small></span>
-        </button>
+      <div class="tool-wheel" role="group" aria-label="Purl's tools">
+        <div class="wheel-head" aria-hidden="true">
+          <span class="wheel-sign">Pick a peg!</span>
+          <svg class="wheel-scribble" viewBox="0 0 72 30" focusable="false">
+            <path d="M 4 9 C 20 2 43 4 53 12 C 61 19 52 27 43 23 C 36 20 42 11 54 12 C 63 13 67 18 68 25" />
+            <path d="M 60 18 L 68 25 L 57 26" />
+          </svg>
+          <svg class="wheel-doodle wheel-doodle-leaf" viewBox="0 0 64 38" focusable="false">
+            <path d="M 3 33 C 18 29 38 20 60 7" />
+            <path d="M 17 28 C 17 19 23 13 31 13 C 31 21 25 27 17 28 Z" />
+            <path d="M 31 20 C 33 11 40 6 48 7 C 47 15 40 20 31 20 Z" />
+            <path d="M 22 25 C 28 25 34 28 37 34 C 30 35 24 32 22 25 Z" />
+            <path d="M 43 15 C 49 15 55 18 57 24 C 51 25 45 22 43 15 Z" />
+          </svg>
+          <svg class="wheel-doodle wheel-doodle-spark" viewBox="0 0 30 30" focusable="false">
+            <path d="M 15 2 C 16 9 18 12 26 14 C 18 16 16 19 15 27 C 14 19 12 16 4 14 C 12 12 14 9 15 2 Z" />
+          </svg>
+        </div>
+        <svg class="wheel-twine" viewBox="0 0 560 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M 2 10 C 70 2 130 16 200 9 C 270 2 320 15 392 9 C 460 3 510 15 558 7" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="wheel-cards">${tools}</div>
+        <div class="wheel-board-foot" aria-hidden="true">
+          <svg class="wheel-doodle wheel-doodle-sprout" viewBox="0 0 28 30" focusable="false">
+            <path d="M 14 28 C 14 20 14 14 15 7" />
+            <path d="M 14 17 C 8 17 4 13 4 7 C 10 7 14 11 14 17 Z" />
+            <path d="M 15 12 C 16 6 20 2 26 2 C 26 8 22 12 15 12 Z" />
+          </svg>
+          <span class="wheel-board-note">one pocket, six pegs</span>
+        </div>
       </div>
-      <p class="wheel-help">${esc(selected.desc)} ${preview === s.tools.selected ? 'Equipped.' : 'Preview only.'}</p>
+      ${center}
+      <div class="wheel-foot">
+        <p class="wheel-help"><strong>${esc(selected.name)}.</strong> ${esc(selected.desc)} <span class="wheel-help-state${previewEquipped ? ' is-on' : ''}">${previewEquipped ? 'Equipped.' : 'Preview only.'}</span></p>
+        <p class="wheel-hint">Tap a card to peek, then tap the tag to take it. Tab and Enter work too.</p>
+      </div>
     </div>`,
     footer: `<button class="btn btn-small" data-qa="back" data-panel-action="close">Cancel <kbd>Esc</kbd></button>
       <button class="btn btn-primary" data-qa="equip" data-wheel-equip="${preview}">Equip ${esc(selected.name)} <kbd>E</kbd></button>`,
@@ -113325,7 +114796,7 @@ function renderShop(app, tab = 'seeds') {
     .map(([id, label]) => `<button class="panel-tab tab-with-icon" aria-selected="${tab === id}" data-shop-tab="${id}">${ci(tabIcon[id][0], tabIcon[id][1])}<span>${label}</span></button>`).join('');
   let content = '';
   if (tab === 'seeds') {
-    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Packets restock at dawn. The Last Bell is never sold.</span></div>
+    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Packets are always in stock. The Last Bell is never sold.</span></div>
       <div class="plan-grid">${Object.entries(CROPS).filter(([id, c]) => id !== 'last_bell' && !c.story).map(([id, c]) => {
         const price = Math.max(1, Math.ceil(c.seedPrice || 2));
         const owned = s.inventory.seeds[id] || 0;
@@ -113495,8 +114966,8 @@ __exports["renderSmallStories"] = renderSmallStories;
 
 __define("site/src/main.js", function (__exports, __req) {
 "use strict";
-const { MODES, REGIONS, TOOLS, CROPS, RECIPES, BUILDINGS, ACHIEVEMENTS, VOICE_CUES } = __req("site/src/content/world.js");
-const { createInitialState, normalizeSeed, assertValidStateNumbers } = __req("site/src/sim/state.js");
+const { MODES, REGIONS, TOOLS, CROPS, RECIPES, BUILDINGS, ACHIEVEMENTS, VOICE_CUES, WATER_CAN_MAX } = __req("site/src/content/world.js");
+const { createInitialState, normalizeSeed, assertValidStateNumbers, ensureWaterState } = __req("site/src/sim/state.js");
 const { SaveStore, validateImport, exportState, canResume } = __req("site/src/sim/persistence.js");
 const { dispatch, submitPanel, tickWorld, availableInteractions, primaryInteraction, autoProgress, emit } = __req("site/src/sim/commands.js");
 const { advanceInvariant, resetEnteringInvariant, invariantAt, INVARIANT_EVENTS } = __req("site/src/sim/invariant.js");
@@ -113688,7 +115159,7 @@ class RainApp {
     // Open paving just north of the starter bed (the bed's solid rect pads to z 1.96).
     state.player.x = 6.91;
     state.player.z = 1.86;
-    state.player.water = 2;
+    state.player.water = WATER_CAN_MAX;
     state.inventory.tank.charge = 2;
     this.state = state;
     this.qaReady = false;
@@ -113928,6 +115399,7 @@ class RainApp {
   async enterPlay(state, options = {}) {
     this.state = state;
     ensureOpening(state);
+    ensureWaterState(state);
     this._openingLastStage = -1;
     this.view = 'play';
     this.ui.hideTitle();
@@ -114707,6 +116179,14 @@ class RainApp {
           if (nearest.plant.growth >= 1) {
             return { kind: 'plot', plotId: nearest.id, action: 'harvest', label: `Harvest ${crop.name} • square ${nearest.index + 1}`, shortLabel: 'Harvest', glyph: '♧', enabled: true };
           }
+          const wateredToday = nearest.lastWateredDay === state.calendar.day;
+          if (wateredToday) {
+            return {
+              kind: 'plot', plotId: nearest.id, action: 'inspect', wateredToday: true,
+              label: `${crop.name} watered today • square ${nearest.index + 1}`, shortLabel: 'Watered', glyph: '◒',
+              enabled: false, reason: 'This square was watered today. It will drink again tomorrow.',
+            };
+          }
           if (state.player.water > 0) {
             return { kind: 'plot', plotId: nearest.id, action: 'water', label: `Water ${crop.name} • square ${nearest.index + 1}`, shortLabel: 'Water', glyph: '◒', enabled: true };
           }
@@ -114912,7 +116392,13 @@ class RainApp {
       if (!plot) return;
       const choices = [];
       if (plot.plant?.growth >= 1) choices.push({ id: 'harvest', label: 'Harvest' });
-      if (this.state.player.water > 0) choices.push({ id: 'water', label: 'Water' });
+      if (plot.lastWateredDay === this.state.calendar.day) {
+        choices.push({ id: 'watered_today', label: 'Watered today', detail: 'It will drink again tomorrow.', disabled: true });
+      } else if (this.state.player.water > 0) {
+        choices.push({ id: 'water', label: 'Water' });
+      } else {
+        choices.push({ id: 'can_empty', label: 'Watering can empty', detail: 'Refill at the gutter or rain tank.', disabled: true });
+      }
       if (!plot.plant && this.selectedSeed()) choices.push({ id: 'plant', label: `Plant ${CROPS[this.selectedSeed()].name}` });
       choices.push({ id: 'journal_garden', label: 'Open garden' });
       choices.push({ id: 'cancel', label: 'Step back' });
@@ -115074,6 +116560,7 @@ class RainApp {
     else if (name === 'supper_begin' || name === 'supper_choice') view = renderSupperPanel();
     else if (name === 'tuner_open') view = renderTunerPanel();
     else if (name === 'shelter_name') view = renderShelterNamePanel(this.state);
+    else if (name === 'kettle_meal') view = this.renderKettleMealPanel();
     else if (name === 'model_open') view = renderModelPanel(this.state);
     else if (name === 'summit_open') view = renderLastEveningPanel(this);
     else if (name === 'oru_pulse' || name === 'oru_complete') {
@@ -115089,6 +116576,28 @@ class RainApp {
     }
     this.panelParent = null;
     this.ui.openPanel(view);
+  }
+
+  // The kettle's small sharing panel: the first bowl is a one-time welcome,
+  // after that the same pot serves any cooked warm broth.
+  renderKettleMealPanel() {
+    const state = this.state;
+    const firstBowl = !state.film.ledger.some((e) => e.type === 'first_kettle_bowl');
+    const servings = state.inventory.meals?.warm_broth || 0;
+    const title = firstBowl ? 'Share the first bowl' : 'Share warm broth';
+    const body = firstBowl
+      ? 'Ilex has kept the cracked bowl warm. One bowl at the table, and a whole bowl to keep.'
+      : servings > 0
+        ? `Warm broth waits in the pot. ${servings} serving${servings === 1 ? '' : 's'} ready for the table.`
+        : 'The kettle is warm, but no warm broth is cooked yet. Cook a serving from the journal recipes first.';
+    const canShare = firstBowl || servings > 0;
+    return {
+      kicker: 'THE KETTLE',
+      title,
+      tabs: '',
+      content: `<div class="notice"><span>${body}</span></div>`,
+      footer: `<button class="btn btn-small" data-panel-action="close">Step back</button>${canShare ? `<button class="btn btn-primary" data-special="kettle-submit">${icon('confirm')} ${firstBowl ? 'Share the first bowl' : 'Serve warm broth'}</button>` : ''}`,
+    };
   }
 
   closeSpecialPanel() {
@@ -115131,6 +116640,9 @@ class RainApp {
 
   async specialSubmit(action) {
     const state = this.state;
+    if (action === 'kettle-submit') {
+      return this.submitSpecial('kettle_meal', {});
+    }
     if (action === 'bench-submit') {
       const delay = Number(document.getElementById('bench-delay')?.value || 1);
       const mode = document.getElementById('bench-mode')?.value || 'cord';
@@ -116060,9 +117572,14 @@ class RainApp {
       return;
     }
     const plot = this.plotAtWorld(hit?.x, hit?.z, 1.28);
+    // Only a square that can still take a drink today starts a pour row.
+    const canStartRow = Boolean(
+      plot && this.state.tools.selected === 'can' && this.state.player.water > 0 &&
+      plot.lastWateredDay !== this.state.calendar.day,
+    );
     this.pointerDown = {
       id: event.pointerId, mode: 'tap', startX: event.clientX, startY: event.clientY,
-      moved: false, plotStart: plot?.id || null,
+      moved: false, plotStart: canStartRow ? plot.id : null,
     };
   }
 
@@ -116081,7 +117598,7 @@ class RainApp {
     if (pd.plotStart && pd.moved && this.state.tools.selected === 'can' && this.state.player.water > 0) {
       if (!this.rowDrag) this.rowDrag = { id: event.pointerId, cells: [pd.plotStart], started: performance.now() };
       const plot = this.plotAtWorld(hit?.x, hit?.z, 1.42);
-      if (plot && !this.rowDrag.cells.includes(plot.id)) {
+      if (plot && plot.lastWateredDay !== this.state.calendar.day && !this.rowDrag.cells.includes(plot.id)) {
         this.rowDrag.cells.push(plot.id);
         this.updateRowPreview();
       }
@@ -116106,11 +117623,22 @@ class RainApp {
         this.ui.toast('Row canceled. No water left the can.', 'info', 1800);
         return;
       }
-      const cells = rd.cells;
+      // Drop squares that were already watered today (or locked since the drag
+      // began) before spending anything from the can.
+      const cells = [...new Set(rd.cells)].filter((id) => {
+        const plot = this.state.plots.find((p) => p.id === id);
+        return plot && plot.unlocked && plot.lastWateredDay !== this.state.calendar.day;
+      });
+      if (!cells.length) {
+        this.audio.sfx?.('cancel');
+        this.ui.toast('Those squares were already watered today. They will drink again tomorrow.', 'info', 2400);
+        return;
+      }
       this.runCommand({
         type: 'water_row', cells, commandId: `row-${this.state.commandCounters.total + 1}-${event.timeStamp}`,
       }).then((res) => {
         if (res.ok) this.audio.sfx?.('water');
+        else if (res.reason) this.ui.toast(res.reason, 'info', 2400);
       });
       return;
     }
@@ -116182,10 +117710,17 @@ class RainApp {
 
   updateRowPreview() {
     if (!this.rowDrag) return;
-    const cells = [...new Set(this.rowDrag.cells)];
+    const cells = [...new Set(this.rowDrag.cells)].filter((id) => {
+      const plot = this.state.plots.find((p) => p.id === id);
+      return plot && plot.unlocked && plot.lastWateredDay !== this.state.calendar.day;
+    });
     const wet = cells.slice(0, this.state.player.water);
     const el = this.ui.el['row-preview'];
     el.hidden = false;
+    if (!wet.length) {
+      el.textContent = 'Row: those squares were watered today • release to cancel';
+      return;
+    }
     el.textContent = `Row: ${wet.length} pour${wet.length === 1 ? '' : 's'} → square ${wet.map((id) => Number(id.split('.').pop())).join(' → ')} • release to pour`;
   }
 
@@ -116302,6 +117837,8 @@ class RainApp {
     this.ui.showHUD(false);
     if (returnView === 'title') this.ui.el['title-screen'].hidden = true;
     this.ui.el['film-layer'].hidden = false;
+    const backBtn = document.getElementById('film-close');
+    if (backBtn) backBtn.textContent = returnView === 'title' ? 'Back to title' : 'Back to the journal';
     this.ui.el['film-title'].textContent = edit.subtitle;
     this.ui.el['film-side'].hidden = true;
     this.filmSideKind = null;

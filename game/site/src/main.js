@@ -1,7 +1,7 @@
 import {
-  MODES, REGIONS, TOOLS, CROPS, RECIPES, BUILDINGS, ACHIEVEMENTS, VOICE_CUES,
+  MODES, REGIONS, TOOLS, CROPS, RECIPES, BUILDINGS, ACHIEVEMENTS, VOICE_CUES, WATER_CAN_MAX,
 } from './content/world.js';
-import { createInitialState, normalizeSeed, assertValidStateNumbers } from './sim/state.js';
+import { createInitialState, normalizeSeed, assertValidStateNumbers, ensureWaterState } from './sim/state.js';
 import {
   SaveStore, validateImport, exportState, canResume,
 } from './sim/persistence.js';
@@ -216,7 +216,7 @@ class RainApp {
     // Open paving just north of the starter bed (the bed's solid rect pads to z 1.96).
     state.player.x = 6.91;
     state.player.z = 1.86;
-    state.player.water = 2;
+    state.player.water = WATER_CAN_MAX;
     state.inventory.tank.charge = 2;
     this.state = state;
     this.qaReady = false;
@@ -456,6 +456,7 @@ class RainApp {
   async enterPlay(state, options = {}) {
     this.state = state;
     ensureOpening(state);
+    ensureWaterState(state);
     this._openingLastStage = -1;
     this.view = 'play';
     this.ui.hideTitle();
@@ -1235,6 +1236,14 @@ class RainApp {
           if (nearest.plant.growth >= 1) {
             return { kind: 'plot', plotId: nearest.id, action: 'harvest', label: `Harvest ${crop.name} • square ${nearest.index + 1}`, shortLabel: 'Harvest', glyph: '♧', enabled: true };
           }
+          const wateredToday = nearest.lastWateredDay === state.calendar.day;
+          if (wateredToday) {
+            return {
+              kind: 'plot', plotId: nearest.id, action: 'inspect', wateredToday: true,
+              label: `${crop.name} watered today • square ${nearest.index + 1}`, shortLabel: 'Watered', glyph: '◒',
+              enabled: false, reason: 'This square was watered today. It will drink again tomorrow.',
+            };
+          }
           if (state.player.water > 0) {
             return { kind: 'plot', plotId: nearest.id, action: 'water', label: `Water ${crop.name} • square ${nearest.index + 1}`, shortLabel: 'Water', glyph: '◒', enabled: true };
           }
@@ -1440,7 +1449,13 @@ class RainApp {
       if (!plot) return;
       const choices = [];
       if (plot.plant?.growth >= 1) choices.push({ id: 'harvest', label: 'Harvest' });
-      if (this.state.player.water > 0) choices.push({ id: 'water', label: 'Water' });
+      if (plot.lastWateredDay === this.state.calendar.day) {
+        choices.push({ id: 'watered_today', label: 'Watered today', detail: 'It will drink again tomorrow.', disabled: true });
+      } else if (this.state.player.water > 0) {
+        choices.push({ id: 'water', label: 'Water' });
+      } else {
+        choices.push({ id: 'can_empty', label: 'Watering can empty', detail: 'Refill at the gutter or rain tank.', disabled: true });
+      }
       if (!plot.plant && this.selectedSeed()) choices.push({ id: 'plant', label: `Plant ${CROPS[this.selectedSeed()].name}` });
       choices.push({ id: 'journal_garden', label: 'Open garden' });
       choices.push({ id: 'cancel', label: 'Step back' });
@@ -1602,6 +1617,7 @@ class RainApp {
     else if (name === 'supper_begin' || name === 'supper_choice') view = renderSupperPanel();
     else if (name === 'tuner_open') view = renderTunerPanel();
     else if (name === 'shelter_name') view = renderShelterNamePanel(this.state);
+    else if (name === 'kettle_meal') view = this.renderKettleMealPanel();
     else if (name === 'model_open') view = renderModelPanel(this.state);
     else if (name === 'summit_open') view = renderLastEveningPanel(this);
     else if (name === 'oru_pulse' || name === 'oru_complete') {
@@ -1617,6 +1633,28 @@ class RainApp {
     }
     this.panelParent = null;
     this.ui.openPanel(view);
+  }
+
+  // The kettle's small sharing panel: the first bowl is a one-time welcome,
+  // after that the same pot serves any cooked warm broth.
+  renderKettleMealPanel() {
+    const state = this.state;
+    const firstBowl = !state.film.ledger.some((e) => e.type === 'first_kettle_bowl');
+    const servings = state.inventory.meals?.warm_broth || 0;
+    const title = firstBowl ? 'Share the first bowl' : 'Share warm broth';
+    const body = firstBowl
+      ? 'Ilex has kept the cracked bowl warm. One bowl at the table, and a whole bowl to keep.'
+      : servings > 0
+        ? `Warm broth waits in the pot. ${servings} serving${servings === 1 ? '' : 's'} ready for the table.`
+        : 'The kettle is warm, but no warm broth is cooked yet. Cook a serving from the journal recipes first.';
+    const canShare = firstBowl || servings > 0;
+    return {
+      kicker: 'THE KETTLE',
+      title,
+      tabs: '',
+      content: `<div class="notice"><span>${body}</span></div>`,
+      footer: `<button class="btn btn-small" data-panel-action="close">Step back</button>${canShare ? `<button class="btn btn-primary" data-special="kettle-submit">${icon('confirm')} ${firstBowl ? 'Share the first bowl' : 'Serve warm broth'}</button>` : ''}`,
+    };
   }
 
   closeSpecialPanel() {
@@ -1659,6 +1697,9 @@ class RainApp {
 
   async specialSubmit(action) {
     const state = this.state;
+    if (action === 'kettle-submit') {
+      return this.submitSpecial('kettle_meal', {});
+    }
     if (action === 'bench-submit') {
       const delay = Number(document.getElementById('bench-delay')?.value || 1);
       const mode = document.getElementById('bench-mode')?.value || 'cord';
@@ -2588,9 +2629,14 @@ class RainApp {
       return;
     }
     const plot = this.plotAtWorld(hit?.x, hit?.z, 1.28);
+    // Only a square that can still take a drink today starts a pour row.
+    const canStartRow = Boolean(
+      plot && this.state.tools.selected === 'can' && this.state.player.water > 0 &&
+      plot.lastWateredDay !== this.state.calendar.day,
+    );
     this.pointerDown = {
       id: event.pointerId, mode: 'tap', startX: event.clientX, startY: event.clientY,
-      moved: false, plotStart: plot?.id || null,
+      moved: false, plotStart: canStartRow ? plot.id : null,
     };
   }
 
@@ -2609,7 +2655,7 @@ class RainApp {
     if (pd.plotStart && pd.moved && this.state.tools.selected === 'can' && this.state.player.water > 0) {
       if (!this.rowDrag) this.rowDrag = { id: event.pointerId, cells: [pd.plotStart], started: performance.now() };
       const plot = this.plotAtWorld(hit?.x, hit?.z, 1.42);
-      if (plot && !this.rowDrag.cells.includes(plot.id)) {
+      if (plot && plot.lastWateredDay !== this.state.calendar.day && !this.rowDrag.cells.includes(plot.id)) {
         this.rowDrag.cells.push(plot.id);
         this.updateRowPreview();
       }
@@ -2634,11 +2680,22 @@ class RainApp {
         this.ui.toast('Row canceled. No water left the can.', 'info', 1800);
         return;
       }
-      const cells = rd.cells;
+      // Drop squares that were already watered today (or locked since the drag
+      // began) before spending anything from the can.
+      const cells = [...new Set(rd.cells)].filter((id) => {
+        const plot = this.state.plots.find((p) => p.id === id);
+        return plot && plot.unlocked && plot.lastWateredDay !== this.state.calendar.day;
+      });
+      if (!cells.length) {
+        this.audio.sfx?.('cancel');
+        this.ui.toast('Those squares were already watered today. They will drink again tomorrow.', 'info', 2400);
+        return;
+      }
       this.runCommand({
         type: 'water_row', cells, commandId: `row-${this.state.commandCounters.total + 1}-${event.timeStamp}`,
       }).then((res) => {
         if (res.ok) this.audio.sfx?.('water');
+        else if (res.reason) this.ui.toast(res.reason, 'info', 2400);
       });
       return;
     }
@@ -2710,10 +2767,17 @@ class RainApp {
 
   updateRowPreview() {
     if (!this.rowDrag) return;
-    const cells = [...new Set(this.rowDrag.cells)];
+    const cells = [...new Set(this.rowDrag.cells)].filter((id) => {
+      const plot = this.state.plots.find((p) => p.id === id);
+      return plot && plot.unlocked && plot.lastWateredDay !== this.state.calendar.day;
+    });
     const wet = cells.slice(0, this.state.player.water);
     const el = this.ui.el['row-preview'];
     el.hidden = false;
+    if (!wet.length) {
+      el.textContent = 'Row: those squares were watered today • release to cancel';
+      return;
+    }
     el.textContent = `Row: ${wet.length} pour${wet.length === 1 ? '' : 's'} → square ${wet.map((id) => Number(id.split('.').pop())).join(' → ')} • release to pour`;
   }
 
@@ -2830,6 +2894,8 @@ class RainApp {
     this.ui.showHUD(false);
     if (returnView === 'title') this.ui.el['title-screen'].hidden = true;
     this.ui.el['film-layer'].hidden = false;
+    const backBtn = document.getElementById('film-close');
+    if (backBtn) backBtn.textContent = returnView === 'title' ? 'Back to title' : 'Back to the journal';
     this.ui.el['film-title'].textContent = edit.subtitle;
     this.ui.el['film-side'].hidden = true;
     this.filmSideKind = null;

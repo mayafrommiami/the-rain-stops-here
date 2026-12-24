@@ -1,6 +1,6 @@
 import {
   REGIONS, REGION_ORDER, MODES, CROPS, RECIPES, BUILDINGS, MATERIALS, TOOLS,
-  SPECIES, RESIDENTS, OPTIONAL_QUESTS, ACHIEVEMENTS, SHOP_MATERIALS, SMALL_STORIES,
+  SPECIES, RESIDENTS, OPTIONAL_QUESTS, ACHIEVEMENTS, SHOP_MATERIALS, SMALL_STORIES, WATER_CAN_MAX,
 } from '../content/world.js';
 import { activeLeads, endingInvitationStatus, summitChecklist, allThreadsComplete } from '../sim/story.js';
 import { plotPreview, canCook } from '../sim/agronomy.js';
@@ -211,15 +211,20 @@ function renderGarden(state) {
     const v = previews[i];
     const moisture = Math.round(v.moisture * 100);
     const fit = v.fit == null ? '' : `<span class="tag ${v.fit > 0.9 ? '' : 'warn'}">${v.fit > 0.9 ? 'in band' : 'needs care'}</span>`;
-    const care = v.state === 'ripe' ? 'harvest' : p.plant ? 'water' : 'plant';
-    const careLabel = care === 'harvest' ? 'Harvest' : care === 'water' ? 'Water' : 'Plant';
+    const wateredTag = v.wateredToday && v.state !== 'ripe' ? '<span class="tag">watered today</span>' : '';
+    const care = v.state === 'ripe' ? 'harvest' : p.plant ? (v.wateredToday ? 'watered' : 'water') : 'plant';
+    const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? 'Water' : 'Plant';
+    const careIcon = care === 'harvest' ? 'harvest' : care === 'watered' || care === 'water' ? 'water' : 'plant';
+    const careAttrs = care === 'watered'
+      ? `disabled title="Each square takes one drink a day. It will drink again tomorrow." aria-label="Watered today"`
+      : `data-plot-action="${care}"`;
     return `<tr class="${selected && p.unlocked ? '' : 'selected'}">
       <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span></td>
-      <td data-label="Plant & stage"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}</td>
+      <td data-label="Plant & stage"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}${wateredTag}</td>
       <td data-label="Moisture → next hour">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : `<span class="locked-tag">${lockMark()}locked</span>`}</td>
       <td data-label="Growth">${p.unlocked ? `${Math.round(v.growth * 100)}%` : '·'}</td>
       <td data-label="Nutrient">${p.unlocked ? `${Math.round(v.nutrients * 100)}%` : '·'}</td>
-      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" data-plot-action="${care}" data-plot-id="${p.id}">${pen(care === 'harvest' ? 'harvest' : care === 'water' ? 'water' : 'plant')}<span>${careLabel}</span></button>` : '·'}</td>
+      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" ${careAttrs} data-plot-id="${p.id}">${pen(careIcon)}<span>${careLabel}</span></button>` : '·'}</td>
     </tr>`;
   }).join('');
   const itemChip = (kind, id, n) => `<span class="ichip item-chip">${ci(kind, id)}<span>${esc(CROPS[id]?.name || RECIPES[id]?.name || id)}</span><b>×${n}</b></span>`;
@@ -269,13 +274,13 @@ function renderGarden(state) {
           </div>
         </div>
         <div class="seed-grid">${seedButtons}</div>
-        <div class="notice">Plant: nearest empty square. Water: E or drag.</div>
+        <div class="notice">Plant: nearest empty square. Water: E or drag. One drink per square a day.</div>
       </section>
       <section class="journal-section">
         <h3>Water &amp; weather</h3>
         <div class="progress-list">
-          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can charge</span><small>${state.player.water} of 2</small></div>
-          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} pours</small></div>
+          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can charge</span><small>${state.player.water} of ${WATER_CAN_MAX} pours</small></div>
+          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} fills</small></div>
           <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>${esc(weather.name)}</span><small>${Math.round((weather.rain || 0) * 1000)} rain per hour</small></div>
         </div>
       </section>
@@ -1027,27 +1032,116 @@ export function renderMap(app, selectedRegion = null) {
   };
 }
 
+// The tool wheel is Purl's peg board: a hand-painted plank with six hand-cut
+// seed-packet cards taped up in staggered rows, and a keeper's tag that shows
+// whichever tool is being peeked at. Nothing here is a circle: no rings, no
+// round blobs, just crooked paper, washi tape, twine and brass tacks.
+const WHEEL_META = {
+  can: { tilt: '-2.6deg', soft: '-0.8deg', dy: '4px', wash: '#9ccbd2', accent: '#2f6d63', tape: '#f0b27a', tapeTilt: '-6deg', label: 'Drip can', quip: 'Four squares to a can.' },
+  hook: { tilt: '2.2deg', soft: '0.7deg', dy: '-3px', wash: '#ecd08d', accent: '#8a5a22', tape: '#9ec9b4', tapeTilt: '5deg', label: 'Lid hook', quip: 'Lids, knots and currents.' },
+  pick: { tilt: '-1.6deg', soft: '-0.5deg', dy: '5px', wash: '#e3a78f', accent: '#a8492f', tape: '#f2d58a', tapeTilt: '-4deg', label: 'Seam pick', quip: 'Tap the seam, not the stone.' },
+  fork: { tilt: '2.8deg', soft: '0.9deg', dy: '-2px', wash: '#b4d19f', accent: '#36776b', tape: '#e9a48d', tapeTilt: '6deg', label: 'Root fork', quip: 'Loosen, lift, sniff.' },
+  flag: { tilt: '-2.1deg', soft: '-0.7deg', dy: '5px', wash: '#eda18e', accent: '#a8492f', tape: '#9fc3d6', tapeTilt: '-5deg', label: 'Way flag', quip: 'Red cloth, old promise.' },
+  rod: { tilt: '1.9deg', soft: '0.6deg', dy: '0px', wash: '#c3b6e4', accent: '#4b3f78', tape: '#f0c983', tapeTilt: '4deg', label: 'Long rod', quip: 'For the far catch.' },
+};
+const WHEEL_FALLBACK = { tilt: '0deg', soft: '0deg', dy: '0px', wash: '#e2c894', accent: '#6a5741', tape: '#ecc98b', tapeTilt: '-3deg', label: 'Pocket tool', quip: 'A small useful thing.' };
+
 export function renderWheel(app, previewTool) {
   const s = app.state;
   const preview = previewTool || s.tools.selected;
   const owned = new Set(s.tools.owned);
-  const pos = [[50, 9], [86, 31], [86, 69], [50, 91], [14, 69], [14, 31]];
-  const tools = TOOLS.map((tool, i) => `<button class="wheel-tool ${preview === tool.id ? 'previewed' : ''} ${owned.has(tool.id) ? '' : 'locked'}" ${['pick', 'can'].includes(tool.id) ? `data-qa="${tool.id}"` : ''} style="left:${pos[i][0]}%;top:${pos[i][1]}%" data-wheel-tool="${tool.id}">
-    <span class="wheel-icon">${icon(TOOL_ICON[tool.id] || 'spark')}</span><small>${esc(TOOL_SHORT[tool.id] || tool.name)}</small>
-  </button>`).join('');
   const selected = TOOLS.find((t) => t.id === preview) || TOOLS[0];
+  const selectedMeta = WHEEL_META[selected.id] || WHEEL_FALLBACK;
+  const previewOwned = owned.has(preview);
+  const previewEquipped = preview === s.tools.selected;
+  const tools = TOOLS.map((tool, i) => {
+    const m = WHEEL_META[tool.id] || WHEEL_FALLBACK;
+    const isOwned = owned.has(tool.id);
+    const isEquipped = tool.id === s.tools.selected;
+    const isPreview = preview === tool.id;
+    const state = isEquipped ? 'in hand' : isOwned ? 'ready' : 'on the peg';
+    const stateAria = isEquipped ? 'in hand' : isOwned ? 'ready in the kit' : 'on the peg, not in the kit yet';
+    return `<button class="wheel-tool ${isPreview ? 'previewed' : ''} ${isEquipped ? 'equipped' : ''} ${isOwned ? '' : 'locked'}" type="button" ${['pick', 'can'].includes(tool.id) ? `data-qa="${tool.id}" ` : ''}data-wheel-tool="${tool.id}" aria-pressed="${isPreview}" aria-label="${esc(tool.name)}: ${stateAria}. Preview tool." style="--tilt:${m.tilt};--soft:${m.soft};--dy:${m.dy};--wash:${m.wash};--tape:${m.tape};--tape-tilt:${m.tapeTilt};--i:${i}">
+      <span class="wheel-tape" aria-hidden="true"></span>
+      <span class="wheel-patch" aria-hidden="true"><span class="wheel-icon">${icon(TOOL_ICON[tool.id] || 'spark')}</span></span>
+      <span class="wheel-copy">
+        <span class="wheel-name">${esc(m.label)}</span>
+        <span class="wheel-state ${isEquipped ? 'is-hand' : isOwned ? 'is-ready' : 'is-peg'}">${isOwned ? '' : icon('lock', 'ui-icon wheel-lock')}<span>${state}</span></span>
+      </span>
+      ${isPreview ? '<span class="wheel-pick" aria-hidden="true">this one!</span>' : ''}
+    </button>`;
+  }).join('');
+  const tagTone = previewEquipped ? 'is-hand' : previewOwned ? 'is-ready' : 'is-peg';
+  const tagState = previewEquipped ? 'in hand' : previewOwned ? 'ready when you are' : 'still on the peg';
+  const quip = previewOwned ? selectedMeta.quip : 'Not in the kit yet. Soon, perhaps.';
+  const takeLabel = previewEquipped ? 'In your hand' : previewOwned ? 'Take it' : 'Not in the kit yet';
+  const center = `<button class="wheel-center ${previewEquipped ? 'is-equipped' : ''} ${previewOwned ? '' : 'is-locked'} ${tagTone}" type="button" data-wheel-equip="${preview}" style="--wash:${selectedMeta.wash};--accent:${selectedMeta.accent}" aria-label="${previewOwned ? (previewEquipped ? `${esc(selected.name)} is equipped` : `Equip ${esc(selected.name)}`) : `${esc(selected.name)} is not in the kit yet`}">
+    <svg class="wheel-tag-string" viewBox="0 0 96 34" aria-hidden="true" focusable="false">
+      <path d="M 48 9 C 45 18 41 25 38 33" />
+      <path d="M 48 9 C 52 18 55 25 58 33" />
+      <path class="wheel-tack" d="M 41 3 l 8 -2 l 3 8 l -8 2 z" />
+    </svg>
+    <span class="wheel-eye" aria-hidden="true"></span>
+    <span class="wheel-tag-state">${tagState}</span>
+    <span class="wheel-center-patch" aria-hidden="true">${icon(TOOL_ICON[selected.id] || 'spark', 'ui-icon wheel-center-icon')}</span>
+    <span class="wheel-center-copy">
+      <strong>${esc(selected.name)}</strong>
+      <small class="wheel-quip">${esc(quip)}</small>
+    </span>
+    <span class="wheel-take">${previewOwned ? '' : icon('lock', 'ui-icon wheel-take-lock')}<span>${takeLabel}</span>${previewOwned && !previewEquipped ? '<svg class="wheel-take-arrow" viewBox="0 0 34 16" aria-hidden="true" focusable="false"><path d="M 2 9 C 10 3 20 4 30 8 M 24 3 L 31 8 L 23 13" /></svg>' : ''}</span>
+    ${previewEquipped ? '<span class="wheel-stamp" aria-hidden="true">equipped</span>' : ''}
+  </button>`;
+  // openPanel and previewWheelTool swap the panel HTML right after this
+  // returns, which drops keyboard focus on the floor. Once the new markup is
+  // in place, hand focus back to the card being peeked at so Tab and Enter
+  // carry on from there (and pointer users see no focus ring).
+  if (typeof document !== 'undefined' && typeof queueMicrotask === 'function') {
+    queueMicrotask(() => {
+      if (app?.panelKind !== 'wheel') return;
+      document.querySelector('#panel-content .wheel-tool.previewed')?.focus({ preventScroll: true });
+    });
+  }
   return {
-    kicker: 'TOOLS',
+    kicker: "PURL'S POCKET KIT",
     title: 'Tool wheel',
     tabs: '',
     content: `<div class="wheel-stage">
-      <div class="tool-wheel">
-        ${tools}
-        <button class="wheel-center" data-wheel-equip="${preview}">
-          <span class="wheel-center-copy">${icon(TOOL_ICON[selected.id] || 'spark', 'ui-icon wheel-center-icon')}<strong>${esc(selected.name)}</strong><small>${owned.has(preview) ? 'Tap to equip' : 'Not in the kit yet'}</small></span>
-        </button>
+      <div class="tool-wheel" role="group" aria-label="Purl's tools">
+        <div class="wheel-head" aria-hidden="true">
+          <span class="wheel-sign">Pick a peg!</span>
+          <svg class="wheel-scribble" viewBox="0 0 72 30" focusable="false">
+            <path d="M 4 9 C 20 2 43 4 53 12 C 61 19 52 27 43 23 C 36 20 42 11 54 12 C 63 13 67 18 68 25" />
+            <path d="M 60 18 L 68 25 L 57 26" />
+          </svg>
+          <svg class="wheel-doodle wheel-doodle-leaf" viewBox="0 0 64 38" focusable="false">
+            <path d="M 3 33 C 18 29 38 20 60 7" />
+            <path d="M 17 28 C 17 19 23 13 31 13 C 31 21 25 27 17 28 Z" />
+            <path d="M 31 20 C 33 11 40 6 48 7 C 47 15 40 20 31 20 Z" />
+            <path d="M 22 25 C 28 25 34 28 37 34 C 30 35 24 32 22 25 Z" />
+            <path d="M 43 15 C 49 15 55 18 57 24 C 51 25 45 22 43 15 Z" />
+          </svg>
+          <svg class="wheel-doodle wheel-doodle-spark" viewBox="0 0 30 30" focusable="false">
+            <path d="M 15 2 C 16 9 18 12 26 14 C 18 16 16 19 15 27 C 14 19 12 16 4 14 C 12 12 14 9 15 2 Z" />
+          </svg>
+        </div>
+        <svg class="wheel-twine" viewBox="0 0 560 18" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M 2 10 C 70 2 130 16 200 9 C 270 2 320 15 392 9 C 460 3 510 15 558 7" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="wheel-cards">${tools}</div>
+        <div class="wheel-board-foot" aria-hidden="true">
+          <svg class="wheel-doodle wheel-doodle-sprout" viewBox="0 0 28 30" focusable="false">
+            <path d="M 14 28 C 14 20 14 14 15 7" />
+            <path d="M 14 17 C 8 17 4 13 4 7 C 10 7 14 11 14 17 Z" />
+            <path d="M 15 12 C 16 6 20 2 26 2 C 26 8 22 12 15 12 Z" />
+          </svg>
+          <span class="wheel-board-note">one pocket, six pegs</span>
+        </div>
       </div>
-      <p class="wheel-help">${esc(selected.desc)} ${preview === s.tools.selected ? 'Equipped.' : 'Preview only.'}</p>
+      ${center}
+      <div class="wheel-foot">
+        <p class="wheel-help"><strong>${esc(selected.name)}.</strong> ${esc(selected.desc)} <span class="wheel-help-state${previewEquipped ? ' is-on' : ''}">${previewEquipped ? 'Equipped.' : 'Preview only.'}</span></p>
+        <p class="wheel-hint">Tap a card to peek, then tap the tag to take it. Tab and Enter work too.</p>
+      </div>
     </div>`,
     footer: `<button class="btn btn-small" data-qa="back" data-panel-action="close">Cancel <kbd>Esc</kbd></button>
       <button class="btn btn-primary" data-qa="equip" data-wheel-equip="${preview}">Equip ${esc(selected.name)} <kbd>E</kbd></button>`,
@@ -1654,7 +1748,7 @@ export function renderShop(app, tab = 'seeds') {
     .map(([id, label]) => `<button class="panel-tab tab-with-icon" aria-selected="${tab === id}" data-shop-tab="${id}">${ci(tabIcon[id][0], tabIcon[id][1])}<span>${label}</span></button>`).join('');
   let content = '';
   if (tab === 'seeds') {
-    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Packets restock at dawn. The Last Bell is never sold.</span></div>
+    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Packets are always in stock. The Last Bell is never sold.</span></div>
       <div class="plan-grid">${Object.entries(CROPS).filter(([id, c]) => id !== 'last_bell' && !c.story).map(([id, c]) => {
         const price = Math.max(1, Math.ceil(c.seedPrice || 2));
         const owned = s.inventory.seeds[id] || 0;

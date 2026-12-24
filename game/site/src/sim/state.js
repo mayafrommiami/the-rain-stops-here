@@ -1,5 +1,5 @@
 import {
-  GAME_VERSION, GENERATION_VERSION, MODES, CROPS, STORY_THREADS, RESIDENTS,
+  GAME_VERSION, GENERATION_VERSION, MODES, CROPS, STORY_THREADS, RESIDENTS, WATER_CAN_MAX,
 } from '../content/world.js';
 import { seasonOf } from './clock.js';
 import { EVENING_GUEST_IDS, EVENING_MORNING_IDS } from '../content/endgame.js';
@@ -54,6 +54,8 @@ export function createInitialState(options = {}) {
       plant: null,
       everSupported: false,
       wateredByGravity: false,
+      lastWateredDay: null,
+      lastWateredMinute: null,
       care: [],
     };
   });
@@ -123,7 +125,7 @@ export function createInitialState(options = {}) {
       yaw: 0,
       tool: 'can',
       carrying: null,
-      water: 2,
+      water: WATER_CAN_MAX,
       health: 6,
       energy: 100,
       hunger: 100,
@@ -195,6 +197,8 @@ export function createInitialState(options = {}) {
       sobriety: 0,
       waterings: 0,
       lampLit: false,
+      lastWateredDay: null,
+      lastWateredMinute: null,
     },
     station: {
       cupTaken: false,
@@ -371,7 +375,7 @@ export function createInitialState(options = {}) {
       finalFilmPending: true,
       graduationNear: false,
       graduationFar: false,
-      okuPractice: false,
+      oruPractice: false,
       sideScreenRaised: false,
       lensSet: false,
       irrigationSet: false,
@@ -454,6 +458,10 @@ export function createInitialState(options = {}) {
       spoilers: false,
     },
     receipts: {},
+    // One-time discoveries, mini-events and resource grants that should not
+    // repeat within a playthrough (roof scrap, far bank, crab trade, frontier
+    // outcomes). Missing keys mean "not used yet", so old saves stay valid.
+    oneShots: {},
     commandCounters: {
       total: 0,
       duplicateCommands: 0,
@@ -495,6 +503,21 @@ export function createInitialState(options = {}) {
 export function cloneState(state) {
   if (globalThis.structuredClone) return globalThis.structuredClone(state);
   return JSON.parse(JSON.stringify(state));
+}
+
+// Normalise the save-compatible watering fields added with the four-square
+// can. Undefined means the square or plant has not been watered yet.
+export function ensureWaterState(state) {
+  if (!state?.player) return state;
+  if (!Number.isFinite(state.player.water)) state.player.water = 0;
+  state.player.water = Math.max(0, Math.min(WATER_CAN_MAX, Math.trunc(state.player.water)));
+  if (Array.isArray(state.plots)) {
+    for (const plot of state.plots) {
+      if (plot && plot.lastWateredDay === undefined) plot.lastWateredDay = null;
+    }
+  }
+  if (state.plant && state.plant.lastWateredDay === undefined) state.plant.lastWateredDay = null;
+  return state;
 }
 
 export function finiteNumber(value, fallback = 0) {

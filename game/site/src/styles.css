@@ -940,35 +940,10 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
 .route-item { border: 1px solid rgba(82, 63, 47, 0.18); background: rgba(255, 251, 239, 0.46); padding: 9px 11px; border-radius: 4px 11px 4px 11px; font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; }
 .route-item strong { display: block; font-family: var(--serif); font-size: 0.92rem; font-weight: 700; line-height: 1.2; }
 
-.wheel-stage { display: grid; place-items: center; padding: 8px 0 4px; }
-.tool-wheel {
-  position: relative; width: min(440px, 80vw); aspect-ratio: 1; border-radius: 50% 47% 52% 48% / 48% 52% 47% 50%;
-  border: 1.5px solid rgba(93, 67, 46, 0.4); background: radial-gradient(circle, #fff9e8 0 22%, #ead7b0 23% 25%, #f3e4c2 26% 100%);
-  box-shadow: inset 0 0 0 14px rgba(255, 252, 238, 0.38), 0 14px 30px rgba(67, 43, 26, 0.15);
-}
-.wheel-tool {
-  position: absolute; width: 104px; height: 104px; border-radius: 47% 53% 48% 52% / 52% 48% 53% 47%; border: 1.5px solid rgba(98, 69, 46, 0.42);
-  background: #fff8e6; color: #2b3447; transform: translate(-50%, -50%); cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  box-shadow: 0 6px 15px rgba(73, 49, 29, 0.14);
-}
-.wheel-tool .wheel-icon { width: 28px; height: 28px; display: grid; place-items: center; line-height: 0; color: #3c4050; }
-.wheel-tool small { font-size: 0.58rem; font-weight: 700; }
-.wheel-tool.previewed { border-color: #ad563e; background: #ffedc6; transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 0 5px rgba(173, 86, 62, 0.14); }
-.wheel-tool.locked { opacity: 0.38; }
-.wheel-center {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150px; height: 150px;
-  border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%; border: 1.5px solid rgba(94, 66, 44, 0.48); background: linear-gradient(145deg, #fdf5df, #e9d1a3);
-  display: grid; place-items: center; text-align: center; padding: 18px; color: #2b3345; cursor: pointer;
-  box-shadow: inset 0 0 0 6px rgba(255, 252, 240, 0.46), 0 8px 16px rgba(73, 49, 29, 0.14);
-}
-.wheel-center strong { display: block; font-family: var(--serif); font-size: 1.02rem; font-weight: 700; line-height: 1.15; }
-.wheel-center small { display: block; font-size: 0.64rem; color: #705d4d; margin-top: 3px; line-height: 1.25; }
-.wheel-center-copy { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.wheel-center-icon { width: 25px; height: 25px; color: #4e4c55; }
+/* The tool wheel (Purl's peg board) is styled in one block at the end of this
+   file: "TOOL WHEEL: PURL'S PEG BOARD". Nothing here is a circle. */
 .tab-with-icon { display: inline-flex; align-items: center; gap: 5px; }
 .tab-with-icon .ui-icon { width: 15px; height: 15px; }
-.wheel-help { text-align: center; color: #655d54; font-size: 0.76rem; margin-top: 14px; }
 
 .garden-table, .data-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
 .garden-table th, .data-table th { text-align: left; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: #8d664b; padding: 0 9px 8px; border-bottom: 1px solid rgba(85, 62, 45, 0.22); }
@@ -1197,8 +1172,6 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
   .film-caption { bottom: 182px; }
   .film-side { top: 76px; bottom: 178px; }
   .film-top strong { font-size: 1rem; }
-  .wheel-tool { width: 88px; height: 88px; }
-  .wheel-center { width: 125px; height: 125px; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
@@ -1221,15 +1194,6 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
   .panel-footer { min-height: 50px; padding: 5px 18px 7px; }
   .panel-tabs { padding-top: 2px; }
   .panel-tab { min-height: 48px; padding: 6px 10px; }
-  .wheel-stage { padding: 0; }
-  .tool-wheel { width: min(360px, 46vh); }
-  .wheel-tool { width: 58px; height: 58px; }
-  .wheel-tool span { font-size: 1.05rem; }
-  .wheel-tool .wheel-icon { width: 20px; height: 20px; }
-  .wheel-tool small { font-size: 0.48rem; }
-  .wheel-center { width: 88px; height: 88px; padding: 10px; }
-  .wheel-center strong { font-size: 0.76rem; }
-  .wheel-help { margin-top: 5px; font-size: 0.66rem; }
   .signal-banner, .migration-banner { top: 98px; }
   .world-banners { top: 98px; width: min(520px, calc(100vw - 20px)); }
   .toast-stack { top: 228px; }
@@ -1836,7 +1800,6 @@ body.lock-vitals .vitals { display: none; }
 .map-node strong { font-family: var(--serif); font-weight: 700; font-size: 1.12rem; line-height: 1.06; }
 .map-detail h3 { font-family: var(--display); font-weight: 700; font-size: 1.95rem; line-height: 1; }
 .route-item strong { font-family: var(--serif); font-weight: 700; font-size: 1.14rem; line-height: 1.12; }
-.wheel-center strong { font-family: var(--serif); font-weight: 700; font-size: 1.26rem; line-height: 1.06; }
 .plot-swatch { font-family: var(--serif); font-size: 1.06rem; }
 .seed-btn strong { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; line-height: 1.1; }
 .plan-card h4, .recipe-card h4, .field-card h4, .mode-card h4 { font-family: var(--serif); font-weight: 700; font-size: 1.28rem; line-height: 1.08; }
@@ -1978,7 +1941,6 @@ kbd {
 .panel-close:hover { transform: rotate(-7deg); }
 .film-play { border-radius: 48% 52% 50% 50% / 52% 48% 50% 49%; }
 .film-controls { border-radius: 30px 22px 26px 32px / 26px 30px 22px 28px; }
-.tool-wheel, .wheel-tool, .wheel-center { border-radius: 50% 47% 52% 48% / 48% 52% 47% 50%; }
 
 /* Paper panels: sketchy double frame and wobbly page corners */
 .panel-card { border-radius: 26px 34px 24px 32px / 30px 26px 34px 28px; border: 2px solid #c08c4c; box-shadow: 0 0 0 3px rgba(246, 234, 208, 0.9), 0 0 0 4.5px rgba(160, 112, 62, 0.5), 0 28px 90px rgba(3, 7, 20, 0.66); }
@@ -2052,7 +2014,6 @@ kbd {
 @media (max-height: 520px) and (orientation: landscape) {
   .dialogue-card p, #dialogue-text { font-size: 1.16rem; line-height: 1.2; }
   .panel-header h2 { font-size: 1.75rem; }
-  .wheel-center strong { font-size: 1rem; }
   .dialogue-speaker { font-size: 0.58rem; }
 }
 
@@ -2234,4 +2195,447 @@ input[type="range"]:focus-visible { outline: 3px solid #fff2c9; outline-offset: 
   .action-btn.small { width: 54px; height: 54px; }
   .action-btn.primary { width: 66px; height: 66px; }
   .action-btn kbd { min-width: 21px; height: 19px; font-size: 0.55rem; }
+}
+
+/* ==========================================================================
+   TOOL WHEEL: PURL'S PEG BOARD
+   Purl's kit is a hand-painted plank with six hand-cut seed-packet cards
+   taped up in two staggered rows, and a keeper's paper tag for the tool
+   being peeked at. Every shape is crooked on purpose: no rings, no round
+   blobs, no perfect circles.
+   ========================================================================== */
+.wheel-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 262px;
+  grid-template-areas: "board tag" "foot foot";
+  align-items: center;
+  gap: 10px 24px;
+  width: 100%;
+  max-width: 884px;
+  margin: 0 auto;
+  padding: 2px 0 0;
+}
+
+/* ---- The plank board ---- */
+.tool-wheel {
+  grid-area: board;
+  position: relative;
+  min-width: 0;
+  padding: 12px 16px 8px;
+  border: 2.5px solid #5c4129;
+  border-radius: 20px 34px 24px 38px / 30px 22px 36px 26px;
+  background:
+    linear-gradient(90deg, transparent 0 32.4%, rgba(74, 48, 24, 0.2) 32.4% 33%, rgba(255, 244, 218, 0.3) 33% 33.4%, transparent 33.4% 65.8%, rgba(74, 48, 24, 0.2) 65.8% 66.4%, rgba(255, 244, 218, 0.3) 66.4% 66.8%, transparent 66.8%),
+    repeating-linear-gradient(92deg, rgba(92, 62, 32, 0.09) 0 2px, transparent 2px 13px),
+    linear-gradient(172deg, #dcb984 0%, #cfa56b 48%, #c0905a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 244, 218, 0.5),
+    inset 0 -14px 24px rgba(76, 48, 22, 0.24),
+    0 5px 0 #855c35,
+    0 18px 26px rgba(46, 28, 12, 0.3);
+  transform: rotate(-0.5deg);
+  color: #2b3345;
+}
+.tool-wheel::before, .tool-wheel::after {
+  content: ""; position: absolute; top: 9px; width: 12px; height: 12px; z-index: 2;
+  background: linear-gradient(140deg, #ffe6a4 0%, #d29c45 45%, #7c5626 100%);
+  clip-path: polygon(50% 0, 62% 30%, 100% 22%, 72% 50%, 88% 92%, 50% 70%, 12% 94%, 26% 52%, 0 24%, 38% 28%);
+  filter: drop-shadow(0 1px 1px rgba(40, 24, 10, 0.55));
+}
+.tool-wheel::before { left: 12px; }
+.tool-wheel::after { right: 14px; transform: rotate(14deg); }
+
+/* ---- Board header: a taped sign, a curly pointer and a leaf ---- */
+.wheel-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px 0 24px; }
+.wheel-sign {
+  display: inline-block; flex: 0 0 auto; padding: 1px 12px 2px;
+  font-family: var(--hand); font-weight: 700; font-size: 1.3rem; line-height: 1.08;
+  color: #5e2c1d; background: #fff6df;
+  border: 1.5px solid #68482b;
+  border-radius: 8px 13px 7px 12px / 11px 7px 13px 8px;
+  box-shadow: 0 2px 0 rgba(74, 48, 24, 0.42);
+  transform: rotate(-2deg);
+  animation: wheel-sign-rock 7s ease-in-out infinite;
+}
+@keyframes wheel-sign-rock {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(-0.6deg) translateY(-1px); }
+}
+.wheel-scribble {
+  width: 52px; height: 24px; flex: 0 0 auto; transform: translateY(2px);
+  fill: none; stroke: #402814; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.74;
+}
+.wheel-doodle { fill: none; stroke: #402814; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.56; }
+.wheel-doodle-leaf { width: 46px; height: 28px; margin-left: auto; flex: 0 0 auto; transform: rotate(4deg); animation: wheel-drift 8s ease-in-out infinite; }
+.wheel-doodle-spark { position: absolute; top: 7px; left: 214px; width: 15px; height: 15px; z-index: 2; opacity: 0.72; animation: wheel-twinkle 4.6s ease-in-out infinite; }
+@keyframes wheel-drift {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(7.5deg) translateY(-1.5px); }
+}
+@keyframes wheel-twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.9) rotate(0deg); }
+  50% { opacity: 0.85; transform: scale(1.12) rotate(10deg); }
+}
+.wheel-twine { display: block; width: calc(100% - 10px); height: 11px; margin: -1px 5px -2px; overflow: visible; }
+.wheel-twine path { fill: none; stroke: #5d3f24; stroke-width: 2.4; stroke-linecap: round; }
+
+/* ---- The six taped-up tool cards ---- */
+.wheel-cards {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 16px; padding: 12px 6px 6px;
+}
+.wheel-tool {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-width: 0; min-height: 150px; padding: 24px 8px 12px;
+  border: 2px solid #58402a;
+  border-radius: 13px 21px 12px 19px / 18px 12px 22px 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0 28%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(166deg, #fff9ea 0%, #f8edd5 58%, #eedfbd 100%);
+  color: #263149;
+  font: inherit; text-align: center; cursor: pointer;
+  transform: translateY(var(--dy, 0px)) rotate(var(--tilt, 0deg));
+  box-shadow:
+    inset 0 -6px 0 rgba(120, 86, 48, 0.1),
+    0 3px 0 rgba(70, 46, 24, 0.5),
+    0 9px 14px rgba(40, 24, 10, 0.24);
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.25), box-shadow 180ms ease, border-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.wheel-tool::before {
+  content: ""; position: absolute; inset: 5px; pointer-events: none;
+  border: 1.5px dashed rgba(92, 64, 38, 0.26);
+  border-radius: 9px 16px 8px 14px / 13px 8px 16px 10px;
+}
+.wheel-tape {
+  position: absolute; top: -10px; left: 14px; width: 48px; height: 17px; z-index: 2;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.34) 0 5px, transparent 5px 10px),
+    var(--tape, #ecc98b);
+  clip-path: polygon(0 14%, 7% 0, 92% 5%, 100% 0, 96% 86%, 100% 100%, 6% 94%, 0 100%);
+  transform: rotate(var(--tape-tilt, -4deg));
+  transform-origin: 30% 50%;
+  opacity: 0.93;
+  animation: wheel-tape-wiggle 6.4s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.9s);
+}
+@keyframes wheel-tape-wiggle {
+  0%, 100% { transform: rotate(var(--tape-tilt, -4deg)); }
+  50% { transform: rotate(calc(var(--tape-tilt, -4deg) + 2.4deg)) translateY(-0.5px); }
+}
+.wheel-patch {
+  position: relative; display: grid; place-items: center; flex: 0 0 auto;
+  width: 62px; height: 48px;
+  border: 1.5px solid rgba(74, 52, 34, 0.6);
+  border-radius: 11px 17px 10px 15px / 15px 10px 17px 11px;
+  background:
+    linear-gradient(160deg, rgba(255, 252, 240, 0.58) 0 38%, rgba(255, 252, 240, 0) 38%),
+    var(--wash, #e6cf9f);
+  box-shadow: inset 0 0 0 2px rgba(255, 250, 236, 0.5), 0 2px 0 rgba(64, 42, 22, 0.24);
+  transform: rotate(-2.2deg);
+  transition: transform 180ms ease;
+}
+.wheel-icon { display: block; width: 40px; height: 40px; line-height: 0; color: #2b3145; }
+.wheel-copy { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; max-width: 100%; }
+.wheel-name {
+  display: block; max-width: 100%; padding-bottom: 6px;
+  font-family: var(--hand); font-weight: 700; font-size: 1.3rem; line-height: 1.04; letter-spacing: 0.01em;
+  color: #243049; overflow-wrap: anywhere;
+  background: none center bottom / 100% 6px no-repeat;
+}
+.wheel-state {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--sans); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; line-height: 1.2;
+  color: #2f6d63;
+}
+.wheel-state.is-hand { color: #a2452e; }
+.wheel-state.is-peg { color: #65533f; }
+.wheel-lock { width: 11px; height: 11px; flex: 0 0 auto; }
+
+/* Peeked card: lifts off the board, gets a wiggly underline and a bobbing tab */
+.wheel-tool.previewed {
+  z-index: 3;
+  transform: translateY(calc(var(--dy, 0px) - 8px)) rotate(var(--soft, 0deg)) scale(1.05);
+  border-color: #ad563e;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0 28%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(166deg, #fffaf0 0%, #fff1d4 58%, #f6e0b4 100%);
+  box-shadow:
+    inset 0 -6px 0 rgba(173, 86, 62, 0.12),
+    0 5px 0 #9a4a34,
+    0 18px 24px rgba(46, 26, 12, 0.32);
+}
+.wheel-tool.previewed::before { border-color: rgba(173, 86, 62, 0.34); }
+.wheel-tool.previewed .wheel-patch { transform: rotate(2.2deg) scale(1.06); }
+.wheel-tool.previewed .wheel-name {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 7' preserveAspectRatio='none'%3E%3Cpath d='M2 4.6 C 12 1.6 20 6.4 31 3.6 S 52 1.4 62 4.6 S 74 6.2 78 3' fill='none' stroke='%23ad563e' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.wheel-pick {
+  position: absolute; top: -14px; right: 5px; z-index: 4;
+  padding: 0 7px 1px; white-space: nowrap;
+  font-family: var(--hand); font-weight: 700; font-size: 0.98rem; line-height: 1.18;
+  color: #fff6e4; background: #a8492f;
+  border: 1.5px solid #5c2a1c;
+  border-radius: 8px 11px 7px 10px / 9px 7px 11px 8px;
+  box-shadow: 0 2px 0 rgba(70, 30, 16, 0.4);
+  transform: rotate(3deg);
+  animation: wheel-bob 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes wheel-bob {
+  0%, 100% { transform: translateY(0) rotate(3deg); }
+  50% { transform: translateY(-4px) rotate(-1deg); }
+}
+
+/* Cards still on the peg: dashed, muted, and they blush back when peeked at */
+.wheel-tool.locked {
+  border-style: dashed; border-color: #7a6347;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 28%, rgba(255, 255, 255, 0) 28%),
+    linear-gradient(166deg, #f4ebda 0%, #ecdfc6 60%, #e2d2b2 100%);
+  box-shadow: inset 0 -6px 0 rgba(100, 76, 44, 0.08), 0 3px 0 rgba(70, 46, 24, 0.34), 0 7px 12px rgba(40, 24, 10, 0.2);
+}
+.wheel-tool.locked .wheel-tape { filter: saturate(0.5); opacity: 0.78; }
+.wheel-tool.locked .wheel-patch { background: linear-gradient(160deg, rgba(255, 252, 240, 0.42) 0 38%, rgba(255, 252, 240, 0) 38%), #d8cbb0; border-color: rgba(80, 60, 40, 0.46); }
+.wheel-tool.locked .wheel-icon { color: #6b5a45; opacity: 0.8; }
+.wheel-tool.locked .wheel-name { color: #5f4e3a; }
+.wheel-tool.locked::before { border-color: rgba(92, 64, 38, 0.16); }
+.wheel-tool.locked:hover .wheel-patch, .wheel-tool.locked.previewed .wheel-patch { background: linear-gradient(160deg, rgba(255, 252, 240, 0.56) 0 38%, rgba(255, 252, 240, 0) 38%), var(--wash, #e6cf9f); }
+.wheel-tool.locked:hover .wheel-icon, .wheel-tool.locked.previewed .wheel-icon { color: #2b3145; opacity: 1; }
+
+.wheel-board-foot { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 22px; margin-top: 1px; color: #402814; }
+.wheel-doodle-sprout { width: 19px; height: 21px; opacity: 0.62; }
+.wheel-board-note { font-family: var(--hand); font-weight: 700; font-size: 1.04rem; line-height: 1; opacity: 0.84; transform: rotate(-1.4deg); }
+
+/* ---- The keeper's tag: the tool in Purl's hand ---- */
+.wheel-center {
+  grid-area: tag;
+  position: relative; justify-self: center; align-self: center;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 100%; max-width: 270px; min-width: 0;
+  padding: 32px 18px 20px;
+  border: 2.5px solid #5c4129;
+  border-radius: 16px 22px 30px 20px / 22px 18px 34px 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 242, 0.55) 0 64px, rgba(255, 252, 242, 0) 64px),
+    linear-gradient(165deg, #fbf0d8 0%, #f2e2c0 55%, #e6cfa2 100%);
+  color: #243049; font: inherit; text-align: center; cursor: pointer;
+  transform: rotate(-1.3deg);
+  box-shadow: inset 0 0 0 2px rgba(255, 252, 240, 0.45), 0 4px 0 #8a6239, 0 16px 22px rgba(46, 28, 12, 0.26);
+  animation: wheel-tag-bob 6.4s ease-in-out infinite;
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@keyframes wheel-tag-bob {
+  0%, 100% { transform: rotate(-1.3deg) translateY(0); }
+  50% { transform: rotate(-0.9deg) translateY(-3px); }
+}
+.wheel-center::before {
+  content: ""; position: absolute; inset: 7px; pointer-events: none;
+  border: 1.5px dashed rgba(110, 76, 46, 0.3);
+  border-radius: 11px 16px 24px 14px / 16px 12px 28px 18px;
+}
+.wheel-tag-string { position: absolute; top: -27px; left: 50%; width: 78px; height: 30px; margin-left: -39px; overflow: visible; pointer-events: none; }
+.wheel-tag-string path { fill: none; stroke: #5d3f24; stroke-width: 2.4; stroke-linecap: round; }
+.wheel-tag-string .wheel-tack { fill: #d29c45; stroke: #5c4129; stroke-width: 1.6; stroke-linejoin: round; }
+.wheel-eye {
+  position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; margin-left: -8px; pointer-events: none;
+  transform: rotate(45deg);
+  border: 2.5px solid #5c4129; border-radius: 3px 5px 3px 4px;
+  background: #2f2115;
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 190, 0.35);
+}
+.wheel-tag-state {
+  position: relative; z-index: 1;
+  display: inline-block; padding: 2px 16px 3px;
+  font-family: var(--sans); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; line-height: 1.3;
+  color: #fff7e6; background: #2f6d63;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+.wheel-center.is-hand .wheel-tag-state { background: #a8492f; }
+.wheel-center.is-ready .wheel-tag-state { background: var(--accent, #2f6d63); }
+.wheel-center.is-peg .wheel-tag-state { background: #6a5741; }
+.wheel-center-patch {
+  position: relative; z-index: 1; display: grid; place-items: center; flex: 0 0 auto;
+  width: 92px; height: 72px; margin-bottom: 2px;
+  border: 1.5px solid rgba(74, 52, 34, 0.6);
+  border-radius: 14px 22px 12px 20px / 20px 13px 24px 15px;
+  background:
+    linear-gradient(160deg, rgba(255, 252, 240, 0.6) 0 38%, rgba(255, 252, 240, 0) 38%),
+    var(--wash, #e6cf9f);
+  box-shadow: inset 0 0 0 2.5px rgba(255, 250, 236, 0.5), 0 3px 0 rgba(64, 42, 22, 0.26);
+  transform: rotate(2.4deg);
+}
+.wheel-center-icon { width: 56px; height: 56px; color: #2b3145; }
+.wheel-center-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; max-width: 100%; }
+.wheel-center strong { display: block; font-family: var(--serif); font-weight: 700; font-size: 1.96rem; line-height: 0.98; letter-spacing: 0.004em; color: #202b44; overflow-wrap: anywhere; }
+.wheel-quip { display: block; font-family: var(--hand); font-weight: 700; font-size: 1.16rem; line-height: 1.12; color: #65503c; max-width: 15em; }
+.wheel-take {
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 1px;
+  min-height: 34px; padding: 3px 14px 4px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.18rem; line-height: 1;
+  color: #1f2a42; background: linear-gradient(180deg, #ffe1a2, #f0c271);
+  border: 2px solid #6b4a2c;
+  border-radius: 12px 18px 10px 16px / 16px 10px 18px 12px;
+  box-shadow: 0 3px 0 #8a6239, 0 5px 8px rgba(46, 28, 12, 0.22);
+  transform: rotate(-1deg);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.wheel-center.is-equipped .wheel-take { background: #f3e7cc; color: #6b4c32; box-shadow: 0 2px 0 rgba(120, 88, 52, 0.4); }
+.wheel-center.is-locked .wheel-take { background: #ece0c8; color: #65533f; border-style: dashed; box-shadow: none; }
+.wheel-take-arrow { width: 26px; height: 13px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.wheel-take-lock { width: 14px; height: 14px; flex: 0 0 auto; }
+.wheel-stamp {
+  position: absolute; top: 22px; right: -9px; z-index: 2;
+  padding: 1px 8px 2px; pointer-events: none;
+  font-family: var(--hand); font-weight: 700; font-size: 1.02rem; line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #a2452e; background: rgba(255, 246, 226, 0.92);
+  border: 2px solid #a2452e;
+  border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
+  transform: rotate(7deg);
+  box-shadow: 0 0 0 1.5px rgba(162, 69, 46, 0.18);
+}
+.wheel-center.is-locked { border-style: dashed; border-color: #79634a; }
+.wheel-center.is-locked .wheel-center-patch { background: linear-gradient(160deg, rgba(255, 252, 240, 0.42) 0 38%, rgba(255, 252, 240, 0) 38%), #d8cbb0; }
+.wheel-center.is-locked .wheel-center-icon { color: #6b5a45; }
+
+/* ---- Help line, honest hint, focus ---- */
+.wheel-foot { grid-area: foot; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.wheel-help { margin: 0; max-width: 48em; color: #5d5449; font-size: 0.8rem; line-height: 1.42; }
+.wheel-help strong { font-family: var(--serif); font-weight: 700; font-size: 1.08rem; color: #8d3e27; letter-spacing: 0.01em; }
+.wheel-help-state { font-weight: 700; color: #a2452e; white-space: nowrap; }
+.wheel-help-state.is-on { color: #2f6d63; }
+.wheel-hint { margin: 0; color: #685845; font-size: 0.7rem; line-height: 1.35; }
+.wheel-tool:focus-visible, .wheel-center:focus-visible { outline: 3px dashed #a8442c; outline-offset: 4px; z-index: 4; }
+
+/* Hover lift only where a real pointer can hover (no stuck states on touch) */
+@media (hover: hover) {
+  .wheel-tool:hover {
+    transform: translateY(calc(var(--dy, 0px) - 4px)) rotate(var(--soft, 0deg)) scale(1.02);
+    border-color: #7c5236;
+    box-shadow: inset 0 -6px 0 rgba(120, 86, 48, 0.07), 0 4px 0 rgba(70, 46, 24, 0.44), 0 13px 18px rgba(40, 24, 10, 0.26);
+    z-index: 2;
+  }
+  .wheel-tool.locked:hover { border-color: #a8624a; }
+  .wheel-center:hover {
+    box-shadow: inset 0 0 0 2px rgba(255, 252, 240, 0.5), 0 5px 0 #8a6239, 0 20px 26px rgba(46, 28, 12, 0.3);
+  }
+  .wheel-center:hover .wheel-take { transform: rotate(1.4deg) translateY(-1px); }
+}
+
+/* ---- Phones: board on top, keeper's tag as a two-up card below ---- */
+@media (max-width: 760px) {
+  .wheel-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "tag" "foot"; gap: 14px 0; max-width: 440px; padding: 0; }
+  .tool-wheel { padding: 8px 10px 8px; border-radius: 16px 26px 18px 28px / 22px 16px 26px 18px; }
+  .wheel-head { min-height: 26px; padding: 0 2px 0 18px; gap: 4px; }
+  .wheel-sign { font-size: 1.06rem; padding: 0 9px 1px; }
+  .wheel-scribble { width: 34px; height: 16px; }
+  .wheel-doodle-leaf { width: 30px; height: 18px; }
+  .wheel-doodle-spark { display: none; }
+  .wheel-twine { height: 8px; margin: -1px 4px -2px; }
+  .wheel-cards { gap: 19px 8px; padding: 10px 2px 2px; }
+  .wheel-tool { min-height: 110px; padding: 18px 4px 9px; gap: 4px; border-width: 1.75px; border-radius: 11px 17px 10px 15px / 15px 10px 17px 12px; }
+  .wheel-tape { top: -8px; left: 8px; width: 34px; height: 13px; }
+  .wheel-patch { width: 46px; height: 36px; border-radius: 9px 13px 8px 12px / 12px 8px 13px 9px; }
+  .wheel-icon { width: 29px; height: 29px; }
+  .wheel-name { font-size: 0.98rem; padding-bottom: 5px; background-size: 100% 5px; }
+  .wheel-state { font-size: 0.52rem; letter-spacing: 0.06em; gap: 2px; }
+  .wheel-lock { width: 9px; height: 9px; }
+  .wheel-pick { top: -11px; right: 3px; font-size: 0.84rem; padding: 0 5px 1px; }
+  .wheel-board-foot { display: none; }
+
+  .wheel-center {
+    justify-self: stretch; align-self: auto; max-width: none;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 0;
+    padding: 16px 14px 14px 13px; text-align: left; border-width: 2px;
+    border-radius: 14px 20px 22px 16px / 18px 16px 24px 18px;
+  }
+  .wheel-center::before { inset: 5px; border-radius: 10px 15px 17px 12px / 13px 12px 18px 14px; }
+  .wheel-tag-string, .wheel-eye { display: none; }
+  .wheel-tag-state { position: absolute; top: -11px; left: 12px; font-size: 0.52rem; padding: 1px 12px 2px; }
+  .wheel-center-patch { grid-column: 1; grid-row: 1 / span 2; width: 68px; height: 58px; margin: 0; }
+  .wheel-center-icon { width: 43px; height: 43px; }
+  .wheel-center-copy { grid-column: 2; grid-row: 1; align-items: flex-start; text-align: left; gap: 1px; }
+  .wheel-center strong { font-size: 1.52rem; line-height: 1; }
+  .wheel-quip { font-size: 1.02rem; line-height: 1.08; max-width: none; }
+  .wheel-take { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 5px; min-height: 32px; padding: 2px 11px 3px; font-size: 1.06rem; gap: 5px; }
+  .wheel-take-arrow { width: 22px; height: 11px; }
+  .wheel-take-lock { width: 12px; height: 12px; }
+  .wheel-stamp { top: 7px; right: 7px; font-size: 0.84rem; padding: 0 6px 1px; transform: rotate(5deg); }
+  .wheel-foot { gap: 3px; padding: 0 2px; }
+  .wheel-help { font-size: 0.76rem; line-height: 1.36; }
+  .wheel-help strong { font-size: 1rem; }
+  .wheel-hint { font-size: 0.66rem; }
+}
+
+/* ---- Short desktop windows (720p laptops): same board, a touch tighter ---- */
+@media (min-width: 761px) and (max-height: 760px) and (orientation: landscape) {
+  .wheel-stage { gap: 6px 24px; }
+  .wheel-cards { gap: 20px 16px; padding: 10px 6px 4px; }
+  .wheel-tool { min-height: 132px; padding: 20px 8px 10px; }
+  .wheel-patch { width: 56px; height: 42px; }
+  .wheel-icon { width: 36px; height: 36px; }
+  .wheel-name { padding-bottom: 5px; background-size: 100% 5px; }
+  .wheel-board-foot { min-height: 18px; }
+  .wheel-center { padding: 28px 18px 16px; }
+  .wheel-center-patch { width: 80px; height: 62px; }
+  .wheel-center-icon { width: 48px; height: 48px; }
+  .wheel-center strong { font-size: 1.78rem; }
+  .wheel-foot { gap: 2px; }
+}
+
+/* ---- Short landscape: board left, tag right, cards in a compact 3 x 2 ---- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .wheel-stage { grid-template-columns: minmax(0, 1fr) 222px; grid-template-areas: "board tag" "foot foot"; gap: 2px 14px; max-width: 840px; padding: 0; }
+  .tool-wheel { padding: 4px 10px 6px; border-width: 2px; }
+  .tool-wheel::before, .tool-wheel::after { top: 5px; width: 9px; height: 9px; }
+  .tool-wheel::before { left: 8px; }
+  .tool-wheel::after { right: 9px; }
+  .wheel-head { min-height: 20px; padding: 0 2px 0 17px; gap: 4px; }
+  .wheel-sign { font-size: 0.94rem; padding: 0 8px; }
+  .wheel-scribble { width: 28px; height: 13px; }
+  .wheel-doodle-leaf, .wheel-doodle-spark, .wheel-board-foot { display: none; }
+  .wheel-twine { height: 7px; margin: -2px 4px -2px; }
+  .wheel-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 7px; padding: 6px 2px 2px; }
+  .wheel-tool { flex-direction: row; justify-content: flex-start; gap: 7px; min-height: 54px; padding: 8px 6px 7px 7px; text-align: left; border-radius: 10px 15px 9px 14px / 13px 9px 16px 11px; }
+  .wheel-tool::before { display: none; }
+  .wheel-tape { top: -6px; left: 10px; width: 26px; height: 10px; }
+  .wheel-patch { width: 32px; height: 28px; border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px; }
+  .wheel-icon { width: 21px; height: 21px; }
+  .wheel-copy { align-items: flex-start; gap: 0; text-align: left; }
+  .wheel-name { font-size: 0.82rem; line-height: 1; padding-bottom: 2px; background-size: 100% 3px; }
+  .wheel-state { font-size: 0.46rem; letter-spacing: 0.04em; gap: 2px; }
+  .wheel-lock { width: 8px; height: 8px; }
+  .wheel-pick { top: -9px; right: 3px; font-size: 0.76rem; padding: 0 5px; }
+
+  .wheel-center {
+    justify-self: stretch; align-self: center; max-width: none;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 9px; row-gap: 0;
+    padding: 13px 11px 11px 10px; text-align: left; border-width: 2px;
+  }
+  .wheel-center::before { inset: 4px; }
+  .wheel-tag-string, .wheel-eye { display: none; }
+  .wheel-tag-state { position: absolute; top: -10px; left: 10px; font-size: 0.46rem; padding: 1px 10px 1px; }
+  .wheel-center-patch { grid-column: 1; grid-row: 1 / span 2; width: 46px; height: 42px; margin: 0; }
+  .wheel-center-icon { width: 30px; height: 30px; }
+  .wheel-center-copy { grid-column: 2; grid-row: 1; align-items: flex-start; text-align: left; gap: 0; }
+  .wheel-center strong { font-size: 1.26rem; }
+  .wheel-quip { font-size: 0.86rem; line-height: 1.05; }
+  .wheel-take { grid-column: 2; grid-row: 2; justify-self: start; min-height: 26px; margin-top: 3px; padding: 1px 9px 2px; font-size: 0.92rem; gap: 4px; }
+  .wheel-take-arrow { width: 20px; height: 10px; }
+  .wheel-take-lock { width: 11px; height: 11px; }
+  .wheel-stamp { top: 5px; right: 5px; font-size: 0.72rem; padding: 0 5px; }
+
+  .wheel-foot { gap: 1px; }
+  .wheel-help { font-size: 0.68rem; line-height: 1.3; }
+  .wheel-help strong { font-size: 0.92rem; }
+  .wheel-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-sign, .wheel-doodle-leaf, .wheel-doodle-spark, .wheel-tape, .wheel-pick, .wheel-center { animation: none !important; }
+  .wheel-tool, .wheel-patch, .wheel-take { transition: none !important; }
 }

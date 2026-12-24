@@ -1,7 +1,37 @@
-import { CROPS, RECIPES } from '../content/world.js';
+import { CROPS, RECIPES, WATER_CAN_MAX, WATER_GROWTH_BOOST } from '../content/world.js';
 import { weatherAt } from './clock.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+export const WATERED_TODAY_REASON = 'This square was watered today. It will drink again tomorrow.';
+
+export function wateredToday(state, plot) {
+  return Boolean(plot && plot.lastWateredDay === state.calendar.day);
+}
+
+// One drink per square per day: checks eligibility before spending water.
+export function canWaterPlot(state, plot) {
+  if (!plot || !plot.unlocked) return { ok: false, reason: 'That square is not part of the bed yet.' };
+  if (wateredToday(state, plot)) return { ok: false, reason: WATERED_TODAY_REASON };
+  if ((state.player.water || 0) <= 0) return { ok: false, reason: 'The watering can is empty. Refill it at the gutter or rain tank.' };
+  return { ok: true };
+}
+
+// Watering a growing plant gives it a small immediate growth nudge so a drink
+// visibly moves it on. If that nudge finishes the crop, announce it ripe the
+// same way the minute tick does.
+function boostGrowthFromWater(state, plot, events) {
+  const plant = plot.plant;
+  if (!plant || plant.growth >= 1) return { before: plant?.growth ?? null, after: plant?.growth ?? null };
+  const before = plant.growth;
+  plant.growth = clamp01(plant.growth + WATER_GROWTH_BOOST);
+  if (plant.growth >= 1 && !plant.ripeAnnounced) {
+    plant.ripeAnnounced = true;
+    plot.state = 'ripe';
+    events.push({ type: 'crop_ripe', plotId: plot.id, cropId: plant.cropId });
+  }
+  return { before, after: plant.growth };
+}
 
 function plotById(state, plotId) {
   return state.plots.find((plot) => plot.id === plotId);
@@ -54,8 +84,6 @@ export function plantSeed(state, plotId, cropId = null) {
   plot.state = 'growing';
   plot.everSupported = true;
   state.farm.starterPlanted += 1;
-  const distinct = new Set(state.plots.filter((p) => p.everSupported).map((p) => p.plant?.cropId || p.lastCropId).filter(Boolean));
-  if (distinct.size >= 4) distinct.size = 4;
   return {
     ok: true,
     plot,
@@ -70,16 +98,23 @@ export function plantSeed(state, plotId, cropId = null) {
 export function waterPlot(state, plotId) {
   const plot = plotById(state, plotId);
   if (!plot) return { ok: false, reason: 'Unknown garden square.' };
-  if (!plot.unlocked) return { ok: false, reason: 'That square is not part of the bed yet.' };
-  if ((state.player.water || 0) <= 0) return { ok: false, reason: 'The watering can is empty. Refill it at the gutter or rain tank.' };
+  const allowed = canWaterPlot(state, plot);
+  if (!allowed.ok) return allowed;
   const before = plot.moisture;
   plot.moisture = clamp01(plot.moisture + 0.34);
   plot.salt = clamp01(plot.salt + 0.01 * (state.plots.indexOf(plot) % 2));
   state.player.water--;
+  plot.lastWateredDay = state.calendar.day;
+  plot.lastWateredMinute = state.calendar.minute;
   state.commandCounters.pours = (state.commandCounters.pours || 0) + 1;
-  plot.care.push({ type: 'hand_water', day: state.calendar.day, minute: state.calendar.minute, before, after: plot.moisture });
-  state.farm.rowsWatered += 1;
   const events = [{ type: 'watered', plotId, amount: plot.moisture - before, source: 'can' }];
+  const growth = boostGrowthFromWater(state, plot, events);
+  plot.care.push({
+    type: 'hand_water', day: state.calendar.day, minute: state.calendar.minute,
+    before, after: plot.moisture,
+    growthBefore: growth.before, growthAfter: growth.after,
+  });
+  state.farm.rowsWatered += 1;
   if (!state.station.cupTaken) events.push({ type: 'cup_left_at_plant' });
   return { ok: true, remaining: state.player.water, wet: [plotId], plot, events };
 }
@@ -106,12 +141,16 @@ export function waterRow(input = {}) {
 export function applyWaterRow(state, plotIds, commandId = null, cancelled = false) {
   if (commandId && state.receipts[commandId]) return state.receipts[commandId];
   const unique = [];
+  const skipped = [];
   const seen = new Set();
   for (const id of plotIds || []) {
     if (seen.has(id)) continue;
     seen.add(id);
     const plot = plotById(state, id);
-    if (plot?.unlocked) unique.push(id);
+    if (!plot?.unlocked) continue;
+    // Already watered today: skip the square rather than spending a pour on it.
+    if (wateredToday(state, plot)) { skipped.push(id); continue; }
+    unique.push(id);
   }
   if (cancelled) {
     const result = { remaining: state.player.water, wet: [], cancelled: true };
@@ -120,11 +159,11 @@ export function applyWaterRow(state, plotIds, commandId = null, cancelled = fals
   }
   const wet = [];
   for (const id of unique) {
-    if (state.player.water <= 0) break;
+    if ((state.player.water || 0) <= 0) break;
     const r = waterPlot(state, id);
     if (r.ok) wet.push(id);
   }
-  const result = { remaining: state.player.water, wet };
+  const result = { remaining: state.player.water, wet, skipped };
   if (commandId) state.receipts[commandId] = result;
   return result;
 }
@@ -132,12 +171,25 @@ export function applyWaterRow(state, plotIds, commandId = null, cancelled = fals
 export function coolDownWaterRow(state, cells, commandId, cancelled = false, waterOverride = null) {
   if (commandId && state.receipts[commandId]) return state.receipts[commandId];
   const water = waterOverride ?? state.player.water;
-  const plan = waterRow({ cells, water, cancelled });
+  const eligible = [];
+  const seen = new Set();
+  for (const id of cells || []) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const plot = plotById(state, id);
+    if (!plot?.unlocked) continue;
+    if (wateredToday(state, plot)) continue;
+    eligible.push(id);
+  }
+  const plan = waterRow({ cells: eligible, water, cancelled });
   state.player.water = plan.remaining;
   for (const id of plan.wet) {
     const plot = plotById(state, id);
     if (!plot) continue;
     plot.moisture = clamp01(plot.moisture + 0.34);
+    plot.lastWateredDay = state.calendar.day;
+    plot.lastWateredMinute = state.calendar.minute;
+    boostGrowthFromWater(state, plot, []);
     plot.care.push({ type: 'row_water', day: state.calendar.day, minute: state.calendar.minute });
     state.commandCounters.pours = (state.commandCounters.pours || 0) + 1;
   }
@@ -147,13 +199,13 @@ export function coolDownWaterRow(state, cells, commandId, cancelled = false, wat
 }
 
 export function refillCan(state, source = 'gutter') {
-  if ((state.player.water || 0) >= 2) return { ok: false, reason: 'The can is already full.' };
+  if ((state.player.water || 0) >= WATER_CAN_MAX) return { ok: false, reason: 'The can is already full.' };
   if (source === 'tank' && state.inventory.tank.charge <= 0) return { ok: false, reason: 'The rain tank is empty.' };
   if (source === 'gutter' && !state.station.gutterCleared && !state.station.kettlePiped) {
     return { ok: false, reason: 'The gutter is still choked with leaves.' };
   }
   if (source === 'tank') state.inventory.tank.charge -= 1;
-  state.player.water = 2;
+  state.player.water = WATER_CAN_MAX;
   return { ok: true, source, events: [{ type: 'can_refilled', source }] };
 }
 
@@ -197,6 +249,8 @@ export function plotPreview(state, plotId) {
     salt: plot.salt,
     disease: plot.disease,
     heat: plot.heat,
+    wateredToday: wateredToday(state, plot),
+    canWater: plot.unlocked && !wateredToday(state, plot) && (state.player.water || 0) > 0,
     care: plot.care.slice(-3),
   };
 }

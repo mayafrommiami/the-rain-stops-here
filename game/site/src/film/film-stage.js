@@ -488,6 +488,28 @@ export class FilmStage {
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
+    if (this.activePlan?.kind === 'card') this.frameCardView();
+  }
+
+  // Fit the whole 1440x810 title / credit / maker card inside any frame.
+  // The old fixed 8.25 m camera with a 32 degree lens cropped the left and
+  // right of every card (and a sliver of the top and bottom) at 16:10 and
+  // 16:9, cutting the first letters off the title. Fit by width and height
+  // with a small breathing margin; portrait frames shrink the card to fit.
+  frameCardView() {
+    const aspect = Math.max(0.25, this.camera.aspect || 16 / 9);
+    const fov = 36;
+    const half = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    const planeW = 8.9;
+    const planeH = 5.00625;
+    const dist = Math.max((planeH / 2) / half, (planeW / 2) / (half * aspect)) + 0.6;
+    this.camera.fov = fov;
+    this.camera.position.set(0, 0, dist);
+    this.camera.near = 0.06;
+    this.camera.far = Math.max(120, dist + 12);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+    this.camera.userData.fixed = true;
   }
 
   slotAt(time) {
@@ -595,11 +617,7 @@ export class FilmStage {
       this.cardMaterial.needsUpdate = true;
       this.scene.background.set('#14213d');
       this.scene.fog.density = 0.002;
-      this.camera.position.set(0, 0, 8.25);
-      this.camera.lookAt(0, 0, 0);
-      this.camera.fov = 32;
-      this.camera.updateProjectionMatrix();
-      this.camera.userData.fixed = true;
+      this.frameCardView();
     } else if (plan.kind === 'insert') {
       this.insertRoot.visible = true;
       this.seamMesh.visible = plan.insert === 'seam';
