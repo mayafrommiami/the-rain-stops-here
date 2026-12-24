@@ -3104,3 +3104,10 @@ kbd, .context-primary kbd, .dialogue-continue kbd, .icon-btn kbd, .action-btn kb
   .title-copy h1 { font-size: clamp(2.9rem, 14.5vw, 4.4rem); }
   .title-lede { font-size: 1rem; line-height: 1.26; }
 }
+
+/* ---- 16. Balanced dialogue and orphan-free paragraphs -------------------- */
+.dialogue-card p, #dialogue-text { text-wrap: balance; }
+.notice, .journal-section p, .sketch-card p, .lead-card small, .route-item,
+.plan-card p, .recipe-card p, .field-card p, .mode-card p, .map-detail p,
+.panel-content p, .panel-content li, .ticket-how, .tk-blurb { text-wrap: pretty; }
+.lead-card strong, .sketch-card h4, .journal-section h3, .plan-card h4, .recipe-card h4, .field-card h4, .mode-card h4 { text-wrap: balance; }
