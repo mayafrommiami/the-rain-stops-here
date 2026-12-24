@@ -85,6 +85,46 @@ const BASE = { key: 3.1, hemi: 1.65, rim: 1.25, amb: 0.35, fill: 1.0 };
 const NUM_FIELDS = ['key', 'hemi', 'rim', 'amb', 'expo', 'fog', 'lamp', 'cool'];
 const COLOR_FIELDS = ['keyC', 'skyC', 'horC', 'glowC', 'rimC'];
 
+// Scratch vectors for snapping the shadow camera to whole shadow-map texels.
+const _shUp = new THREE.Vector3(0, 1, 0);
+const _shZ = new THREE.Vector3();
+const _shX = new THREE.Vector3();
+const _shY = new THREE.Vector3();
+const _shSnap = new THREE.Vector3();
+
+// Quantise a world-space shadow centre to the shadow map's own texel lattice
+// (in the light's view basis). three.js places the directional shadow camera
+// at the light looking at the target, so moving the target by whole texels
+// keeps every world point on the same shadow texel as the keeper walks: no
+// sub-texel sliding, so thin leaning meshes (headstones, posts, rails) stop
+// crawling and shimmering. The offset (ox, oy, oz) is the vector from the
+// target up to the light and is left untouched, so the light direction is
+// exactly the same as before.
+function snapShadowTarget(tx, ty, tz, ox, oy, oz, shadow, out) {
+  _shZ.set(ox, oy, oz);
+  const len = _shZ.length() || 1;
+  _shZ.multiplyScalar(1 / len);
+  _shX.crossVectors(_shUp, _shZ);
+  if (_shX.lengthSq() < 1e-8) _shX.set(1, 0, 0);
+  _shX.normalize();
+  _shY.crossVectors(_shZ, _shX);
+  const cam = shadow.camera;
+  const map = shadow.mapSize;
+  const texelX = Math.max(1e-4, (cam.right - cam.left) / Math.max(1, map.x));
+  const texelY = Math.max(1e-4, (cam.top - cam.bottom) / Math.max(1, map.y));
+  // Project the target onto the light's view plane, round to texels, and add
+  // the (sub-texel) correction back in world space.
+  const lx = tx * _shX.x + ty * _shX.y + tz * _shX.z;
+  const ly = tx * _shY.x + ty * _shY.y + tz * _shY.z;
+  const dx = Math.round(lx / texelX) * texelX - lx;
+  const dy = Math.round(ly / texelY) * texelY - ly;
+  return out.set(
+    tx + _shX.x * dx + _shY.x * dy,
+    ty + _shX.y * dx + _shY.y * dy,
+    tz + _shX.z * dx + _shY.z * dy,
+  );
+}
+
 function sampleTod(hour, out) {
   const h = ((hour % 24) + 24) % 24;
   let i = 0;
@@ -304,6 +344,17 @@ class Lighting {
     for (const echo of echoes) {
       if (!echo) continue;
       echo.updateMatrixWorld(true);
+      // Give the echo slice the same cast shadows as the real tile: the
+      // shadow camera follows the player, so the real meshes never cover the
+      // echo side, and without its own casters the echo looked flat and
+      // brighter than the real platform across the seam.
+      echo.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.material) return;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (!m || !m.isMeshStandardMaterial || m.transparent) return;
+        if (o.geometry && o.geometry.type === 'PlaneGeometry' && m.side !== THREE.DoubleSide) return;
+        o.castShadow = true;
+      });
       const echoHost = new THREE.Group();
       echoHost.name = 'Echo accents';
       accents.add(echoHost);
@@ -387,7 +438,7 @@ class Lighting {
       mesh.scale.set(8.5 + (i % 2) * 2.0, 2.0 + (i % 3) * 0.45, 1);
       mesh.renderOrder = 3;
       accents.add(mesh);
-      data.shafts.push({ mesh, mat, baseX: mesh.position.x, phase: i * 1.7, drift: 0.7 + i * 0.17 });
+      data.shafts.push({ mesh, mat, baseX: mesh.position.x, baseY: mesh.position.y, phase: i * 1.7, drift: 0.7 + i * 0.17 });
     }
 
     gr.scene.add(accents);
@@ -535,16 +586,27 @@ class Lighting {
     this.apply();
 
     // Sun / rim / fill positions follow the player; a low sun stretches the
-    // throw so golden hour casts long shadows.
+    // throw so golden hour casts long shadows. Every directional light's
+    // target follows the player too (GameRenderer.createLights puts each
+    // target in the scene): a target left behind at the world origin turned
+    // the light's direction into a function of where the keeper stood, so the
+    // lighting drifted as she walked and jumped at the station loop seam.
     const L = gr.lights;
     if (L) {
       const el = clamp(c.sunEl, 0, 1);
       const reach = 1 + 0.42 * (1 - el);
       const kx = -10 * reach, kz = 10 * reach, ky = 6.5 + 12 * Math.max(el, 0.45);
-      L.key.position.set(px + kx, gy + ky, pz + kz);
-      L.key.target.position.set(px, gy, pz);
+      // Key light: centre snapped to shadow-map texels so the shadow grid is
+      // world-fixed instead of sliding under the keeper's feet each frame.
+      snapShadowTarget(px, gy, pz, kx, ky, kz, L.key.shadow, _shSnap);
+      L.key.position.set(_shSnap.x + kx, _shSnap.y + ky, _shSnap.z + kz);
+      L.key.target.position.copy(_shSnap);
       L.key.target.updateMatrixWorld();
       L.rim.position.set(px + 12, gy + 9, pz - 14);
+      if (L.rim.target) {
+        L.rim.target.position.set(px, gy, pz);
+        L.rim.target.updateMatrixWorld();
+      }
       if (L.fill) {
         L.fill.position.set(px + 8.5 * reach, gy + 4.2, pz + 7.5 * reach);
         L.fill.target.position.set(px, gy + 0.4, pz);
@@ -572,7 +634,9 @@ class Lighting {
       for (const s of data.shafts) {
         const drift = Math.sin(time * 0.07 + s.phase) * s.drift;
         s.mesh.position.x = s.baseX + drift;
-        s.mesh.position.y += Math.sin(time * 0.11 + s.phase * 2) * 0.0012;
+        // Absolute (not incremental) so the smudge bobs a few centimetres
+        // around its authored height instead of integrating a random walk.
+        s.mesh.position.y = s.baseY + Math.sin(time * 0.11 + s.phase * 2) * 0.05;
         s.mat.opacity = shaftK * (0.7 + 0.3 * Math.sin(time * 0.23 + s.phase));
         s.mat.color.copy(this.shaftCol);
       }

@@ -15,25 +15,26 @@
 // 4. SHOW, DON'T TELL. A ring on the ground, a bobbing icon over the thing, a
 //    short title and at most one tiny line. No paragraphs, no modal tutorial.
 // 5. A SMALL FIRST CEREMONY. The 18:12 salute is the payoff of the evening;
-//    sleeping on the bench is the door to the next morning; the first morning
-//    is a short chain of small chores that hands over to the real leads.
+//    sleeping in the keeper room behind the kettle-house door is the door to
+//    the next morning; the first morning is a short chain of small chores that
+//    hands over to the real leads.
 // 6. NEVER TRAP ANYONE. Out-of-order actions count, every beat can be caught
 //    up on, nothing is ever taken away permanently, and QA fixtures and old
 //    saves are treated as already finished.
 //
 // Beat sheet (stage — verb taught — unlock — cue — done when):
-//   wake   walk                ring at the bench, "W A S D / click the tiles"           moved 3 m or near the bench
-//   cup    pick up / use       bottom action pill + Use cluster appear                  E on the cracked cup / cupTaken || plant open
+//   wake   walk                ring 3 m east of the spawn, on open paving              moved 3 m or near the ring
+//   cup    pick up / use       bottom action pill + Use cluster appear                  E on the cracked cup by the station sign / cupTaken || plant open
 //   pour   carry + use         watering can, tool wheel, inspect, vitals               E at the six-handed plant / plant.firstCause
 //   flag   the evening signal  (wait) 18:12 prompt; ring at the flag socket             firstEveningResolved
-//   rest   sleep               ring at the sheltered nook by the kettle house          calendar.day >= 2
+//   rest   sleep               ring at the kettle-house door (the keeper room)          calendar.day >= 2
 //   board  map & journal       E at the route board opens the atlas                     opening.sawMap
 //   plant  garden              journal + map buttons, garden tab                        farm.starterPlanted >= 1
 //   water  watering            E on the planted square                                  farm.rowsWatered >= 1
 //   gutter clear a drain       E at the gutter channel                                  station.gutterCleared
 //   drawer open the catch tray E at the pressure hatch                                  station.drawerOpened
-//   nut    repair              E at the kettle house                                    station.nutSeated
-//   heat   wake the kettle     E at the kettle -> Ward lift + Canopy hand-tow open      station.kettleHeated  (opening DONE)
+//   nut    repair              E at the kettle stove outside                            station.nutSeated
+//   heat   wake the kettle     E at the kettle stove -> Ward lift + Canopy hand-tow open station.kettleHeated  (opening DONE)
 //
 // The module is pure: it reads and normalises `state.opening` and the real
 // simulation flags, so saves, tests and the UI agree without extra plumbing.
@@ -53,8 +54,10 @@ export const OPENING_TARGETS = Object.freeze({
   drawer: { x: -7.2, z: 5.0 },
   kettle: { x: -9.85, z: 9.78 },
   shelter: { x: -7.1, z: 9.86 },
-  // A first step along the platform, on open paving just west of the route board.
-  walk: { x: -13.2, z: 2.7 },
+  // The first step: three metres due east of the spawn (-16.75, 2.95), on open
+  // paving just west of the route board. Walking east lands on the ring at the
+  // same moment the three-metre walk counts.
+  walk: { x: -13.75, z: 2.95 },
 });
 
 const near = (state, id, radius) => {
@@ -64,67 +67,86 @@ const near = (state, id, radius) => {
   return Math.hypot(p.x - t.x, p.z - t.z) <= radius;
 };
 
-// Every beat: id, short title, one-line hint (desktop / touch), icon, target,
-// and the real simulation condition that means "this verb is done".
+// Within reach of the flag socket on the station platform. 2.2 m matches the
+// reach main.js gives the guided flag anchor and the first-evening ceremony
+// check in commands.js (atFirstFlag).
+export const FLAG_REACH = 2.2;
+export const nearFlag = (state, radius = FLAG_REACH) => state?.player?.region === 'station' && near(state, 'flag', radius);
+
+// Every beat: id, short verb title, one tiny "why" line (what the chore is
+// for), one-line control hint (desktop / touch), icon, target, and the real
+// simulation condition that means "this verb is done".
 export const OPENING_STAGE_DEFS = Object.freeze([
   {
-    id: 'wake', title: 'Walk the platform', target: 'walk', icon: ['misc', 'flag'],
-    hint: 'W A S D, arrows or click the tiles', hintTouch: 'Drag the ring or tap the tiles',
+    id: 'wake', title: 'Walk the platform', target: 'walk', icon: ['misc', 'spark'],
+    why: 'You are Purl, keeper here.',
+    hint: 'Walk east • W A S D or click', hintTouch: 'Drag the ring or tap the ground to walk east',
     done: (s) => (s.opening?.moved || 0) >= 3 || near(s, 'walk', 1.2),
   },
   {
     id: 'cup', title: 'Take the cracked cup', target: 'cup', icon: ['misc', 'drop'],
-    hint: 'By the bench • press E', hintTouch: 'Tap the cup by the bench',
+    why: 'It still holds roof water.',
+    hint: 'By the station sign • press E', hintTouch: 'Tap the cup by the station sign',
     done: (s) => Boolean(s.station?.cupTaken || s.plant?.firstCause),
   },
   {
     id: 'pour', title: 'Pour the cup on the plant', target: 'plant', icon: ['crop', 'pocket_bean'],
-    hint: 'The six-handed plant • press E', hintTouch: 'Tap the six-handed plant',
+    why: 'The six-handed plant is thirsty.',
+    hint: 'At the six-handed plant • press E', hintTouch: 'Tap the six-handed plant',
     done: (s) => Boolean(s.plant?.firstCause),
   },
   {
     id: 'flag', title: 'Raise the flag at 18:12', target: 'flag', icon: ['misc', 'flag'],
-    hint: 'Wait at the flag for 18:12', hintTouch: 'Wait at the flag for 18:12',
+    why: 'Your red flag is the evening signal.',
+    hint: 'Stay by the flag for 18:12', hintTouch: 'Stay by the flag for 18:12',
     done: (s) => Boolean(s.station?.firstEveningResolved),
   },
   {
     id: 'rest', title: 'Sleep until morning', target: 'shelter', icon: ['misc', 'cloud'],
-    hint: 'The kettle-house nook • press E', hintTouch: 'Tap the sheltered nook',
+    why: 'Your keeper room is open.',
+    hint: 'The kettle house door • press E', hintTouch: 'Tap the kettle house door',
     done: (s) => (s.calendar?.day || 1) >= 2,
   },
   {
-    id: 'board', title: 'Open the route board', target: 'mapBoard', icon: ['tab', 'map'],
-    hint: 'Read the station map • press E', hintTouch: 'Tap the route board',
+    id: 'board', title: 'Read the route board', target: 'mapBoard', icon: ['tab', 'leads'],
+    why: 'The whole valley on one board.',
+    hint: 'The map board • press E', hintTouch: 'Tap the map board',
     done: (s) => Boolean(s.opening?.sawMap),
   },
   {
-    id: 'plant', title: 'Plant a seed in the bed', target: 'beds', icon: ['crop', 'pocket_bean'],
-    hint: 'The four starter squares • press E', hintTouch: 'Tap the starter squares',
+    id: 'plant', title: 'Plant a seed', target: 'beds', icon: ['crop', 'pocket_bean'],
+    why: 'Four bare squares, ready to sow.',
+    hint: 'The starter squares • press E', hintTouch: 'Tap a bare square',
     done: (s) => (s.farm?.starterPlanted || 0) >= 1,
   },
   {
     id: 'water', title: 'Water the seed', target: 'beds', icon: ['misc', 'drop'],
-    hint: 'Water the square • press E', hintTouch: 'Tap the square again',
+    why: 'A drink helps it grow.',
+    hint: 'The planted square • press E', hintTouch: 'Tap the square again',
     done: (s) => (s.farm?.rowsWatered || 0) >= 1,
   },
   {
     id: 'gutter', title: 'Clear the gutter leaf', target: 'gutter', icon: ['misc', 'hand'],
-    hint: 'The roof channel • press E', hintTouch: 'Tap the gutter channel',
+    why: 'A leaf jams the roof channel.',
+    hint: 'The bright gutter • press E', hintTouch: 'Tap the bright gutter',
     done: (s) => Boolean(s.station?.gutterCleared),
   },
   {
     id: 'drawer', title: 'Open the catch tray', target: 'drawer', icon: ['misc', 'coin'],
-    hint: 'The pressure hatch • press E', hintTouch: 'Tap the catch tray',
+    why: 'The brass nut rolled in here.',
+    hint: 'The pressure hatch • press E', hintTouch: 'Tap the pressure hatch',
     done: (s) => Boolean(s.station?.drawerOpened),
   },
   {
-    id: 'nut', title: 'Fit the nut at the kettle', target: 'kettle', icon: ['misc', 'wrench'],
-    hint: 'The kettle house • press E', hintTouch: 'Tap the kettle house',
+    id: 'nut', title: 'Fit the kettle pipe', target: 'kettle', icon: ['misc', 'wrench'],
+    why: 'It is missing its brass nut.',
+    hint: 'The kettle stove • press E', hintTouch: 'Tap the kettle stove',
     done: (s) => Boolean(s.station?.nutSeated),
   },
   {
     id: 'heat', title: 'Heat the kettle', target: 'kettle', icon: ['misc', 'flame'],
-    hint: 'Wake the station kettle • press E', hintTouch: 'Tap the kettle again',
+    why: 'Steam opens Ward and Canopy.',
+    hint: 'The kettle stove again • press E', hintTouch: 'Tap the kettle stove again',
     done: (s) => Boolean(s.station?.kettleHeated),
   },
 ]);
@@ -136,10 +158,10 @@ export const OPENING_INDEX = Object.freeze(Object.fromEntries(OPENING_STAGE_IDS.
 // Small celebration lines for the moments a feature is handed over.
 export const OPENING_UNLOCKS = Object.freeze({
   pour: 'Watering can unlocked',
-  flag: 'The evening signal is coming',
-  rest: 'First morning',
-  board: 'Map & journal unlocked',
-  heat: 'The lift hums: Ward and Canopy are open',
+  flag: 'Signal answered. Time to turn in.',
+  rest: 'Morning! The station has chores.',
+  board: 'Map and journal unlocked',
+  heat: 'First day done. Ward and Canopy are open!',
 });
 
 export function defaultOpeningState() {
@@ -252,25 +274,32 @@ export function openingGoal(state, options = {}) {
   const def = OPENING_STAGE_DEFS[o.stage];
   const touch = Boolean(options.touch);
   let hint = touch ? def.hintTouch : def.hint;
+  let why = def.why || '';
   let countdown = 0;
   let pulse = false;
   if (def.id === 'flag') {
     const left = Math.max(0, SIGNAL_MINUTE - (state.calendar?.minute ?? SIGNAL_MINUTE));
     if (state.calendar?.signalPending) {
-      hint = 'Press E at the flag';
+      hint = touch ? 'Tap the flag to raise it' : 'Press E at the flag';
+      why = '18:12! Time to raise the flag.';
       pulse = true;
     } else if (left > 0) {
       // During the opening one game minute lasts three active seconds.
       const secs = Math.ceil(left * 3);
       countdown = secs;
       pulse = secs <= 30;
-      hint = `Wait at the flag • 18:12 in ${clock(secs)}`;
+      // At the pole the verb is "wait"; across the platform it is "walk here".
+      // Either way the countdown to 18:12 stays on the card.
+      hint = nearFlag(state)
+        ? `${touch ? 'Tap the flag to wait' : 'Press E to wait'} • 18:12 in ${clock(secs)}`
+        : `Wait by the flag • 18:12 in ${clock(secs)}`;
     } else {
       pulse = true;
     }
   }
   if (def.id === 'rest' && state.calendar?.signalPending) {
     hint = touch ? 'Raise the flag first' : 'Answer the 18:12 signal first';
+    why = 'The day is not over yet.';
   }
   const t = OPENING_TARGETS[def.target];
   return {
@@ -279,6 +308,7 @@ export function openingGoal(state, options = {}) {
     total: OPENING_TOTAL,
     kicker: `FIRST STEPS • ${o.stage + 1}/${OPENING_TOTAL}`,
     title: def.title,
+    why,
     hint,
     icon: def.icon,
     touch,

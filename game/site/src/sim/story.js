@@ -3,6 +3,7 @@ import {
 } from '../content/world.js';
 import { SIGNAL_MINUTE } from '../content/world.js';
 import { EVENING_GUESTS } from '../content/endgame.js';
+import { openingGoal } from './opening.js';
 
 export const THREAD_ORDER = ['I', 'II', 'III', 'IV', 'V'];
 
@@ -47,11 +48,11 @@ export function scenePrerequisite(state, sceneId) {
     case 'I3':
       return state.clues.drawings.some((d) => d === 'negative' || d === 'rubbing')
         ? { ok: true }
-        : { ok: false, reason: 'Bring a Salt negative or a marked Lungworks rubbing to the teaching bench.' };
+        : { ok: false, reason: 'Bring a Salt negative or a Lungworks rubbing.' };
     case 'I4':
       return state.station.benchDrawerOpen
         ? { ok: true }
-        : { ok: false, reason: 'Complete the two-contact test to open the diagram drawer.' };
+        : { ok: false, reason: 'Finish the two-contact test to open the drawer.' };
     case 'I5':
       return endingInvitationStatus(state).ready
         ? { ok: true }
@@ -66,11 +67,11 @@ export function scenePrerequisite(state, sceneId) {
     case 'II4':
       return state.home.phase >= 2
         ? { ok: true }
-        : { ok: false, reason: 'Home must open before there is a roof table to set.' };
+        : { ok: false, reason: 'Open Home before setting the roof table.' };
     case 'II5':
       return state.home.phase >= 3 && state.home.assemblyTable
         ? { ok: true }
-        : { ok: false, reason: 'Recover the survey drum and place the assembly table.' };
+        : { ok: false, reason: 'Recover the survey drum, then set the table.' };
     case 'III1':
       return state.world.unlocked.includes('canopy')
         ? { ok: true }
@@ -81,7 +82,7 @@ export function scenePrerequisite(state, sceneId) {
     case 'III4':
       return state.migration.plan
         ? { ok: true }
-        : { ok: false, reason: 'Test a migration plan at the east-span winch first.' };
+        : { ok: false, reason: 'Test a plan at the east-span winch first.' };
     case 'III5':
       return state.migration.outcome
         ? { ok: true }
@@ -89,7 +90,7 @@ export function scenePrerequisite(state, sceneId) {
     case 'IV1':
       return state.world.unlocked.includes('orchard')
         ? { ok: true }
-        : { ok: false, reason: 'A high forest path must open toward the Red Orchard.' };
+        : { ok: false, reason: 'A high path must open toward the Red Orchard.' };
     case 'IV2':
       return state.inventory.archive.last_bell_bulb
         ? { ok: true }
@@ -97,29 +98,29 @@ export function scenePrerequisite(state, sceneId) {
     case 'IV3':
       return state.orchard.tuning.tuned
         ? { ok: true }
-        : { ok: false, reason: 'Bring the bloom through its tuned dark interval first.' };
+        : { ok: false, reason: 'Bring the bloom through its dark interval first.' };
     case 'IV4':
       return state.orchard.fieldTests.length >= 2
         ? { ok: true }
-        : { ok: false, reason: 'Perform two distinct field tests at the archive bench.' };
+        : { ok: false, reason: 'Run two distinct field tests at the bench.' };
     case 'IV5':
       return state.orchard.bedDrawerOpened >= 2
         ? { ok: true }
-        : { ok: false, reason: 'Inspect the spare drawers before choosing the bulb’s care.' };
+        : { ok: false, reason: 'Open the spare drawers before choosing.' };
     case 'V1':
       return { ok: true };
     case 'V2':
       return state.clues.invitation
         ? { ok: true }
-        : { ok: false, reason: 'Compare the kitchen glint to receive Spindle’s invitation.' };
+        : { ok: false, reason: 'Compare the kitchen glint to get Spindle’s letter.' };
     case 'V3':
       return state.clues.calibration.tuned && state.invariant.completed
         ? { ok: true }
-        : { ok: false, reason: 'Carry the vane through the Invariant and tune the exterior supports.' };
+        : { ok: false, reason: 'Carry the vane through the Invariant, then tune it.' };
     case 'V4':
       return state.clues.oruLearned || state.clues.oruWatched
         ? { ok: true }
-        : { ok: false, reason: 'Meet Oru after calibration and decide whether to teach or watch.' };
+        : { ok: false, reason: 'Meet Oru after calibration. Teach or watch.' };
     case 'V5':
       return endingInvitationStatus(state).ready
         ? { ok: true }
@@ -153,7 +154,32 @@ export function completeScene(state, sceneId, disposition = null, data = {}) {
   };
 }
 
+// While the guided opening runs, the journal, map and pause card carry exactly
+// one lead: the current First Step in the same words as the guide card. The
+// five valley threads arrive when the opening hands them over.
+function openingLead(state) {
+  const goal = openingGoal(state);
+  if (!goal) return null;
+  const thread = STORY_THREADS.I;
+  return {
+    thread: { id: thread.id, name: thread.name, color: thread.color },
+    scene: {
+      id: `${goal.index}/${goal.total}`,
+      title: goal.title,
+      hint: goal.why || goal.hint,
+      region: 'station',
+    },
+    complete: false,
+    ready: true,
+    reason: null,
+    threadName: thread.name,
+    color: thread.color,
+  };
+}
+
 export function activeLeads(state) {
+  const opening = openingLead(state);
+  if (opening) return [opening];
   return THREAD_ORDER.map((threadId) => {
     const thread = STORY_THREADS[threadId];
     const scene = activeScene(state, threadId);
@@ -188,7 +214,7 @@ export function endingInvitationStatus(state) {
   // worth saying out loud — four guests around the valley can still be won.
   if (!missing.length && state.evening && !state.engine?.finalCommitted) {
     const came = EVENING_GUESTS.filter((g) => state.evening.guests?.[g.id]).length;
-    if (came === 0) reason += ' Four guests can still be invited — Inspect (C) around the valley.';
+    if (came === 0) reason += ' Four guests can still be asked (Inspect with C).';
     else if (came < EVENING_GUESTS.length) reason += ` ${came}/${EVENING_GUESTS.length} guests are coming.`;
     else reason += ' Everyone is here for the last evening.';
   }
@@ -226,8 +252,8 @@ export function evaluateClearance(state, service, waterPolicy = state.engine.wat
     return {
       clear: Boolean(support && (state.migration.plan === 'raised' || structureActive('raised_bridge')) && waterOk),
       details: support
-        ? (waterOk ? 'Pier supports remain above the high-water preview.' : 'The chosen water preview covers the upper landing.')
-        : 'The raised bridge is not active. Build one or choose seasonal/ferry service.',
+        ? (waterOk ? 'Pier supports stay above the high water.' : 'The chosen water covers the upper landing.')
+        : 'No raised bridge. Build one or choose seasonal or ferry.',
     };
   }
   if (service === 'seasonal') {
@@ -236,15 +262,15 @@ export function evaluateClearance(state, service, waterPolicy = state.engine.wat
     return {
       clear: Boolean(tested && gate && waterOk),
       details: gate && tested
-        ? 'The seasonal gate has a tested clear interval and a dry high route.'
-        : 'Test the seasonal plan/gate and keep the high route open.',
+        ? 'The seasonal gate has a tested clear interval.'
+        : 'Test the seasonal plan, then keep the high route open.',
     };
   }
   if (service === 'ferry') {
     const ferry = structureActive('ferry_pier') || state.migration.plan === 'ferry' || state.home.servicesActive.includes('ferry_pier');
     return {
       clear: Boolean(ferry),
-      details: ferry ? 'The ferry keeps a low-risk dry route while the rails stay closed.' : 'Open a ferry landing or choose a rail service.',
+      details: ferry ? 'The ferry keeps a dry route while the rails stay closed.' : 'Open a ferry landing or choose a rail service.',
     };
   }
   return { clear: false, details: 'Choose a service before checking the route.' };

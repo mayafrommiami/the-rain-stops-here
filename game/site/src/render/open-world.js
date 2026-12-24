@@ -31,6 +31,16 @@ export const REGION_WALK_AREAS = Object.freeze({
   station: [
     { minX: -19.0, maxX: 24.0, minZ: -0.8, maxZ: 6.05 },
     { minX: -19.4, maxX: 18.5, minZ: 5.75, maxZ: 11.5 },
+    // The gate through the broken fence gap (real posts stand at x -13.13 and
+    // x -10.99 on z 11.88; the gap parameter is x -12.3..-11.15). It joins
+    // the terrace (z <= 11.5) to the yard behind (z >= 12.15); every other
+    // point on the fence line sits outside all walk rects, so the fence itself
+    // stops Purl without a collider.
+    { minX: -12.45, maxX: -11.2, minZ: 11.3, maxZ: 12.25 },
+    // Keeper's cemetery yard: the stepping-stone path, the headstone row and
+    // the cairn. Kept tight so Purl can walk in among the stones but not
+    // wander into the empty grass beyond the fence.
+    { minX: -16.4, maxX: -10.9, minZ: 12.15, maxZ: 14.45 },
   ],
   ward: [{ minX: -17.4, maxX: 19.0, minZ: 3.05, maxZ: 7.35 }],
   canopy: [{ minX: -17.9, maxX: 19.1, minZ: 3.35, maxZ: 10.3 }],
@@ -109,8 +119,19 @@ const LOCAL_LINK_DEFS = [
 
 const OBSTACLE_DEFS = {
   station: [
-    ['bench', 1.25], ['flag', 0.42], ['cup', 0.38], ['plant', 0.64], ['drawer', 1.0],
-    ['kettle', 1.15], ['greenhouse', 2.0], ['shelter', 1.2], ['benchTest', 1.15],
+    // The bench is an authored rect (OBSTACLE_RECTS) hugging the real seat,
+    // backrest and iron armrests: it meets the pillar keep-out to the west
+    // with no slit and leaves a ~0.93 m lane to the lantern post at (-3.58,
+    // 4.98). The flag is a thin pole on a 0.20 m socket, so its keep-out
+    // stays snug enough to walk around on every side.
+    ['flag', 0.14], ['cup', 0.38], ['plant', 0.64],
+    // Neither the kettle-shelter anchor (in the open doorway) nor the kettle
+    // stove anchor (against the open kitchen bay) takes a circle: the
+    // authored wall and kitchenBay rects in OBSTACLE_RECTS keep the house
+    // solid while the arch stays walkable. The old 1.15 m stove circle left
+    // only a 0.25 m slit between the bay and the terrace edge and walled the
+    // front of the house off from the west side and the cemetery gate.
+    ['greenhouse', 2.0], ['benchTest', 1.15],
     ['mapBoard', 0.72], ['calibration', 0.85], ['ferry', 1.0],
   ],
   ward: [['bell', 0.8], ['tray', 0.85], ['ledge', 1.2], ['liftDial', 1.05], ['stones', 0.6], ['fen', 0.95]],
@@ -124,7 +145,117 @@ const OBSTACLE_DEFS = {
   southCoast: [['rookery', 1.5], ['panel', 1.15], ['tunnel', 1.0], ['mooring', 0.9]],
 };
 
+// Body-sized prop footprints (region-local metres). Each is padded by
+// OBSTACLE_RADIUS like the circular obstacles, so a seat or post blocks
+// exactly its own rectangle instead of a circle around its centre.
+const OBSTACLE_RECTS = {
+  station: [
+    // The four broken-canopy pillar bases (0.96 m square). Their auto-derived
+    // shaft colliders were 1.24 m wide with a 0.26 m pad; these hug the base.
+    { id: 'canopyPillarW', minX: -16.48, maxX: -15.52, minZ: -0.08, maxZ: 0.88 },
+    // The pillar by the bench sits at the true 0.96 m base (x -7.98..-7.02):
+    // with the bench rect below, its keep-out overlaps the bench keep-out for
+    // the pillar's whole height, so no wedge-shaped slit is left between the
+    // two for a held key to walk into.
+    { id: 'canopyPillar', minX: -7.98, maxX: -7.02, minZ: 2.12, maxZ: 3.08 },
+    { id: 'canopyPillarMid', minX: 3.02, maxX: 3.98, minZ: 1.92, maxZ: 2.88 },
+    { id: 'canopyPillarE', minX: 14.52, maxX: 15.48, minZ: 0.52, maxZ: 1.48 },
+    // Station bench: the real seat, backrest and iron armrests (world x
+    // -6.39..-3.60, z 1.79..3.16). With the 0.36 m body pad this keeps Purl
+    // out of the woodwork at the ends too, overlaps the pillar keep-out to
+    // the west, and leaves a 0.93 m lane to the lantern post at (-3.58, 4.98).
+    { id: 'bench', minX: -6.37, maxX: -3.62, minZ: 1.81, maxZ: 3.14 },
+    // Kettle house shell. The front slab (7.6 m) is too wide for the
+    // auto-collider pass, and the auto pads (0.26 + body) inflated the back
+    // wall into the strip behind the house and pinched it shut against the
+    // pressure hatch. These author the real wall footprints (back wall 0.8 m
+    // thick at z 6.7..7.5, side walls to z 9.5, front wall 0.2 m thick at
+    // z 9.3..9.5 either side of the arched doorway, opening x -7.815..-6.385),
+    // so the wall padding is just the body radius and the arch stays walkable.
+    { id: 'kettleBackWall', minX: -12.0, maxX: -4.4, minZ: 6.7, maxZ: 7.5 },
+    { id: 'kettleSideWallW', minX: -12.0, maxX: -11.2, minZ: 6.7, maxZ: 9.5 },
+    { id: 'kettleSideWallE', minX: -5.2, maxX: -4.4, minZ: 6.7, maxZ: 9.5 },
+    { id: 'kettleWallW', minX: -12.0, maxX: -7.815, minZ: 9.3, maxZ: 9.5 },
+    { id: 'kettleWallE', minX: -6.385, maxX: -4.4, minZ: 9.3, maxZ: 9.5 },
+    // Open kitchen bay / stove sill: the one part of the front wall that
+    // projects past z 9.5 (x -10.15..-8.85, to z 10.27).
+    { id: 'kitchenBay', minX: -10.15, maxX: -8.85, minZ: 9.5, maxZ: 10.27 },
+    // Keeper room furniture. The room group is noBlocker set dressing, so
+    // only these chunky pieces are solid: the standing area inside the door
+    // (x -7.8..-6.3, z 7.9..8.9) stays open, and Purl no longer walks through
+    // the stove, bunk, side table or chest.
+    { id: 'keeperStove', minX: -10.96, maxX: -10.08, minZ: 7.59, maxZ: 8.21 },
+    { id: 'keeperBunk', minX: -9.93, maxX: -8.03, minZ: 7.52, maxZ: 8.16 },
+    { id: 'keeperTable', minX: -9.37, maxX: -8.75, minZ: 8.55, maxZ: 8.97 },
+    { id: 'keeperChest', minX: -5.95, maxX: -5.33, minZ: 8.07, maxZ: 8.97 },
+  ],
+};
+
+// Thin poles with no region anchor: a small circle keeps them solid without
+// the 0.26 m auto-collider pad boxing in the lanes beside them.
+const STATION_POST_OBSTACLES = [
+  // Hanging-lantern posts (the second one stands by the bench as "the pole").
+  { id: 'lampPostW', x: -11.78, z: 4.68, radius: 0.22 },
+  { id: 'lampPostBench', x: -3.58, z: 4.98, radius: 0.22 },
+  { id: 'lampPostBeds', x: 9.02, z: 6.18, radius: 0.22 },
+  { id: 'lampPostE', x: 15.62, z: 3.38, radius: 0.22 },
+  // Station clock post (addClock's group is noBlocker; the foot is 0.42 m).
+  { id: 'clock', x: -9.9, z: 1.15, radius: 0.36 },
+  // Station name sign posts (0.16 m timber on a 0.18 m brass foot). Small
+  // circles close the posts without closing the lanes: the left one merges
+  // with the bench keep-out, the right one sits in the cup's ring, and 0.55 m
+  // of open centre lane stays between the left post and the flag.
+  { id: 'signPostW', x: -3.42, z: 2.72, radius: 0.12 },
+  { id: 'signPostE', x: 0.22, z: 2.72, radius: 0.12 },
+  // Pressure hatch plate (0.56 m radius) and its shallow drawer front
+  // (0.68 x 0.48 m). Two snug rings replace the old 1.0 m circle at the
+  // drawer anchor, which reached z 6.31 and pinched the strip behind the
+  // house shut against the back wall.
+  { id: 'hatch', x: -7.2, z: 4.25, radius: 0.62 },
+  { id: 'drawer', x: -7.2, z: 4.8, radius: 0.42 },
+  // Keeper's stool (a thin-legged round seat; the rest of the keeper room
+  // furniture is authored in OBSTACLE_RECTS).
+  { id: 'keeperStool', x: -8.4, z: 9.08, radius: 0.2 },
+  // Broken fence posts flanking the cemetery gate (x -13.13 and -10.99 on
+  // z 11.88): keeps Purl's body clear of both posts as she steps through.
+  { id: 'gatePostW', x: -13.13, z: 11.86, radius: 0.11 },
+  { id: 'gatePostE', x: -10.99, z: 11.9, radius: 0.11 },
+  // Keeper's cemetery: seven headstones, two crosses and the cairn, at the
+  // authored sockets around (-13.55, 12.75). Rings match each stone's half
+  // width, so Purl cannot walk through them while the stepping stones up to
+  // the row and the yard lane along z 12.2..12.6 stay walkable. The fallen
+  // lantern and moss cushions are decorative and stay walkable.
+  { id: 'stone1', x: -16.15, z: 13.35, radius: 0.23 },
+  { id: 'stone2', x: -15.5, z: 13.9, radius: 0.21 },
+  { id: 'stone3', x: -14.75, z: 13.25, radius: 0.26 },
+  { id: 'stone4', x: -14.0, z: 13.8, radius: 0.2 },
+  { id: 'stone5', x: -13.25, z: 13.3, radius: 0.24 },
+  { id: 'stone6', x: -12.55, z: 13.85, radius: 0.2 },
+  { id: 'stone7', x: -11.85, z: 13.41, radius: 0.23 },
+  { id: 'cross1', x: -15.27, z: 13.17, radius: 0.16 },
+  { id: 'cross2', x: -12.87, z: 13.57, radius: 0.16 },
+  { id: 'cairn', x: -13.75, z: 14.17, radius: 0.33 },
+];
+
 const OBSTACLE_RADIUS = 0.36;
+
+// Region-kit groups whose meshes are set dressing or scenery for the auto
+// collider: interior furniture, the cemetery stones (explicit rings above) and
+// the broken fence. Their own noBlocker flags do the same job; listing the
+// names here keeps the walk lanes safe even if a flag is dropped later.
+const SKIP_BLOCKER_GROUPS = new Set([
+  'Keeper room interior',
+  'Keeper cemetery',
+  'Broken terrace fence',
+]);
+
+// Loose leaf meshes (plants, tree crowns, foreground foliage) share the three
+// leaf materials from asset-kit; they are never body-height obstacles.
+function isLeafMaterial(material) {
+  if (!material) return false;
+  if (Array.isArray(material)) return material.some(isLeafMaterial);
+  return /leaf/i.test(material.name || '');
+}
 const KIND_COLORS = {
   bridge: ['#8f5544', '#e5b26a'], high: ['#5d4666', '#e6bb70'], pipe: ['#48566d', '#e8b659'],
   stone: ['#6f665c', '#dbc181'], ice: ['#9fb9d3', '#f7db9e'], water: ['#315d72', '#e7b05b'],
@@ -133,6 +264,26 @@ const KIND_COLORS = {
 
 function rectContains(rect, x, z, pad = 0) {
   return x >= rect.minX - pad && x <= rect.maxX + pad && z >= rect.minZ - pad && z <= rect.maxZ + pad;
+}
+
+// The keeper's cemetery and the fence gap sit on the meadow shelf below the
+// terrace, authored at y -0.05 (fence foot, stepping stones, headstones).
+// Crossing the terrace's south lip through the gate blends the walk surface
+// down across the bank, so Purl steps down onto the grass instead of
+// hovering 0.6 m above it, and the camera and target marker follow.
+const CEMETERY_GROUND_Y = -0.05;
+// z0 is the last walkable terrace row (rect maxZ 11.5 + 0.05 pad); z1 is the
+// first walkable yard row (rect minZ 12.15 - 0.05 pad), so the ramp spans
+// only the gate itself and the yard sits fully at the lower shelf height.
+const CEMETERY_RAMP = Object.freeze({ z0: 11.55, z1: 12.1, yardMinX: -16.6, yardMaxX: -10.7, gateMinX: -12.75, gateMaxX: -11.35 });
+
+function stationGroundHeight(lx, lz, base) {
+  if (lz <= CEMETERY_RAMP.z0) return base;
+  const inGate = lx >= CEMETERY_RAMP.gateMinX && lx <= CEMETERY_RAMP.gateMaxX && lz <= 12.25;
+  const inYard = lx >= CEMETERY_RAMP.yardMinX && lx <= CEMETERY_RAMP.yardMaxX && lz >= CEMETERY_RAMP.z1;
+  if (!inGate && !inYard) return base;
+  const t = Math.min(1, Math.max(0, (lz - CEMETERY_RAMP.z0) / (CEMETERY_RAMP.z1 - CEMETERY_RAMP.z0)));
+  return base + (CEMETERY_GROUND_Y - base) * t;
 }
 
 function polylineMetrics(points, x, z) {
@@ -261,6 +412,7 @@ export class OpenWorld {
     this.connections = [];
     this.localLinks = [];
     this.obstacles = [];
+    this.rectObstacles = [];
     this.decorBlockers = [];
     this.solidRects = [];
     this.activeRegion = state?.player?.region || 'station';
@@ -426,10 +578,12 @@ export class OpenWorld {
     }
     this.anchorsByRegion.set(id, anchors);
     if (id === 'station') {
-      // The region kit supplies the authored static cups/beds/plant. They are
-      // hidden so the live stateful versions can occupy exactly the same
-      // sockets without duplicate, intersecting geometry.
-      for (const name of ['Signal cup', 'Six-handed rooted plant', 'Starter garden beds']) {
+      // The region kit supplies the authored static cup and six-handed plant;
+      // they are hidden so the live stateful versions can occupy exactly the
+      // same sockets without duplicate geometry. The starter beds group stays
+      // visible: game-render.js draws the brick slab, rim and brass corner
+      // posts, and the region-kit layer adds the planting dressing on top.
+      for (const name of ['Signal cup', 'Six-handed rooted plant']) {
         const duplicate = region.group.getObjectByName(name);
         if (duplicate) duplicate.visible = false;
       }
@@ -763,6 +917,22 @@ export class OpenWorld {
         region: 'station', anchorId: 'plot', x: station.x + lx, z: station.z + lz, radius: 0.62,
       });
     }
+    for (const post of STATION_POST_OBSTACLES) {
+      this.obstacles.push({
+        region: 'station', anchorId: post.id, x: station.x + post.x, z: station.z + post.z, radius: post.radius,
+      });
+    }
+    for (const [regionId, list] of Object.entries(OBSTACLE_RECTS)) {
+      const layout = WORLD_LAYOUT[regionId];
+      if (!layout) continue;
+      for (const r of list) {
+        this.rectObstacles.push({
+          region: regionId, anchorId: r.id,
+          minX: layout.x + r.minX, maxX: layout.x + r.maxX,
+          minZ: layout.z + r.minZ, maxZ: layout.z + r.maxZ,
+        });
+      }
+    }
     // Both raised starter beds are solid brick, not only their four square
     // plots: without these rects the plot circles left the bed rim walkable and
     // Purl could stand inside the brickwork.
@@ -798,6 +968,24 @@ export class OpenWorld {
       region.group.updateMatrixWorld(true);
       region.group.traverse((o) => {
         if (!o.isMesh || !visibleTree(o, region.group)) return;
+        // Meshes an author marked noBlocker (or that sit inside a noBlocker
+        // group) never become implicit colliders: the clock post, the name
+        // sign frame, interior set dressing and out-of-bounds scenery are
+        // either walked under, backed by an explicit obstacle, or unreachable.
+        // The named groups below are skipped by name as well, so a later edit
+        // that drops a noBlocker flag cannot turn the keeper room's furniture,
+        // the cemetery or the broken fence into hallway blockers, and loose
+        // foliage (leaf meshes and the plant kit's own groups) is never solid:
+        // only trunks, stems' pots and real props block.
+        let marked = o;
+        let foliage = false;
+        while (marked && marked !== region.group) {
+          if (marked.userData?.noBlocker) return;
+          if (SKIP_BLOCKER_GROUPS.has(marked.name)) return;
+          if (marked.userData?.kind === 'plant') foliage = true;
+          marked = marked.parent;
+        }
+        if (foliage || isLeafMaterial(o.material)) return;
         // Walkable plates (the drifting ice floes of the Lantern Pack) are
         // floor, not furniture: their raised snow lips must never block the lane.
         let holder = o;
@@ -808,6 +996,13 @@ export class OpenWorld {
         // Floors, paving, ground planes and backdrop walls are not body-height blockers.
         if (size.y < 0.3 || box.max.y < surface + 0.28 || box.min.y > surface + 2.2) return;
         if (size.x > 6.5 || size.z > 6.5) return;
+        // A mesh that sits wholly inside an authored rect obstacle (the kettle
+        // house walls) is already solid; letting the padded auto-collider add
+        // a second, fatter box around it would undo the tight rect padding.
+        const authored = OBSTACLE_RECTS[id];
+        if (authored && authored.some((r) =>
+          box.min.x - layout.x >= r.minX - 0.06 && box.max.x - layout.x <= r.maxX + 0.06 &&
+          box.min.z - layout.z >= r.minZ - 0.06 && box.max.z - layout.z <= r.maxZ + 0.06)) return;
         const center = box.getCenter(new THREE.Vector3());
         const lx = center.x - layout.x, lz = center.z - layout.z;
         if (!playRects.some((rect) => rectContains(rect, lx, lz, 0.15))) return;
@@ -948,7 +1143,9 @@ export class OpenWorld {
     if (local) return local.metrics.y;
     for (const [id, layout] of Object.entries(WORLD_LAYOUT)) {
       const lx = x - layout.x, lz = z - layout.z;
-      if (REGION_WALK_AREAS[id].some((rect) => rectContains(rect, lx, lz, 0.2))) return this.surfaceHeights[id] ?? 0.4;
+      if (!REGION_WALK_AREAS[id].some((rect) => rectContains(rect, lx, lz, 0.2))) continue;
+      const base = this.surfaceHeights[id] ?? 0.4;
+      return id === 'station' ? stationGroundHeight(lx, lz, base) : base;
     }
     const found = this.connectionAt(x, z, this.lastState);
     return found ? found.metrics.y : -0.62;
@@ -968,6 +1165,14 @@ export class OpenWorld {
       const dx = localX - (o.x - WORLD_LAYOUT[regionId].x);
       const dz = localZ - (o.z - WORLD_LAYOUT[regionId].z);
       if (dx * dx + dz * dz < (o.radius + OBSTACLE_RADIUS) ** 2) return o;
+    }
+    for (const r of this.rectObstacles) {
+      if (r.region !== regionId) continue;
+      const rx = localX - (r.minX - WORLD_LAYOUT[regionId].x);
+      const rz = localZ - (r.minZ - WORLD_LAYOUT[regionId].z);
+      const rw = r.maxX - r.minX, rd = r.maxZ - r.minZ;
+      if (rx >= -OBSTACLE_RADIUS && rx <= rw + OBSTACLE_RADIUS &&
+          rz >= -OBSTACLE_RADIUS && rz <= rd + OBSTACLE_RADIUS) return r;
     }
     return null;
   }

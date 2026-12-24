@@ -84,6 +84,11 @@ export function weatherForDay(seed, day) {
 }
 
 export function weatherAt(state) {
+  // The calendar rolls a fresh front onto calendar.weather at every dawn
+  // (see addGameMinutes); prefer it over the day-one seed in state.weather,
+  // which is written once when the journey is created.
+  const rolled = state?.calendar?.weather;
+  if (rolled && rolled.id) return rolled;
   if (state.weather && state.weather.id) return state.weather;
   return weatherForDay(state.seed, state.calendar.day);
 }

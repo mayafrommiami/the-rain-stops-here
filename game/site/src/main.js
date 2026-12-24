@@ -36,7 +36,7 @@ import { icon } from './ui/icons.js';
 import * as THREE from 'three';
 import {
   OPENING_INDEX, OPENING_UNLOCKS, openingGoal, openingFeature, openingJournalTab, openingDone,
-  openingStage, ensureOpening, advanceOpening, doneOpeningState,
+  openingStage, ensureOpening, advanceOpening, doneOpeningState, nearFlag,
 } from './sim/opening.js';
 import {
   renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials,
@@ -50,6 +50,19 @@ import { planWalkPath, planStationLoop, resolveStep } from './sim/walk-path.js';
 const params = new URLSearchParams(location.search);
 const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// The title card's little amble for Purl: four stops on the open paving in
+// front of the bench, the red flag and the cup beside the arbor. Every point
+// is walkable ground clear of the props (the first stop sits just outside the
+// bench's keep-out, so she never clips the armrest); she pauses at each one
+// to look at something, pick up the cup, wave or hop, then pads on.
+const TITLE_AMBLE_ROUTE = [
+  { x: -2.85, z: 3.7, pause: 2.2, lookAt: [-5.0, 2.55], action: 'hop' },     // in front of the bench
+  { x: -2.6, z: 3.16, pause: 1.5, lookAt: [-2.05, 2.35], action: 'wave' },   // beside the red flag
+  { x: -0.72, z: 3.18, pause: 2.4, lookAt: [0.25, 3.42], action: 'pickup' }, // by the cup
+  { x: -1.9, z: 3.42, pause: 1.35, lookAt: null, action: 'hop' },            // back toward the arbor
+];
+const TITLE_AMBLE_SPEED = 1.28;
 
 function tabOwnerId() {
   // sessionStorage survives a reload of the same tab, so that tab keeps the
@@ -75,6 +88,7 @@ class RainApp {
     this.audio = new AudioEngine();
     this.state = null;
     this.previewState = null;
+    this.titleAmble = null;
     this.renderer = null;
     this.slots = [];
     this.profile = null;
@@ -111,6 +125,9 @@ class RainApp {
     this.moveClick = null;
     this.moveLoop = false;
     this.moveReplans = 0;
+    // Side of the obstacle a held key is currently sliding around (see
+    // resolveStep's slideHint): { sign, dx, dz } for the heading that chose it.
+    this.slideHint = null;
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
     this.stickBound = false;
@@ -151,10 +168,16 @@ class RainApp {
       this.previewState = createInitialState({ seed: 612, slotId: 'preview' });
       if (this.profile?.settings) Object.assign(this.previewState.settings, structuredClone(this.profile.settings));
       this.applySettingClasses(this.previewState.settings);
+      this.resetTitleAmble();
       this.ui.setLoading(58, 'Waking Purl beneath the bench…');
       this.renderer = new GameRenderer(this.ui.el.world, this.previewState, {
         preserveDrawingBuffer: false,
       });
+      // The renderer's constructor normalises the preview spawn to the west
+      // edge; put Purl back on her title amble and frame the camera on her.
+      this.resetTitleAmble();
+      this.renderer.cameraReady = false;
+      this.renderer.loadRegion('station', this.previewState);
       this.ui.setLoading(84, 'Hanging the red flag…');
       this.bindWindow();
       if (this.qaMode) {
@@ -408,7 +431,7 @@ class RainApp {
         title: 'No living film exists on this device yet',
         tabs: '',
         content: `<div class="empty-state"><strong>Your film comes from a real journey</strong><p>Finish any journey to screen, replay and export its cut here.</p></div>`,
-        footer: `<button class="btn btn-primary" data-panel-action="close">Back to ticket desk</button>`,
+        footer: `<button class="btn btn-primary" data-panel-action="close">Back to title</button>`,
       });
       return;
     }
@@ -454,7 +477,7 @@ class RainApp {
     if (options.first && openingStage(state)?.id === 'wake') {
       setTimeout(() => {
         if (this.state === state && this.view === 'play' && openingStage(state)?.id === 'wake') {
-          this.ui.toast('Purl wakes at the edge of the Last Platform. Something red waits by the old bench.', 'info', 4800);
+          this.ui.toast('Purl wakes at the Last Platform. A red flag waits on the pole.', 'info', 4800);
         }
       }, 500);
     }
@@ -548,9 +571,106 @@ class RainApp {
     this.previewState = createInitialState({ seed: this.state?.seed ?? 612, slotId: 'preview' });
     if (this.profile?.settings) Object.assign(this.previewState.settings, structuredClone(this.profile.settings));
     this.applySettingClasses(this.previewState.settings);
+    this.resetTitleAmble();
     this.renderer.state = this.previewState;
+    // Snap the follow camera to the title amble instead of sweeping across the valley.
+    this.renderer.cameraReady = false;
     this.renderer.loadRegion('station', this.previewState);
     this.ui.showTitle(this.slots);
+  }
+
+  // ---------- Title-screen amble ----------
+  // Purl potters about while the title card is up: she walks between the four
+  // spots above, turns to look at the bench, the flag or the cup, picks
+  // something up, waves at the flag and hops. Time-based and deterministic;
+  // it only runs while `this.view === 'title'` and stops the moment play starts.
+  resetTitleAmble() {
+    const stop = TITLE_AMBLE_ROUTE[0];
+    const player = this.previewState.player;
+    player.x = stop.x;
+    player.z = stop.z;
+    player.yaw = Math.atan2(stop.lookAt[0] - stop.x, stop.lookAt[1] - stop.z);
+    player.carrying = null;
+    // Empty hands until she picks something up on the title card: the play
+    // rule would otherwise raise her arms for the full watering can.
+    if (player.water) {
+      player.water = 0;
+      if (this.previewState.inventory?.tank) this.previewState.inventory.tank.charge = 0;
+    }
+    if (this.previewState.tools) this.previewState.tools.selected = 'pole';
+    this.titleAmble = { leg: 0, phase: 'pause', t: 0, acted: false, carrying: false };
+    return this.titleAmble;
+  }
+
+  stepTitleAmble(dt) {
+    const route = TITLE_AMBLE_ROUTE;
+    const player = this.previewState.player;
+    const amble = this.titleAmble || this.resetTitleAmble();
+    const purl = this.renderer?.purl?.userData;
+    const turn = (target, rate) => {
+      const delta = Math.atan2(Math.sin(target - (player.yaw || 0)), Math.cos(target - (player.yaw || 0)));
+      const turned = (player.yaw || 0) + delta * (1 - Math.exp(-rate * dt));
+      player.yaw = Math.atan2(Math.sin(turned), Math.cos(turned));
+    };
+    amble.t += dt;
+    let vx = 0, vz = 0;
+    if (amble.phase === 'walk') {
+      const from = route[amble.leg];
+      const to = route[(amble.leg + 1) % route.length];
+      const dx = to.x - from.x;
+      const dz = to.z - from.z;
+      const dist = Math.hypot(dx, dz) || 1e-4;
+      const dur = dist / TITLE_AMBLE_SPEED;
+      const u = Math.min(1, amble.t / dur);
+      // Ease in and out of each stroll so she leans into the walk and settles at a stop.
+      const eased = u * u * (3 - 2 * u);
+      player.x = from.x + dx * eased;
+      player.z = from.z + dz * eased;
+      const pace = (6 * u * (1 - u) * dist) / dur;
+      vx = (dx / dist) * pace;
+      vz = (dz / dist) * pace;
+      turn(Math.atan2(dx, dz), 11);
+      if (u >= 1) {
+        amble.leg = (amble.leg + 1) % route.length;
+        amble.phase = 'pause';
+        amble.t = 0;
+        amble.acted = false;
+        amble.carrying = false;
+        if (player.carrying) player.carrying = null;
+      }
+    } else {
+      const stop = route[amble.leg];
+      const next = route[(amble.leg + 1) % route.length];
+      if (stop.lookAt && amble.t < stop.pause - 0.35) {
+        turn(Math.atan2(stop.lookAt[0] - player.x, stop.lookAt[1] - player.z), 7);
+      } else {
+        // Turn toward the next stop just before setting off again.
+        turn(Math.atan2(next.x - player.x, next.z - player.z), 9);
+      }
+      if (!amble.acted && amble.t >= 0.4) {
+        amble.acted = true;
+        if (stop.action === 'pickup') {
+          amble.carrying = true;
+          player.carrying = 'cup';
+          purl?.hop?.();
+        } else if (stop.action === 'wave') {
+          purl?.wave?.();
+        } else if (stop.action === 'hop') {
+          purl?.hop?.();
+        }
+      }
+      if (amble.carrying && amble.t >= 0.4 + 1.25) {
+        amble.carrying = false;
+        if (player.carrying) player.carrying = null;
+        purl?.hop?.();
+      }
+      if (amble.t >= stop.pause) {
+        amble.phase = 'walk';
+        amble.t = 0;
+        amble.acted = false;
+      }
+    }
+    return { vx, vz };
   }
 
   // ---------- Main loop and play ----------
@@ -565,7 +685,8 @@ class RainApp {
         this.updateFilm(realDt);
       } else if (this.view === 'title') {
         this.visualTime += realDt;
-        this.renderer.update(this.visualTime, realDt, this.previewState, { vx: 0, vz: 0 });
+        const input = this.stepTitleAmble(realDt);
+        this.renderer.update(this.visualTime, realDt, this.previewState, input);
       } else if (this.view === 'play') {
         const paused = Boolean(this.panelKind || this.ui.isDialogueOpen() || this.signalPromptOpen);
         if (!paused) {
@@ -669,7 +790,22 @@ class RainApp {
       // One resolved step: the Last Platform seam wrap, axis slides around
       // gates and beds, a head-on edge around the face of an object, and an
       // escape when Purl's current spot is itself blocked (see resolveStep).
-      const step = resolveStep(world, { x: oldX, z: oldZ }, { x: oldX + dx, z: oldZ + dz }, state);
+      // While the heading holds, keep the side the last head-on slide chose so
+      // a held key cannot flip-flop between two neighbouring blockers; a free
+      // step or a turn drops the hint.
+      const stepLen = Math.hypot(dx, dz);
+      let slideHint = 0;
+      if (stepLen > 1e-6 && this.slideHint) {
+        const along = (dx * this.slideHint.dx + dz * this.slideHint.dz) / stepLen;
+        if (along > 0.9) slideHint = this.slideHint.sign;
+        else this.slideHint = null;
+      }
+      const step = resolveStep(world, { x: oldX, z: oldZ }, { x: oldX + dx, z: oldZ + dz }, state, { slideHint });
+      if (step.slid && step.slideSign && stepLen > 1e-6) {
+        this.slideHint = { sign: step.slideSign, dx: dx / stepLen, dz: dz / stepLen };
+      } else if (!(step.blocked && step.moved === 0)) {
+        this.slideHint = null;
+      }
       const nx = step.x, nz = step.z;
       const wrapDx = step.wrapDx || 0;
       state.player.x = nx;
@@ -723,6 +859,11 @@ class RainApp {
     const tick = tickWorld(state, dt);
     this.processWorldEvents(tick.events || []);
     if (!wasSignal && state.calendar.signalPending && !state.engine.lastEveningBegun) {
+      this.openSignalPrompt();
+    }
+    // First evening: the 18:12 ceremony opens once Purl reaches the flag.
+    if (state.calendar.signalPending && !state.station.firstEveningResolved
+      && !this.signalPromptOpen && !this.ui.isDialogueOpen() && !this.panelKind && nearFlag(state)) {
       this.openSignalPrompt();
     }
     this.applyWeatherExposure(dt);
@@ -998,10 +1139,25 @@ class RainApp {
     else if (pick === 'wait') this.ui.toast('Sixty steps a second. Nothing changes.', 'info');
   }
 
-  openSignalPrompt() {
+  openSignalPrompt({ walk = false } = {}) {
     if (this.signalPromptOpen || this.qaMode) return;
     if (this.panelKind) this.closePanel();
     if (this.ui.isDialogueOpen()) return;
+    const state = this.state;
+    // The first 18:12 is a small ceremony at the pole. If Purl is elsewhere,
+    // do not offer the choices from afar: point her to the flag (and walk
+    // there when the banner button asks) so the guide, the banner and the
+    // dialogue all agree. The prompt opens on arrival (see stepPlay).
+    if (state?.calendar?.signalPending && !state?.station?.firstEveningResolved && !nearFlag(state)) {
+      const flagAnchor = this.renderer.anchors?.['station:flag'];
+      if (walk && flagAnchor) {
+        this.setMoveTarget(flagAnchor.x, flagAnchor.z, { loop: false, silent: true });
+        this.ui.toast('18:12. Walking to the red flag.', 'info', 3000);
+      } else {
+        this.ui.toast('18:12. Walk to the red flag.', 'info', 3600);
+      }
+      return;
+    }
     this.signalPromptOpen = true;
     this.flushInput();
     this.ui.showDialogue({
@@ -1062,7 +1218,11 @@ class RainApp {
     const x = state.player.x, z = state.player.z;
     // Nearest garden square takes priority when physically close.
     if (state.player.region === 'station') {
-      let nearest = null, best = 1.48;
+      // The raised beds are solid, so the closest a body can stand to a square
+      // centre is ~1.3-1.45 m. Give each square a reach of 1.95 m so every rim
+      // (north, west, east and south) offers its own Plant / Water / Harvest
+      // prompt, not just the north edge right in front of squares 1 and 2.
+      let nearest = null, best = 1.95;
       for (const plot of state.plots) {
         if (!plot.unlocked) continue;
         const d = Math.hypot(x - plot.x, z - plot.z);
@@ -1145,6 +1305,16 @@ class RainApp {
           detail: primary.detail,
         };
       }
+    }
+    if (!openingDone(state) && !this.openingAllows('journal')) {
+      // Before the route board unlocks the journal, point at the current
+      // opening verb instead of inviting a journal the player cannot open yet.
+      const goal = openingGoal(state);
+      return {
+        kind: 'none',
+        label: goal ? `Follow the glow • ${goal.title}` : 'Follow the glowing mark',
+        shortLabel: 'Use', glyph: '✦', enabled: false,
+      };
     }
     return { kind: 'none', label: 'Walk to a glint or open the journal', shortLabel: 'Use', glyph: '✦', enabled: false };
   }
@@ -2372,7 +2542,7 @@ class RainApp {
       return;
     }
     if (state.calendar.signalPending) {
-      this.openSignalPrompt();
+      this.openSignalPrompt({ walk: true });
       return;
     }
     this.runCommand({ type: 'interact', anchor: 'flag', choice: 'flag_inspect' });
@@ -2554,6 +2724,7 @@ class RainApp {
     this.moveClick = null;
     this.moveLoop = false;
     this.moveReplans = 0;
+    this.slideHint = null;
     this.renderer?.setTargetMarker?.(NaN, NaN);
   }
 

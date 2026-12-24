@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#17253e">
-  <meta name="description" content="The Rain Stops Here — a local Three.js farming adventure about a small stationkeeper, an empty railway, and a valley that answers in its own time.">
+  <meta name="description" content="The Rain Stops Here: a local Three.js farming adventure about a small stationkeeper, an empty railway, and a valley that answers in its own time.">
   <title>The Rain Stops Here</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2320213b'/%3E%3Cpath d='M31 52V17' stroke='%23e2ac52' stroke-width='5'/%3E%3Cpath d='M32 19l23 6-9 7 10 8-24-2z' fill='%23e64632'/%3E%3Ccircle cx='29' cy='12' r='6' fill='%23f2dfbb'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/styles.css">
@@ -35,24 +35,22 @@
 
     <section id="title-screen" class="title-screen" hidden>
       <div class="title-copy">
-        <span class="eyebrow">A small stationkeeper • an empty railway • a living valley</span>
         <h1>The Rain<br><em>Stops Here</em></h1>
-        <p class="title-lede">Every evening at 6:12, a small creature raises a red flag for a train that has not arrived in three hundred years.</p>
+        <p class="title-lede">Every evening at <span class="lede-time">6:12</span>, a small creature raises a red flag for a train that has not arrived in three hundred years.</p>
         <div class="title-actions">
-          <button id="btn-continue" class="btn btn-primary" hidden>Continue journey</button>
-          <button id="btn-new" class="btn btn-primary">New journey</button>
-          <button id="btn-title-film" class="btn">Film room</button>
-          <button id="btn-title-settings" class="btn btn-quiet">Settings</button>
+          <div class="title-actions-row title-actions-main">
+            <button id="btn-continue" class="btn btn-primary" hidden>Continue journey</button>
+            <button id="btn-new" class="btn btn-primary">New journey</button>
+          </div>
+          <div class="title-actions-row title-actions-aside">
+            <button id="btn-title-film" class="btn">Film room</button>
+            <button id="btn-title-settings" class="btn btn-quiet">Settings</button>
+          </div>
         </div>
         <div class="title-foot">
           <span>Offline • local saves • no account</span>
           <button id="btn-memorials" class="link-btn">Memorials</button>
         </div>
-      </div>
-      <div class="title-stamp" aria-hidden="true">
-        <span>18:12</span>
-        <i></i>
-        <b>Platform 1</b>
       </div>
     </section>
 
@@ -79,17 +77,18 @@
 
       <div class="hud-top-right">
         <div class="hud-buttons">
-          <button class="icon-btn" data-caption="Journal" data-qa="journal" id="btn-journal" aria-label="Open journal (J)" title="Journal — J"><span class="icon-slot" data-icon="journal"></span><kbd>J</kbd></button>
-          <button class="icon-btn" data-caption="Map" id="btn-map" aria-label="Open map (M)" title="Map — M"><span class="icon-slot" data-icon="map"></span><kbd>M</kbd></button>
-          <button class="icon-btn" data-caption="Build" id="btn-build" aria-label="Open building plans (B)" title="Build — B"><span class="icon-slot" data-icon="build"></span><kbd>B</kbd></button>
-          <button class="icon-btn" data-caption="Pause" id="btn-pause" aria-label="Pause (Esc)" title="Pause — Esc"><span class="icon-slot" data-icon="pause"></span><kbd>Esc</kbd></button>
+          <button class="icon-btn" data-caption="Journal" data-qa="journal" id="btn-journal" aria-label="Open journal (J)" title="Journal (J)"><span class="icon-slot" data-icon="journal"></span><kbd>J</kbd></button>
+          <button class="icon-btn" data-caption="Map" id="btn-map" aria-label="Open map (M)" title="Map (M)"><span class="icon-slot" data-icon="map"></span><kbd>M</kbd></button>
+          <button class="icon-btn" data-caption="Build" id="btn-build" aria-label="Open building plans (B)" title="Build (B)"><span class="icon-slot" data-icon="build"></span><kbd>B</kbd></button>
+          <button class="icon-btn" data-caption="Pause" id="btn-pause" aria-label="Pause (Esc)" title="Pause (Esc)"><span class="icon-slot" data-icon="pause"></span><kbd>Esc</kbd></button>
         </div>
         <div id="opening-guide" class="opening-guide" hidden aria-live="polite">
           <span id="opening-icon" class="opening-icon" aria-hidden="true"></span>
           <div class="opening-copy">
             <span id="opening-kicker" class="opening-kicker">FIRST STEPS • 1/12</span>
-            <strong id="opening-title">Walk the platform</strong>
-            <small id="opening-hint">W A S D, arrows or click the tiles</small>
+            <strong id="opening-title" class="opening-title">Walk the platform</strong>
+            <small id="opening-why" class="opening-why" hidden></small>
+            <small id="opening-hint" class="opening-hint">W A S D, arrows or click the tiles</small>
             <span class="opening-bar"><i id="opening-progress"></i></span>
           </div>
         </div>
@@ -120,7 +119,7 @@
         <button id="context-primary" class="context-primary" aria-label="Use nearby object">
           <kbd>E</kbd><span id="context-label">Look around</span>
         </button>
-        <button id="context-more" class="context-more" aria-label="Show all actions" title="All actions — C">
+        <button id="context-more" class="context-more" aria-label="Show all actions" title="All actions (C)">
           <span class="icon-slot" data-icon="more"></span>
         </button>
       </div>

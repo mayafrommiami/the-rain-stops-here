@@ -65,6 +65,7 @@ test('the opening advances beat by beat on the real simulation flags', () => {
     assert.equal(goal.id, id);
     assert.equal(goal.index, before + 1);
     assert.ok(goal.title.length <= 30 && goal.hint.length <= 48, `${id} copy stays terse`);
+    assert.ok(goal.why && goal.why.length <= 46, `${id} says what the chore is for in one tiny line`);
     const res = advanceOpening(s);
     assert.deepEqual(res.finished, [], `${id} does not complete on its own`);
     BEAT_SIGNALS[id](s);
@@ -203,6 +204,7 @@ test('the 18:12 goal carries a live countdown and pulses when the signal lands',
   assert.equal(g.pulse, true);
   assert.equal(g.countdown, 0);
   assert.match(g.hint, /Press E at the flag/);
+  assert.match(g.why, /raise the flag/i);
   // resolving the signal with any of the three answers advances the beat
   for (const action of ['observe', 'decline']) {
     const t = fresh();

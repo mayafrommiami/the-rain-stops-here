@@ -466,3 +466,275 @@ test('resolveStep: the station seam wraps, and a blocked landing does not', () =
   assert.equal(terrace.x, 24.03);
   assert.equal(terraceWorld.isWalkable(terrace.x, terrace.z), true);
 });
+
+// ---------------------------------------------------------------------------
+// The station's keeper cemetery, fence gate and the colliders around the
+// Kettle house, bench, sign and lantern post. Mirrors the walk rects and
+// obstacles in site/src/render/open-world.js (OBSTACLE_RADIUS 0.36).
+
+function makeStationWorld() {
+  const R = 0.36;
+  const areas = [
+    { minX: -19.0, maxX: 24.0, minZ: -0.8, maxZ: 6.05 },
+    { minX: -19.4, maxX: 18.5, minZ: 5.75, maxZ: 11.5 },
+    { minX: -12.45, maxX: -11.2, minZ: 11.3, maxZ: 12.25 },
+    { minX: -16.4, maxX: -10.9, minZ: 12.15, maxZ: 14.45 },
+  ];
+  const circles = [
+    ['flag', -2.05, 2.35, 0.14], ['cup', 0.25, 3.42, 0.38], ['plant', 1.84, 3.42, 0.64],
+    ['greenhouse', 13.8, 8.45, 2.0], ['benchTest', -1.0, 8.8, 1.15],
+    ['mapBoard', -11.6, 3.42, 0.72], ['calibration', -17.85, 7.7, 0.85], ['ferry', 18.2, 1.2, 1.0],
+    ...[6.91, 8.79].flatMap((x) => [3.22, 4.88, 6.77, 8.43].map((z) => ['plot', x, z, 0.62])),
+    ['lampPostW', -11.78, 4.68, 0.22], ['lampPostBench', -3.58, 4.98, 0.22],
+    ['lampPostBeds', 9.02, 6.18, 0.22], ['lampPostE', 15.62, 3.38, 0.22], ['clock', -9.9, 1.15, 0.36],
+    ['signPostW', -3.42, 2.72, 0.12], ['signPostE', 0.22, 2.72, 0.12],
+    ['hatch', -7.2, 4.25, 0.62], ['drawer', -7.2, 4.8, 0.42], ['keeperStool', -8.4, 9.08, 0.2],
+    ['gatePostW', -13.13, 11.86, 0.11], ['gatePostE', -10.99, 11.9, 0.11],
+    ['stone1', -16.15, 13.35, 0.23], ['stone2', -15.5, 13.9, 0.21], ['stone3', -14.75, 13.25, 0.26],
+    ['stone4', -14.0, 13.8, 0.2], ['stone5', -13.25, 13.3, 0.24], ['stone6', -12.55, 13.85, 0.2],
+    ['stone7', -11.85, 13.41, 0.23], ['cross1', -15.27, 13.17, 0.16], ['cross2', -12.87, 13.57, 0.16],
+    ['cairn', -13.75, 14.17, 0.33],
+  ];
+  const rects = [
+    { id: 'canopyPillarW', minX: -16.48, maxX: -15.52, minZ: -0.08, maxZ: 0.88 },
+    { id: 'canopyPillar', minX: -7.98, maxX: -7.02, minZ: 2.12, maxZ: 3.08 },
+    { id: 'canopyPillarMid', minX: 3.02, maxX: 3.98, minZ: 1.92, maxZ: 2.88 },
+    { id: 'canopyPillarE', minX: 14.52, maxX: 15.48, minZ: 0.52, maxZ: 1.48 },
+    { id: 'bench', minX: -6.37, maxX: -3.62, minZ: 1.81, maxZ: 3.14 },
+    { id: 'kettleBackWall', minX: -12.0, maxX: -4.4, minZ: 6.7, maxZ: 7.5 },
+    { id: 'kettleSideWallW', minX: -12.0, maxX: -11.2, minZ: 6.7, maxZ: 9.5 },
+    { id: 'kettleSideWallE', minX: -5.2, maxX: -4.4, minZ: 6.7, maxZ: 9.5 },
+    { id: 'kettleWallW', minX: -12.0, maxX: -7.815, minZ: 9.3, maxZ: 9.5 },
+    { id: 'kettleWallE', minX: -6.385, maxX: -4.4, minZ: 9.3, maxZ: 9.5 },
+    { id: 'kitchenBay', minX: -10.15, maxX: -8.85, minZ: 9.5, maxZ: 10.27 },
+    { id: 'keeperStove', minX: -10.96, maxX: -10.08, minZ: 7.59, maxZ: 8.21 },
+    { id: 'keeperBunk', minX: -9.93, maxX: -8.03, minZ: 7.52, maxZ: 8.16 },
+    { id: 'keeperTable', minX: -9.37, maxX: -8.75, minZ: 8.55, maxZ: 8.97 },
+    { id: 'keeperChest', minX: -5.95, maxX: -5.33, minZ: 8.07, maxZ: 8.97 },
+  ];
+  const solid = [
+    { minX: 5.68, maxX: 10.02, minZ: 2.12, maxZ: 5.98 },
+    { minX: 5.68, maxX: 10.02, minZ: 5.68, maxZ: 9.52 },
+  ];
+  return {
+    isWalkable(x, z) {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+      if (!areas.some((a) => x >= a.minX - 0.05 && x <= a.maxX + 0.05 && z >= a.minZ - 0.05 && z <= a.maxZ + 0.05)) return false;
+      for (const [, ox, oz, r] of circles) if (Math.hypot(x - ox, z - oz) < r + R) return false;
+      for (const r of rects) {
+        if (x >= r.minX - R && x <= r.maxX + R && z >= r.minZ - R && z <= r.maxZ + R) return false;
+      }
+      for (const r of solid) if (x >= r.minX - 0.16 && x <= r.maxX + 0.16 && z >= r.minZ - 0.16 && z <= r.maxZ + 0.16) return false;
+      return true;
+    },
+  };
+}
+
+// True when a leg crosses the fence line (z 11.88) through the gate span.
+function passesGate(points, gateMinX = -12.5, gateMaxX = -11.15, fenceZ = 11.88) {
+  for (let i = 1; i < points.length; i += 1) {
+    const a = points[i - 1], b = points[i];
+    if ((a.z - fenceZ) * (b.z - fenceZ) > 0 || a.z === b.z) continue;
+    const t = (fenceZ - a.z) / (b.z - a.z);
+    const x = a.x + (b.x - a.x) * t;
+    if (x >= gateMinX && x <= gateMaxX) return true;
+  }
+  return false;
+}
+
+test('station cemetery: the broken fence gap is the only way into the keeper yard', () => {
+  const w = makeStationWorld();
+  // The fence line blocks everywhere except the gate; the gate itself is open.
+  assert.equal(w.isWalkable(-14.0, 11.88), false, 'fence blocks west of the gate');
+  assert.equal(w.isWalkable(-9.0, 11.88), false, 'fence blocks east of the gate');
+  assert.equal(w.isWalkable(-10.4, 11.88), false, 'east gate post blocks');
+  assert.equal(w.isWalkable(-11.8, 11.88), true, 'gate centre is open');
+  assert.equal(w.isWalkable(-12.0, 11.2), true, 'terrace approach to the gate');
+  assert.equal(w.isWalkable(-12.0, 12.2), true, 'gate mouth into the yard');
+  assert.equal(w.isWalkable(-12.0, 12.5), true, 'yard lane behind the fence');
+  // Tight yard bounds: no wandering into the void beyond the stones.
+  assert.equal(w.isWalkable(-17.2, 12.5), false, 'west of the yard');
+  assert.equal(w.isWalkable(-13.0, 15.2), false, 'south of the yard');
+  assert.equal(w.isWalkable(-10.2, 12.5), false, 'east of the yard');
+  // Headstones, crosses and cairn are body-sized obstacles.
+  for (const [x, z] of [
+    [-16.15, 13.35], [-15.5, 13.9], [-14.75, 13.25], [-14.0, 13.8], [-13.25, 13.3],
+    [-12.55, 13.85], [-11.85, 13.41], [-15.27, 13.17], [-12.87, 13.57], [-13.75, 14.17],
+  ]) {
+    assert.equal(w.isWalkable(x, z), false, `stone, cross or cairn at ${x},${z} blocks`);
+  }
+  // The stepping stones from the gap up to the row and the yard lane stay open.
+  for (const [x, z] of [[-11.72, 12.0], [-11.95, 12.35], [-12.35, 12.6], [-12.85, 12.78], [-14.2, 12.5], [-15.5, 12.5], [-16.0, 12.45]]) {
+    assert.equal(w.isWalkable(x, z), true, `stepping path / yard lane at ${x},${z} stays walkable`);
+  }
+});
+
+test('station cemetery: click-to-move walks around the house to the yard and back', () => {
+  const w = makeStationWorld();
+  const yard = { x: -14.2, z: 12.55 };
+  const starts = [{ x: -8.0, z: 10.6 }, { x: -7.1, z: 10.3 }, { x: -13.0, z: 8.5 }, { x: -11.7, z: 11.45 }, { x: -16.75, z: 2.95 }];
+  for (const start of starts) {
+    const plan = planWalkPath(w, start, yard, {});
+    assert.equal(plan.ok, true, `route from ${start.x},${start.z}`);
+    assert.equal(plan.snapped, false);
+    assertWalkablePath(w, start, plan.path, yard);
+    assert.ok(passesGate([start, ...plan.path]), `route from ${start.x},${start.z} slips through the gate`);
+  }
+  // Back again: the yard to the bench and flag side of the platform.
+  const back = planWalkPath(w, yard, { x: -2.6, z: 3.3 }, {});
+  assert.equal(back.ok, true);
+  assert.equal(back.snapped, false);
+  assertWalkablePath(w, yard, back.path, { x: -2.6, z: 3.3 });
+  assert.ok(passesGate([yard, ...back.path]), 'the return route slips back through the gate');
+  // Around the west side of the house to the gate and back.
+  const west = planWalkPath(w, { x: -13.0, z: 8.5 }, { x: -11.7, z: 12.0 }, {});
+  assert.equal(west.ok, true);
+  assertWalkablePath(w, { x: -13.0, z: 8.5 }, west.path, { x: -11.7, z: 12.0 });
+  // Clicking a headstone walks up to its edge instead of pushing into it.
+  const stone = { x: -13.25, z: 13.3 };
+  const tap = planWalkPath(w, { x: -11.7, z: 11.2 }, stone, {});
+  assert.equal(tap.ok, true);
+  assert.equal(tap.snapped, true);
+  assert.equal(w.isWalkable(tap.goal.x, tap.goal.z), true);
+  const d = Math.hypot(tap.goal.x - stone.x, tap.goal.z - stone.z);
+  assert.ok(d >= 0.55 && d <= 1.6, `stops beside the headstone (${d.toFixed(2)} m away)`);
+  assertWalkablePath(w, { x: -11.7, z: 11.2 }, tap.path, tap.goal, { tol: 0.01 });
+});
+
+test('station colliders: bench lane, house walls, doorway and sign posts leave real lanes', () => {
+  const w = makeStationWorld();
+  // Bench and lantern post: a ~0.93 m lane, and no pillar-bench slit.
+  assert.equal(w.isWalkable(-5.0, 2.55), false, 'bench seat is solid');
+  assert.equal(w.isWalkable(-5.9, 3.0), false, 'bench armrest end is solid');
+  assert.equal(w.isWalkable(-6.6, 2.6), false, 'no slit between pillar and bench');
+  assert.equal(w.isWalkable(-4.35, 4.05), true, 'centre of the bench-pole lane');
+  assert.equal(w.isWalkable(-4.4, 5.2), true, 'lane south of the pole to the house back');
+  // Behind the house: the strip between the back wall and the platform is open.
+  assert.equal(w.isWalkable(-7.1, 6.1), true, 'behind the house, behind the drawer');
+  assert.equal(w.isWalkable(-10.2, 6.1), true, 'behind the house, west side');
+  assert.equal(w.isWalkable(-7.1, 5.3), false, 'drawer front is solid');
+  assert.equal(w.isWalkable(-7.1, 6.6), false, 'back wall is solid');
+  // Front of the house: the kitchen bay no longer pinches the front strip shut.
+  assert.equal(w.isWalkable(-9.85, 11.0), true, 'front strip past the kitchen bay');
+  assert.equal(w.isWalkable(-9.85, 10.1), false, 'kitchen bay is solid');
+  // Arched doorway: in and out, furniture solid, standing area open.
+  assert.equal(w.isWalkable(-7.1, 9.5), true, 'through the door');
+  assert.equal(w.isWalkable(-6.7, 9.5), false, 'front wall east of the door');
+  assert.equal(w.isWalkable(-7.6, 9.5), false, 'front wall west of the door');
+  assert.equal(w.isWalkable(-7.1, 8.6), true, 'inside the keeper room');
+  assert.equal(w.isWalkable(-8.7, 8.7), false, 'side table is solid');
+  assert.equal(w.isWalkable(-9.0, 7.9), false, 'bunk is solid');
+  // Sign posts are solid; the lane between the left post and the flag stays open.
+  assert.equal(w.isWalkable(-3.42, 2.72), false, 'left sign post');
+  assert.equal(w.isWalkable(0.22, 2.72), false, 'right sign post');
+  assert.equal(w.isWalkable(-2.8, 2.72), true, 'lane between the left post and the flag');
+  assert.equal(w.isWalkable(-2.05, 2.35), false, 'flag socket');
+  assert.equal(w.isWalkable(-2.6, 3.3), true, 'south of the flag');
+});
+
+test('resolveStep: slideHint keeps a held key rounding one side of the pole instead of flip-flopping', () => {
+  // A pole (keep-out 0.58 m) with the bench on its north side and the house
+  // back wall on its south side: both runs along the tangent are nearly equal,
+  // so a stateless resolver flips side every frame and hammers in place.
+  const pole = { x: 0, z: 0, r: 0.58 };
+  const walls = [
+    { minX: -2.6, maxX: 0.22, minZ: -6, maxZ: -1.4 },
+    { minX: -6, maxX: -0.22, minZ: 1.36, maxZ: 6 },
+  ];
+  const world = {
+    isWalkable(x, z) {
+      if (x < -8 || x > 8 || z < -6 || z > 6) return false;
+      for (const w of walls) if (x >= w.minX && x <= w.maxX && z >= w.minZ && z <= w.maxZ) return false;
+      return Math.hypot(x - pole.x, z - pole.z) >= pole.r;
+    },
+  };
+  // Mirrors main.js: remember the slide side while the heading holds; drop it
+  // on a free step or a turn, keep it through a hold.
+  const hold = (useHint, frames = 120, step = 0.04) => {
+    let p = { x: -1.2, z: -0.1 }, hint = null;
+    const trace = [{ ...p }];
+    for (let f = 0; f < frames; f += 1) {
+      let slideHint = 0;
+      if (useHint && hint) slideHint = hint.sign;
+      const r = resolveStep(world, p, { x: p.x + step, z: p.z }, {}, { slideHint });
+      if (useHint) {
+        if (r.slid && r.slideSign) hint = { sign: r.slideSign };
+        else if (!(r.blocked && r.moved === 0)) hint = null;
+      }
+      p = { x: r.x, z: r.z };
+      trace.push({ ...p });
+    }
+    let flips = 0, prev = null;
+    for (let i = 1; i < trace.length; i += 1) {
+      const dx = trace[i].x - trace[i - 1].x, dz = trace[i].z - trace[i - 1].z;
+      const d = Math.hypot(dx, dz);
+      if (d > 1e-5 && prev) {
+        const dot = (dx * prev[0] + dz * prev[1]) / (d * Math.hypot(prev[0], prev[1]));
+        if (dot < -0.2) flips += 1;
+      }
+      if (d > 1e-5) prev = [dx, dz];
+    }
+    return { end: p, flips };
+  };
+  const stateless = hold(false);
+  assert.ok(stateless.flips > 20, `without a hint the held key flip-flops (${stateless.flips} reversals)`);
+  assert.ok(Math.abs(stateless.end.x + 0.6) < 0.1, 'and never gets past the pole');
+  const hinted = hold(true);
+  assert.equal(hinted.flips, 0, 'with a kept hint the slide never reverses');
+  assert.ok(hinted.end.x > 2.5, `the held key rounds the pole and continues east (x=${hinted.end.x.toFixed(2)})`);
+  // Turning or freeing the step drops the hint, so the resolver is still free
+  // to slide the other way next time.
+  const free = resolveStep(world, { x: -2, z: 0 }, { x: -1.96, z: 0 }, {}, { slideHint: 1 });
+  assert.equal(free.slid, false);
+  assert.equal(free.slideSign, 0);
+  const onPole = { x: -0.58 * Math.cos(0.35), z: 0.58 * Math.sin(0.35) };
+  const turned = resolveStep(world, onPole, { x: onPole.x, z: onPole.z - 0.04 }, {}, { slideHint: -1 });
+  assert.equal(turned.slid, true);
+  assert.equal(turned.slideSign, -1, 'an explicit hint pins the slide side');
+  const wrongHint = resolveStep(world, onPole, { x: onPole.x, z: onPole.z - 0.04 }, {}, { slideHint: 1 });
+  assert.equal(wrongHint.slid, false, 'a hint that cannot slide holds instead of flipping to the other side');
+  assert.equal(wrongHint.blocked, true);
+});
+
+test('resolveStep: a follower grazing a wall corner slides back out around it instead of crawling', () => {
+  // The QA route from the kettle door to the map board turns north at the
+  // west-front corner of the house (keep-out x -12.36..-7.455, z 8.94..9.86).
+  // The click-path follower only heads for its next waypoint when it is within
+  // 0.2 m, which used to leave it 0.1 m east of the corner: the old axis
+  // slide then kept a 0.001 m west component per frame and crawled until the
+  // stall timer cleared the move. It must slide west at full pace instead.
+  const wall = { minX: -12.36, maxX: -7.455, minZ: 8.94, maxZ: 9.86 };
+  const world = {
+    isWalkable(x, z) {
+      if (x < -19 || x > 24 || z < -0.8 || z > 11.5) return false;
+      return !(x >= wall.minX && x <= wall.maxX && z >= wall.minZ && z <= wall.maxZ);
+    },
+  };
+  const target = { x: -12.4, z: 4.4 };
+  let p = { x: -12.254, z: 9.889 };
+  let hint = null;
+  const dt = 1 / 60, speed = 2.8;
+  for (let f = 0; f < 60; f += 1) {
+    const dxw = target.x - p.x, dzw = target.z - p.z;
+    const dist = Math.hypot(dxw, dzw);
+    const step = Math.min(dist, speed * dt);
+    const dx = dxw / dist * step, dz = dzw / dist * step;
+    const len = Math.hypot(dx, dz);
+    let slideHint = 0;
+    if (hint) {
+      const along = (dx * hint.dx + dz * hint.dz) / len;
+      if (along > 0.9) slideHint = hint.sign; else hint = null;
+    }
+    const r = resolveStep(world, p, { x: p.x + dx, z: p.z + dz }, {}, { slideHint });
+    if (f === 0) {
+      assert.equal(r.slid, true, 'the first blocked step slides');
+      assert.equal(r.slideSign, -1, 'the slide leans west, toward the waypoint');
+      assert.ok(Math.abs(r.x - p.x) > step * 0.8, 'and keeps full pace instead of a 0.001 m crawl');
+    }
+    if (r.slid && r.slideSign) hint = { sign: r.slideSign, dx: dx / len, dz: dz / len };
+    else if (!(r.blocked && r.moved === 0)) hint = null;
+    assert.equal(world.isWalkable(r.x, r.z), true, 'never ends inside the wall');
+    p = { x: r.x, z: r.z };
+  }
+  assert.ok(p.z < 8.5, `clears the corner and walks north (z=${p.z.toFixed(2)})`);
+});

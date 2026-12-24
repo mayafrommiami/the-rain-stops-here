@@ -424,7 +424,7 @@ export function planStationLoop(world, start, click, state, options = {}) {
 // (optionally) world.wrapStationMove.
 //
 //   resolveStep(world, from, to, state, options?) -> {
-//     x, z, wrapDx, moved, blocked, wrapped, slid, depenetrated
+//     x, z, wrapDx, moved, blocked, wrapped, slid, depenetrated, slideSign
 //   }
 //
 // The desired step is from -> to. The resolver returns the position actually
@@ -435,11 +435,24 @@ export function planStationLoop(world, start, click, state, options = {}) {
 // freezing. wrapDx is non-zero when the step crossed the Last Platform seam
 // (the returned x already includes the wrap; subtract wrapDx for the walked
 // distance, exactly as the renderer does).
+//
+// options.slideHint (+1 or -1) keeps a head-on slide on the side chosen on the
+// previous frame: while a key is held into an obstacle, the same rotational
+// side of the heading is kept, so the slide cannot flip-flop between two
+// neighbouring blockers (the bench / lantern post / house wall pocket) when
+// the two sides' clear runs differ by one probe. slideSign reports the side
+// that was taken (+1 = heading rotated by +90 degrees, -1 = by -90 degrees, 0
+// for full steps, axis slides, escapes and holds) so the caller can feed it
+// back as the next hint; change the heading or free the step to drop it.
 export const STEP_SLIP = 0.045;
 export const STEP_DEPENETRATE_RADIUS = 1.6;
 // Spacing of the along-the-face clearance probe used when a head-on step is
 // blocked (see resolveStep step 5).
 export const STEP_SLIDE_PROBE = 0.09;
+// Minimum share of the step an axis slide must keep to count as a slide;
+// thinner component slides hand over to the full-step head-on fan instead.
+export const STEP_SLIDE_MIN = 0.4;
+export const STEP_SLIDE_HINT = 'slideHint';
 
 function nearestWalkable(canWalk, x, z, maxRadius) {
   for (let r = 0.12; r <= maxRadius + 1e-9; r += 0.12) {
@@ -460,7 +473,7 @@ function nearestWalkable(canWalk, x, z, maxRadius) {
 
 export function resolveStep(world, from, to, state, options = {}) {
   const hold = (extra = {}) => ({
-    x: from.x, z: from.z, wrapDx: 0, moved: 0, blocked: false, wrapped: false, slid: false, depenetrated: false, ...extra,
+    x: from.x, z: from.z, wrapDx: 0, moved: 0, blocked: false, wrapped: false, slid: false, depenetrated: false, slideSign: 0, ...extra,
   });
   if (!finitePoint(from) || !finitePoint(to)) return hold({ blocked: true });
   if (!world || typeof world.isWalkable !== 'function') return hold({ blocked: true });
@@ -486,7 +499,7 @@ export function resolveStep(world, from, to, state, options = {}) {
     if (k >= 1 && !canWalk(nx, nz)) return hold({ blocked: true });
     return {
       x: nx, z: nz, wrapDx: 0, moved: Math.min(ed, reach), blocked: true,
-      wrapped: false, slid: false, depenetrated: true,
+      wrapped: false, slid: false, depenetrated: true, slideSign: 0,
     };
   }
 
@@ -497,27 +510,32 @@ export function resolveStep(world, from, to, state, options = {}) {
     if (wrap && Number.isFinite(wrap.x) && Number.isFinite(wrap.dx) && canWalk(wrap.x, to.z)) {
       return {
         x: wrap.x, z: to.z, wrapDx: wrap.dx, moved: Math.hypot(wrap.x - wrap.dx - from.x, to.z - from.z),
-        blocked: false, wrapped: true, slid: false, depenetrated: false,
+        blocked: false, wrapped: true, slid: false, depenetrated: false, slideSign: 0,
       };
     }
   }
 
   // 3) The full step.
   if (canWalk(to.x, to.z)) {
-    return { x: to.x, z: to.z, wrapDx: 0, moved: stepLen, blocked: false, wrapped: false, slid: false, depenetrated: false };
+    return { x: to.x, z: to.z, wrapDx: 0, moved: stepLen, blocked: false, wrapped: false, slid: false, depenetrated: false, slideSign: 0 };
   }
 
   // 4) Axis-separated slide: keep whichever component still fits (try the
-  //    larger component first so a shallow push glides along the wall).
+  //    larger component first so a shallow push glides along the wall). A
+  //    component worth less than STEP_SLIDE_MIN of the step is not a slide:
+  //    a press 89 degrees into a wall would otherwise crawl sideways at a
+  //    hundredth of a metre a frame (and never trip the head-on fan below),
+  //    which is how a click-to-move follower grazing a corner used to stall.
   const ax = Math.abs(dx), az = Math.abs(dz);
   const slides = [];
   if (ax > 1e-6) slides.push([dx, 0, ax]);
   if (az > 1e-6) slides.push([0, dz, az]);
   slides.sort((a, b) => b[2] - a[2]);
   for (const [mx, mz, len] of slides) {
+    if (len < stepLen * STEP_SLIDE_MIN) continue;
     const nx = from.x + mx, nz = from.z + mz;
     if (canWalk(nx, nz)) {
-      return { x: nx, z: nz, wrapDx: 0, moved: len, blocked: true, wrapped: false, slid: true, depenetrated: false };
+      return { x: nx, z: nz, wrapDx: 0, moved: len, blocked: true, wrapped: false, slid: true, depenetrated: false, slideSign: 0 };
     }
   }
 
@@ -526,9 +544,16 @@ export function resolveStep(world, from, to, state, options = {}) {
   //    old fixed ±0.045 / ±0.09 nudges either stayed inside the blocker's
   //    padded shadow (a pillar) or bounced back and forth between two
   //    blockers in a narrow pocket. Instead, a small fan of heading-relative
-  //    slides is offered and the side with the longer clear run along the
-  //    face wins (ties go to the first), so holding a direction walks Purl
-  //    steadily around the obstacle and past it.
+  //    slides is offered. Without a hint the side with the longer clear run
+  //    along the face wins; when the two runs tie, the side that leans the
+  //    same way as the heading wins (a follower cutting a corner keeps
+  //    sliding back out toward its waypoint instead of away from it), and a
+  //    pure-axis press still takes the +90° side. With options.slideHint the
+  //    hinted side is tried first and wins whenever it is walkable, so a held
+  //    key keeps rounding the same side of the obstacle instead of flipping
+  //    between sides when the two runs are almost equal (the bench, lantern
+  //    post and house wall pocket). The hint never falls back to the opposite
+  //    side: the caller drops it when the heading changes or the step is free.
   const ux = dx / stepLen, uz = dz / stepLen;
   const slideRun = (vx, vz) => {
     let run = 0;
@@ -538,30 +563,48 @@ export function resolveStep(world, from, to, state, options = {}) {
     }
     return run;
   };
-  const trySlideFan = (angles) => {
+  const leanSide = (vx, vz) => {
+    if (Math.abs(vx) >= Math.abs(vz)) return Math.abs(ux) < 1e-6 ? 0 : (Math.sign(vx) === Math.sign(ux) ? 1 : -1);
+    return Math.abs(uz) < 1e-6 ? 0 : (Math.sign(vz) === Math.sign(uz) ? 1 : -1);
+  };
+  const trySlideFan = (angles, preferFirst = false) => {
     let best = null, bestRun = -1;
-    for (const ang of angles) {
+    for (const [ang, sign] of angles) {
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const vx = ux * ca - uz * sa, vz = ux * sa + uz * ca;
       const nx = from.x + vx * stepLen, nz = from.z + vz * stepLen;
       if (!canWalk(nx, nz)) continue;
+      if (preferFirst) return { x: nx, z: nz, sign };
       const run = slideRun(vx, vz);
-      if (run > bestRun) { best = { x: nx, z: nz }; bestRun = run; }
+      if (run > bestRun || (run === bestRun && best && leanSide(vx, vz) > leanSide(best.vx, best.vz))) {
+        best = { x: nx, z: nz, sign, vx, vz };
+        bestRun = run;
+      }
     }
     return best;
   };
+  const hint = options[STEP_SLIDE_HINT] === 1 ? 1 : options[STEP_SLIDE_HINT] === -1 ? -1 : 0;
   // Pure sideways first (±90°), then sideways with a small step back off the
   // face (±120°) when the boundary itself is what blocks the sideways move.
-  const slide = trySlideFan([Math.PI / 2, -Math.PI / 2]) || trySlideFan([(Math.PI * 2) / 3, -(Math.PI * 2) / 3]);
+  const slide = hint
+    ? trySlideFan([[hint * Math.PI / 2, hint]], true) || trySlideFan([[hint * (Math.PI * 2) / 3, hint]], true)
+    : trySlideFan([[Math.PI / 2, 1], [-Math.PI / 2, -1]]) || trySlideFan([[(Math.PI * 2) / 3, 1], [-(Math.PI * 2) / 3, -1]]);
   if (slide) {
-    return { x: slide.x, z: slide.z, wrapDx: 0, moved: stepLen, blocked: true, wrapped: false, slid: true, depenetrated: false };
+    return {
+      x: slide.x, z: slide.z, wrapDx: 0, moved: stepLen, blocked: true, wrapped: false, slid: true,
+      depenetrated: false, slideSign: slide.sign,
+    };
   }
-  // Tiny fixed slips remain as a last resort for very small steps.
+  // Tiny fixed slips remain as a last resort for very small steps. While a
+  // hint is active only its own side is tried, so the slip cannot undo it.
   for (const mag of [STEP_SLIP, STEP_SLIP * 2]) {
-    for (const sign of [1, -1]) {
+    for (const sign of hint ? [hint] : [1, -1]) {
       const px = -uz * sign * mag, pz = ux * sign * mag;
       if (canWalk(from.x + px, from.z + pz)) {
-        return { x: from.x + px, z: from.z + pz, wrapDx: 0, moved: mag, blocked: true, wrapped: false, slid: true, depenetrated: false };
+        return {
+          x: from.x + px, z: from.z + pz, wrapDx: 0, moved: mag, blocked: true, wrapped: false, slid: true,
+          depenetrated: false, slideSign: sign,
+        };
       }
     }
   }
@@ -570,7 +613,7 @@ export function resolveStep(world, from, to, state, options = {}) {
   //    flush with the object rather than a full step away.
   for (const k of [0.5, 0.25]) {
     if (canWalk(from.x + dx * k, from.z + dz * k)) {
-      return { x: from.x + dx * k, z: from.z + dz * k, wrapDx: 0, moved: stepLen * k, blocked: true, wrapped: false, slid: false, depenetrated: false };
+      return { x: from.x + dx * k, z: from.z + dz * k, wrapDx: 0, moved: stepLen * k, blocked: true, wrapped: false, slid: false, depenetrated: false, slideSign: 0 };
     }
   }
   return hold({ blocked: true });

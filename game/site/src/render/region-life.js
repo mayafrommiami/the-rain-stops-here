@@ -250,10 +250,10 @@ export function makeLife(ctx, spec, id) {
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     (opts.parent ?? root).add(inst);
-    if (opts.sway !== false) {
-      const base = opts.sway ?? 0.012;
-      life.animate((t) => { inst.rotation.z = Math.sin(t * 0.7 + (opts.phase ?? 0)) * base; });
-    }
+    // No field-level sway: the tufts live at absolute region coordinates, so
+    // rotating the InstancedMesh about the origin swung far-off blades across
+    // the ground and made grass flash and pop while walking. Static tufts are
+    // stable and cheap; the meadow's life comes from its clumps and colours.
     return inst;
   };
 

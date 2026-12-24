@@ -12,19 +12,19 @@ function esc(value) {
 function clearanceText(state) {
   const s = state.engine;
   if (s.inspectionClear === true) return 'Route passes. Retest if you change it.';
-  if (s.inspectionClear === false) return 'Route blocked. Repair the span, test the gate, or take the ferry.';
+  if (s.inspectionClear === false) return 'Route blocked. Repair the span, gate or ferry.';
   return 'Test this service and water choice against the high water.';
 }
 
 function companyBlock(state, st) {
   const rows = st.guests.map((g) => {
     const lantern = g.lit
-      ? '<span title="lantern lit" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + g.color + ';box-shadow:0 0 6px ' + g.color + ';margin-right:6px"></span>'
-      : '<span title="lantern dark" style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.35);margin-right:6px"></span>';
+      ? `<span class="lantern-dot is-lit" style="--lc:${g.color}" title="lantern lit" aria-hidden="true"></span>`
+      : '<span class="lantern-dot is-dark" title="lantern dark" aria-hidden="true"></span>';
     const status = st.after
       ? (st.morning.find((m) => m.id === g.id)?.done ? 'Visited.' : 'Morning visit open.')
-      : g.came ? (g.lit ? 'Here • lit' : 'Here • dark') : 'Away';
-    return `<div class="route-item">${lantern}<strong>${esc(g.name)} • ${esc(g.role)}</strong>${esc(status)}</div>`;
+      : g.came ? (g.lit ? 'Here, lit' : 'Here, dark') : 'Away';
+    return `<div class="route-item company-row">${lantern}<div><strong>${esc(g.name)} • ${esc(g.role)}</strong><span class="company-state">${esc(status)}</span></div></div>`;
   }).join('');
 
   if (st.after) {
@@ -45,11 +45,11 @@ function companyBlock(state, st) {
       ? `<div class="seed-grid" style="margin-top:8px">
           <button class="seed-btn" data-summit="gaze"><strong>Look at who came</strong></button>
           <button class="seed-btn" data-summit="lanterns" ${st.canLight ? '' : 'disabled'}><strong>Light the lanterns</strong>${st.canLight ? '' : 'None left'}</button>
-          <button class="seed-btn ${st.teaShared ? 'selected' : ''}" data-summit="tea" ${st.canTea ? '' : 'disabled'}><strong>Share tea</strong>${st.teaShared ? 'Done' : st.canTea ? '' : 'Needs Sallow & caddy'}</button>
+          <button class="seed-btn ${st.teaShared ? 'selected' : ''}" data-summit="tea" ${st.canTea ? '' : 'disabled'}><strong>Share tea</strong>${st.teaShared ? 'Done' : st.canTea ? '' : 'Needs Sallow and caddy'}</button>
         </div>
         <p class="field-note" style="margin-top:8px">What the flag will say</p>
         <div class="seed-grid">${words}</div>`
-      : `<p class="field-note" style="margin-top:6px">Find guests with Inspect (C). They are optional.</p>`}
+      : `<p class="field-note" style="margin-top:6px">Guests are optional. Find them with Inspect (C).</p>`}
   </section>`;
 }
 
@@ -85,9 +85,15 @@ export function renderLastEveningPanel(app) {
     ['Guests (optional)', st.guestCount >= st.guestTotal],
   ].map(([label, done]) => `<div class="progress-item ${done ? 'done' : ''}"><span class="num">${done ? '✓' : '·'}</span><span>${label}</span><small>${done ? 'ready' : 'open'}</small></div>`).join('');
 
-  const notice = st.after
-    ? `Evening written. Morning: ${st.morningCount}/${st.morningTotal} rounds.`
-    : `${c.invitation.ready ? 'All five threads meet here.' : esc(c.invitation.reason)}${c.pending.length ? ` First: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' Flag waiting at the Last Platform.' : ''}`;
+  const missing = c.invitation.missing || [];
+  let notice;
+  if (st.after) notice = `Evening written. Morning: ${st.morningCount}/${st.morningTotal} rounds.`;
+  else if (!c.invitation.ready) {
+    const head = missing.slice(0, 3).join(', ');
+    notice = `Not ready yet: ${esc(head)}${missing.length > 3 ? `, and ${missing.length - 3} more` : ''}.`;
+  } else {
+    notice = `All five threads meet here.${c.pending.length ? ` First: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' Flag waiting at the Last Platform.' : ''}`;
+  }
 
   const beginButton = st.begun || st.after
     ? `<span class="fact-stamp">${st.after ? 'evening written' : 'evening begun'}</span>`

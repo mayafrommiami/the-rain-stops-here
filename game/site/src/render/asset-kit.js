@@ -2129,35 +2129,90 @@ export function createLamp(opts = {}) {
   return g;
 }
 
+// Tree silhouettes: each one changes trunk height and girth, crown spread,
+// lean, bough count, hanging strands and how many roots grip the soil, so a
+// row of valley trees no longer reads as one shape stamped six times.
+const TREE_SHAPES = {
+  round: { trunk: [1.5, 2.9], thick: 0.18, forkY: 0.88, boughs: 3, bough: [0.9, 1.6], rise: [0.55, 0.95], blob: [0.52, 0.34, 0.46], spread: [0.75, 0.56], lean: 0.12, roots: 4, droop: 0 },
+  broad: { trunk: [1.1, 1.5], thick: 0.23, forkY: 0.8, boughs: 4, bough: [1.12, 1.72], rise: [0.4, 0.72], blob: [0.58, 0.3, 0.5], spread: [0.95, 0.46], lean: 0.2, roots: 6, droop: 2 },
+  tall: { trunk: [2.1, 2.75], thick: 0.16, forkY: 0.86, boughs: 3, bough: [0.58, 0.95], rise: [0.75, 1.25], blob: [0.4, 0.4, 0.38], spread: [0.4, 0.5], lean: 0.08, roots: 4, droop: 0 },
+  weeping: { trunk: [1.85, 2.3], thick: 0.17, forkY: 0.9, boughs: 3, bough: [0.78, 1.12], rise: [0.5, 0.85], blob: [0.42, 0.3, 0.4], spread: [0.6, 0.36], lean: 0.32, roots: 5, droop: 8 },
+  gnarled: { trunk: [1.25, 1.75], thick: 0.25, forkY: 0.72, boughs: 4, bough: [0.95, 1.5], rise: [0.5, 0.9], blob: [0.54, 0.34, 0.46], spread: [0.85, 0.52], lean: 0.4, roots: 7, droop: 2 },
+};
+
 export function createTree(opts = {}) {
   const m = opts.materials ?? createPainterlyMaterials({ seed: 702 });
   const style = opts.style ?? 'round';
+  const silhouette = opts.silhouette && TREE_SHAPES[opts.silhouette] ? opts.silhouette : 'round';
+  const shape = TREE_SHAPES[silhouette];
   const scale = opts.scale ?? 1;
   const seed = opts.seed ?? 100;
   const rand = mulberry32(seed);
   const root = new THREE.Group();
   const trunkMat = style === 'violet' ? m.violet : style === 'gold' ? m.woodDark : m.woodDark;
   const leafMats = style === 'violet' ? [m.leafViolet, m.leaf] : style === 'gold' ? [m.leafGold, m.leaf] : [m.leaf, m.leafGold];
-  const trunkH = (1.5 + rand() * 1.4) * scale;
+  const trunkH = (shape.trunk[0] + rand() * (shape.trunk[1] - shape.trunk[0])) * scale;
   const leafGeo = createLeafGeometry();
   const crownBlobGeo = new THREE.IcosahedronGeometry(1, 1);
-  // Forking curved trunk.
+  // Forking, leaning trunk: every tree bends its own way.
   const fork = addGroup(root);
-  tubeFromPoints([[0, 0, 0], [0.1 * (rand() - 0.5), trunkH * 0.35, 0], [-0.12, trunkH * 0.72, 0.08], [0.06, trunkH, 0]], 0.18 * scale, trunkMat, fork, 16, 7);
+  const lean = (opts.lean ?? 1) * shape.lean * trunkH * 0.55;
+  const lx = (rand() - 0.5) * 2 * lean;
+  const lz = (rand() - 0.5) * 1.6 * lean;
+  const midX = lx * 0.34 + (rand() - 0.5) * 0.14 * scale;
+  const midZ = lz * 0.34 + (rand() - 0.5) * 0.12 * scale;
+  tubeFromPoints([
+    [0, -0.05 * scale, 0], [midX * 0.55, trunkH * 0.32, midZ * 0.55],
+    [midX + lx * 0.34, trunkH * 0.68, midZ + lz * 0.34], [lx, trunkH, lz],
+  ], shape.thick * scale, trunkMat, fork, 16, 7);
+  // Buttress flare at the foot and exposed roots that arch out and grip the
+  // soil (visual only: they sit on the ground around the trunk).
+  const flare = addMesh(fork, new THREE.CylinderGeometry(shape.thick * 0.85 * scale, shape.thick * 2.05 * scale, 0.4 * scale, 8), trunkMat, 0, 0.14 * scale, 0);
+  flare.rotation.y = rand() * TAU;
+  // Roots and the buttress flare are walked over, never walls: only the
+  // upright trunk should ever become an implicit collider.
+  flare.userData.noBlocker = true;
+  if (opts.roots !== false) {
+    const rootCount = Math.max(3, shape.roots + (rand() < 0.4 ? 1 : 0));
+    for (let r = 0; r < rootCount; r++) {
+      const a = r * TAU / rootCount + (rand() - 0.5) * 0.7;
+      const reach = (0.5 + rand() * 0.45) * scale;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const bend = (rand() - 0.5) * 0.55;
+      const rootMesh = tubeFromPoints([
+        [ca * 0.09 * scale, 0.28 * scale, sa * 0.09 * scale],
+        [ca * reach * 0.45 - sa * bend * 0.22, 0.12 * scale + rand() * 0.03, sa * reach * 0.45 + ca * bend * 0.22],
+        [ca * reach * 0.8 - sa * bend * 0.34, 0.045 * scale, sa * reach * 0.8 + ca * bend * 0.34],
+        [ca * reach, -0.03 * scale, sa * reach],
+      ], (0.058 + rand() * 0.03) * scale, trunkMat, fork, 10, 6);
+      rootMesh.userData.noBlocker = true;
+    }
+  }
   const crown = new THREE.Group();
-  crown.position.set(0, trunkH * 0.88, 0);
+  crown.position.set(lx, trunkH * shape.forkY, lz);
+  // The canopy (boughs, blobs, hanging strands) never becomes a collider;
+  // before this, high branches cast invisible head-height blockers far wider
+  // than the trunk and fenced off lanes near edge trees.
+  crown.userData.noBlocker = true;
   root.add(crown);
-  for (let b = 0; b < 3; b++) {
-    const a = b * TAU / 3 + rand() * 0.7;
-    const len = (0.9 + rand() * 0.7) * scale;
+  const boughR = 0.09 * scale * (shape.thick / 0.18);
+  for (let b = 0; b < shape.boughs; b++) {
+    const a = b * TAU / shape.boughs + rand() * 0.7;
+    const len = (shape.bough[0] + rand() * (shape.bough[1] - shape.bough[0])) * scale;
+    const rise = (shape.rise[0] + rand() * (shape.rise[1] - shape.rise[0])) * scale;
     const start = [0, 0, 0];
-    const end = [Math.cos(a) * len, (0.55 + rand() * 0.4) * scale, Math.sin(a) * len];
-    tubeFromPoints([start, [end[0] * 0.58, end[1] * 0.75, end[2] * 0.58], end], 0.09 * scale, trunkMat, crown, 10, 6);
+    const end = [Math.cos(a) * len, rise, Math.sin(a) * len];
+    tubeFromPoints([start, [end[0] * 0.58, end[1] * 0.75, end[2] * 0.58], end], boughR, trunkMat, crown, 10, 6);
     for (let c = 0; c < 3; c++) {
       const cl = new THREE.Group();
-      cl.position.set(end[0] + (rand() - 0.5) * 0.75 * scale, end[1] + (rand() - 0.5) * 0.56 * scale, end[2] + (rand() - 0.5) * 0.75 * scale);
+      cl.position.set(
+        end[0] + (rand() - 0.5) * shape.spread[0] * scale,
+        end[1] + (rand() - 0.5) * shape.spread[1] * scale,
+        end[2] + (rand() - 0.5) * shape.spread[0] * scale,
+      );
       const blob = new THREE.Mesh(crownBlobGeo, leafMats[(c + b) % leafMats.length]);
-      blob.scale.set(0.52 * scale, 0.34 * scale, 0.46 * scale);
+      const bs = 0.84 + rand() * 0.34;
+      blob.scale.set(shape.blob[0] * bs * scale, shape.blob[1] * bs * scale, shape.blob[2] * bs * scale);
       blob.rotation.set(rand() * 0.5, rand() * TAU, rand() * 0.4);
       blob.castShadow = true;
       blob.receiveShadow = true;
@@ -2165,12 +2220,31 @@ export function createTree(opts = {}) {
       // Layered broadleaf star, pointed and visibly authored.
       for (let l = 0; l < 2; l++) {
         const leaf = new THREE.Mesh(leafGeo, leafMats[(c + l + b) % leafMats.length]);
-        leaf.scale.setScalar((0.74 + rand() * 0.42) * scale);
+        leaf.scale.setScalar((0.74 + rand() * 0.42) * scale * (silhouette === 'tall' ? 0.86 : 1));
         leaf.rotation.set((rand() - 0.5) * 1.05, rand() * TAU, (rand() - 0.5) * 0.9 + l * 1.7);
         leaf.castShadow = true;
         cl.add(leaf);
       }
       crown.add(cl);
+    }
+    // Weeping / gnarled crowns trail thin shoots hung with leaves.
+    for (let d = 0; d < shape.droop; d++) {
+      const drop = (0.5 + rand() * 0.75) * scale;
+      const dx = end[0] + (rand() - 0.5) * 0.9 * scale, dz = end[2] + (rand() - 0.5) * 0.9 * scale;
+      const topY = end[1] - 0.04 * scale;
+      tubeFromPoints([
+        [dx, topY, dz],
+        [dx + (rand() - 0.5) * 0.16 * scale, topY - drop * 0.5, dz + (rand() - 0.5) * 0.16 * scale],
+        [dx + (rand() - 0.5) * 0.22 * scale, topY - drop, dz + (rand() - 0.5) * 0.22 * scale],
+      ], 0.02 * scale, trunkMat, crown, 8, 4);
+      for (let k = 0; k < 2; k++) {
+        const leaf = new THREE.Mesh(leafGeo, leafMats[(d + k + b) % leafMats.length]);
+        leaf.scale.setScalar((0.42 + rand() * 0.24) * scale);
+        leaf.position.set(dx + (rand() - 0.5) * 0.12 * scale, topY - drop * (0.35 + k * 0.4), dz + (rand() - 0.5) * 0.12 * scale);
+        leaf.rotation.set(Math.PI - 0.3 + rand() * 0.5, rand() * TAU, (rand() - 0.5) * 0.6);
+        leaf.castShadow = false;
+        crown.add(leaf);
+      }
     }
   }
   root.userData.animate = (t) => {
@@ -2180,6 +2254,7 @@ export function createTree(opts = {}) {
     });
   };
   root.userData.kind = 'tree';
+  root.userData.silhouette = silhouette;
   return root;
 }
 

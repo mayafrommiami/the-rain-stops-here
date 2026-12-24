@@ -25,8 +25,19 @@ export class Shell {
       'film-credits-btn', 'film-export-btn', 'film-side', 'fade', 'boot-error', 'btn-continue', 'btn-new',
       'btn-title-film', 'btn-title-settings', 'btn-memorials',
       'opening-guide', 'opening-progress', 'opening-icon', 'opening-kicker', 'opening-title', 'opening-hint',
+      'opening-why',
       'goal-bubble', 'goal-bubble-icon',
     ]) this.el[id] = $(id);
+    // The guide card's little "why" line (a handwritten line between the
+    // title and the control hint). The static HTML may not carry it yet, so
+    // make it once here and let the guide-card update fill it.
+    if (!this.el['opening-why'] && this.el['opening-hint']) {
+      const why = document.createElement('small');
+      why.id = 'opening-why';
+      why.className = 'opening-why';
+      this.el['opening-hint'].parentNode.insertBefore(why, this.el['opening-hint']);
+      this.el['opening-why'] = why;
+    }
     this.dialogue = null;
     this.bubbleKey = '';
     this.bubbleAt = { x: -1, y: -1 };
@@ -59,7 +70,7 @@ export class Shell {
     this.el['context-primary']?.addEventListener('click', () => app.usePrimary());
     this.el['context-more']?.addEventListener('click', () => app.inspectNearby());
     this.el['btn-evade']?.addEventListener('click', () => app.evade());
-    this.el['signal-resolve']?.addEventListener('click', () => app.openSignalPrompt());
+    this.el['signal-resolve']?.addEventListener('click', () => app.openSignalPrompt({ walk: true }));
     // Pointer clicks on controls must not leave focus on them (otherwise WASD,
     // Space and Shift would be swallowed by the focused button). Keyboard
     // activation (detail 0) keeps focus where it is.
@@ -166,8 +177,28 @@ export class Shell {
     this.el['title-screen'].hidden = false;
     this.el.hud.hidden = true;
     const playable = slots.find((s) => ['resumable', 'active'].includes(s.status));
-    this.el['btn-continue'].hidden = !playable;
-    if (playable) this.el['btn-continue'].textContent = `Continue • ${playable.name || 'Expedition'}`;
+    const btn = this.el['btn-continue'];
+    btn.hidden = !playable;
+    if (playable) {
+      // An unnamed stop is just "Continue journey"; a named shelter is shown
+      // on its own small line under "Continue" so the button never clips,
+      // however long the name turns out to be.
+      const raw = String(playable.name || '').trim();
+      const named = raw && raw !== 'The Unnamed Stop' && raw !== 'Expedition';
+      btn.textContent = '';
+      btn.classList.toggle('has-name', Boolean(named));
+      const word = document.createElement('span');
+      word.className = 'continue-word';
+      word.textContent = named ? 'Continue' : 'Continue journey';
+      btn.appendChild(word);
+      if (named) {
+        const sub = document.createElement('span');
+        sub.className = 'continue-name';
+        sub.textContent = raw;
+        btn.appendChild(sub);
+      }
+      btn.setAttribute('aria-label', named ? `Continue journey: ${raw}` : 'Continue journey');
+    }
   }
 
   hideTitle() { this.el['title-screen'].hidden = true; }
@@ -278,6 +309,10 @@ export class Shell {
     if (goal) {
       this.el['opening-kicker'].textContent = goal.kicker;
       this.el['opening-title'].textContent = goal.title;
+      if (this.el['opening-why']) {
+        this.el['opening-why'].textContent = goal.why || '';
+        this.el['opening-why'].hidden = !goal.why;
+      }
       this.el['opening-hint'].textContent = goal.hint;
       const iconKey = `${goal.icon[0]}:${goal.icon[1]}`;
       if (this.el['opening-icon'].dataset.key !== iconKey) {
@@ -285,6 +320,15 @@ export class Shell {
         this.el['opening-icon'].dataset.key = iconKey;
       }
       this.el['opening-progress'].style.width = `${Math.round((goal.index / goal.total) * 100)}%`;
+      this.el['opening-guide'].dataset.filled = '1';
+    } else if (this.el['opening-guide'].dataset.filled) {
+      // Clear the finished guide so no stale line lingers in the hidden card.
+      delete this.el['opening-guide'].dataset.filled;
+      this.el['opening-title'].textContent = '';
+      this.el['opening-hint'].textContent = '';
+      if (this.el['opening-why']) this.el['opening-why'].textContent = '';
+      this.el['opening-kicker'].textContent = '';
+      this.el['opening-progress'].style.width = '0%';
     }
     for (const [feature, cls] of [
       ['use', 'lock-use'], ['tools', 'lock-tools'], ['evade', 'lock-evade'],

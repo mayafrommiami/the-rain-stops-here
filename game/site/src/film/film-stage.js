@@ -254,22 +254,22 @@ function makeTextCardTexture(kind, edit) {
     if (kind === 'title') {
       ctx.fillText('A LIVING FILM • THIRTY-SIX FIXED BREATHS', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '400 154px "Chewy", "Fredoka", Georgia, cursive';
-      ctx.fillText('The Rain', 90, h - 254);
-      ctx.fillText('Stops Here', 132, h - 112);
+      ctx.font = '700 192px "Caveat", "Fredoka", Georgia, cursive';
+      ctx.fillText('The Rain', 90, h - 264);
+      ctx.fillText('Stops Here', 132, h - 106);
       ctx.fillStyle = '#e64632'; ctx.fillRect(104, h - 86, 430, 12);
       drawStitchedFlower(ctx, w - 170, 170, 96, true);
     } else if (kind === 'credit') {
       ctx.fillText('CREDIT', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '400 76px "Chewy", "Fredoka", Georgia, cursive';
+      ctx.font = '700 94px "Caveat", "Fredoka", Georgia, cursive';
       const line = edit.credit || 'An anonymous expedition.';
       wrapCanvasText(ctx, line, 96, 310, w - 192, 96);
       ctx.fillStyle = '#e2ac52'; ctx.fillRect(96, 515, 250, 8);
     } else if (kind === 'maker') {
       ctx.fillText('GAME & MAKER CREDIT', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '400 86px "Chewy", "Fredoka", Georgia, cursive';
+      ctx.font = '700 108px "Caveat", "Fredoka", Georgia, cursive';
       ctx.fillText('The Rain Stops Here', 92, 292);
       ctx.font = '500 32px "DM Sans", "Fredoka", sans-serif';
       ctx.fillStyle = '#d5ded6';
@@ -280,7 +280,7 @@ function makeTextCardTexture(kind, edit) {
     } else {
       ctx.fillText('ONE LOCAL EXPEDITION', 96, 126);
       ctx.fillStyle = '#f5e6c5';
-      ctx.font = '400 94px "Chewy", "Fredoka", Georgia, cursive';
+      ctx.font = '700 118px "Caveat", "Fredoka", Georgia, cursive';
       ctx.fillText(edit.subtitle || 'What We Watered', 94, 304);
       ctx.fillStyle = '#e2ac52';
       ctx.fillRect(96, 350, 420, 8);
@@ -765,11 +765,11 @@ export class FilmStage {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 2400);
     ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "DM Sans", "Fredoka", sans-serif'; ctx.letterSpacing = '6px';
     ctx.fillText(treatment === 'someone-home' ? 'SOMEONE IS HOME' : treatment === 'last-bloom' ? 'THE LAST BLOOM' : 'STILL ON DUTY', 112, 240);
-    ctx.font = '400 168px "Chewy", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#f7e8c8';
-    ctx.fillText('The Rain', 100, 1700); ctx.fillText('Stops Here', 150, 1860);
+    ctx.font = '700 208px "Caveat", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#f7e8c8';
+    ctx.fillText('The Rain', 100, 1690); ctx.fillText('Stops Here', 150, 1858);
     ctx.fillStyle = '#e64632'; ctx.fillRect(118, 1900, 520, 18);
     ctx.font = '600 40px "DM Sans", "Fredoka", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
-    ctx.font = '400 30px "Chewy", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
+    ctx.font = '700 38px "Caveat", "Fredoka", Georgia, cursive'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
     ctx.restore();
     return c.toDataURL('image/png');
   }
@@ -782,7 +782,7 @@ export class FilmStage {
     const grad = ctx.createLinearGradient(0, 0, 1280, 0);
     grad.addColorStop(0, 'rgba(8,15,33,.86)'); grad.addColorStop(.7, 'rgba(8,15,33,.1)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1280, 720);
-    ctx.fillStyle = '#f7e8c8'; ctx.font = '400 88px "Chewy", "Fredoka", Georgia, cursive';
+    ctx.fillStyle = '#f7e8c8'; ctx.font = '700 110px "Caveat", "Fredoka", Georgia, cursive';
     ctx.fillText('The Rain', 64, 460); ctx.fillText('Stops Here', 82, 550);
     ctx.fillStyle = '#e64632'; ctx.fillRect(70, 574, 310, 10);
     ctx.font = '700 22px "DM Sans", "Fredoka", sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);

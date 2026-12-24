@@ -22,6 +22,31 @@ const _box = new THREE.Box3();
 const _ray = new THREE.Raycaster();
 const _origin = new THREE.Vector3();
 const _dir = new THREE.Vector3(0, -1, 0);
+const _size = new THREE.Vector3();
+const _wp = new THREE.Vector3();
+let _shadowTex = null;
+/** Soft round contact shadow (radial-gradient canvas), shared by every animal. */
+function contactShadowTexture() {
+  if (_shadowTex) return _shadowTex;
+  if (typeof document === 'undefined') return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(12,16,28,0.62)');
+    grad.addColorStop(0.5, 'rgba(12,16,28,0.34)');
+    grad.addColorStop(1, 'rgba(12,16,28,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    _shadowTex = new THREE.CanvasTexture(c);
+    _shadowTex.colorSpace = THREE.SRGBColorSpace;
+  } catch {
+    _shadowTex = null;
+  }
+  return _shadowTex;
+}
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -158,16 +183,28 @@ function varyLook(subject, rng) {
   let dl = between(rng, -0.07, 0.08);
   if (coat === 0 && rng() < 0.09) { dl += 0.17; ds -= 0.24; dh += 0.04; }     // pale / albino
   else if (coat === 0 && rng() < 0.08) { dl -= 0.15; ds -= 0.04; }            // sooty
+  // Depth: the lowest parts (feet, belly, legs) sit a tone darker and the
+  // back, crown and leaves a tone lighter, so a flat-shaded body reads as a
+  // rounded creature instead of one solid colour.
+  const bounds = _box.setFromObject(o);
+  const height = Math.max(0.01, bounds.max.y - bounds.min.y);
+  const toneL = [-0.07, 0.0, 0.055];
+  const toneS = [-0.03, 0.0, 0.03];
   const clones = new Map();
   o.traverse((mesh) => {
     if (!mesh.isMesh || !mesh.material) return;
     const material = mesh.material;
     if (Array.isArray(material) || !material.color) return;
-    let copy = clones.get(material);
+    mesh.getWorldPosition(_wp);
+    const bucket = Math.min(2, Math.floor(clamp((_wp.y - bounds.min.y) / height, 0, 0.999) * 3));
+    const key = `${material.uuid}|${bucket}`;
+    let copy = clones.get(key);
     if (!copy) {
       copy = material.clone();
-      copy.color.offsetHSL(dh, ds, dl);
-      clones.set(material, copy);
+      copy.color.offsetHSL(dh + (bucket === 2 ? 0.006 : bucket === 0 ? -0.005 : 0), ds + toneS[bucket], dl + toneL[bucket]);
+      if (typeof copy.roughness === 'number') copy.roughness = clamp(copy.roughness + 0.05, 0, 1);
+      if (copy.emissive && Number.isFinite(copy.emissiveIntensity) && copy.emissiveIntensity > 0) copy.emissiveIntensity *= 0.88;
+      clones.set(key, copy);
     }
     mesh.material = copy;
   });
@@ -321,6 +358,20 @@ function build(ctx, id, spec) {
   }
   if (!subjects.length) return 0;
 
+  // The Last Platform's sailback is scenery, not a wanderer: rest it on the
+  // grass embankment just behind the far rail, facing along the tracks toward
+  // the platform, and leave it there. (Wandering made a 7 m whale pivot 180
+  // degrees and sweep across the tracks and the skyline; its own idle — slow
+  // breathing, leg shifts, tail sway, leaf rustle — plus the spout puffs below
+  // are enough.)
+  const sail = subjects.find((s) => s.kind === 'sailback');
+  if (sail) {
+    sail.hx = -11.6 - sail.ox; sail.hz = -5.15 - sail.oz;
+    sail.lx = sail.hx; sail.lz = sail.hz;
+    sail.yaw = Math.PI + 0.22; sail.targetYaw = sail.yaw;
+    sail.radius = 0.05; sail.speed = 0; sail.timer = 1e9; sail.hasTarget = false;
+  }
+
   root.updateMatrixWorld(true);
 
   // 3. Looks, then grounding.
@@ -329,6 +380,71 @@ function build(ctx, id, spec) {
   for (const s of subjects) {
     if (s.cfg.ground) groundSubject(ctx, s, animalRoots);
     s.obj.position.y = s.baseY;
+  }
+
+  // Soft contact shadows under every ground animal: a dark radial decal that
+  // follows it on the ground (it stays put through hops), so the creature sits
+  // on the surface instead of looking pasted over it. Named 'Cloud shadow' so
+  // the station loop echo skips them (its copy filter leaves shadows out).
+  const shadowTex = contactShadowTexture();
+  if (shadowTex) {
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    const shadowMats = new Map();
+    for (const s of subjects) {
+      if (!s.cfg.ground) continue;
+      const sz = _box.setFromObject(s.obj).getSize(_size);
+      const big = Math.max(sz.x, sz.z) > 2.2;
+      let sm = shadowMats.get(big);
+      if (!sm) {
+        sm = new THREE.MeshBasicMaterial({
+          map: shadowTex, color: 0x0b1020, transparent: true, depthWrite: false,
+          opacity: big ? 0.74 : 0.62,
+          polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+          toneMapped: false, fog: false,
+        });
+        shadowMats.set(big, sm);
+      }
+      const rx = clamp(Math.max(sz.x, sz.z) * 0.58, 0.22, 4.8);
+      const rz = clamp(Math.max(sz.z * 0.85, Math.min(sz.x, sz.z) * 0.62), 0.18, 3.6);
+      const sh = new THREE.Mesh(shadowGeo, sm);
+      sh.name = 'Cloud shadow';
+      sh.rotation.x = -Math.PI / 2;
+      sh.scale.set(rx * 2, rz * 2, 1);
+      sh.position.set(s.lx, (s.groundY ?? 0) + 0.028, s.lz);
+      sh.renderOrder = 2;
+      sh.frustumCulled = false;
+      sh.castShadow = false;
+      sh.receiveShadow = false;
+      root.add(sh);
+      s.shadow = sh;
+    }
+  }
+
+  // The sailback's gentle spout: a few soft puffs rising from its blowhole
+  // every seven seconds and drifting back over the raft of leaves.
+  if (sail) {
+    const puffs = [];
+    const puffGeo = new THREE.SphereGeometry(0.3, 8, 6);
+    for (let i = 0; i < 6; i += 1) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xfff4e0, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
+      const puff = new THREE.Mesh(puffGeo, mat);
+      puff.castShadow = false; puff.receiveShadow = false; puff.visible = false;
+      puff.position.set(3.86, 1.22, 0.05);
+      sail.obj.add(puff);
+      puffs.push({ puff, mat });
+    }
+    ctx.addAnimated(root, (t) => {
+      for (let i = 0; i < puffs.length; i += 1) {
+        const p = puffs[i];
+        const k = ((t + i * 0.26) % 7.0) / 1.7;
+        if (k >= 1) { if (p.puff.visible) p.puff.visible = false; continue; }
+        p.puff.visible = true;
+        const sc = 0.45 + k * 1.25;
+        p.puff.scale.set(sc, sc * 0.86, sc);
+        p.puff.position.set(3.86 + k * 0.42, 1.22 + k * 1.15, 0.05 - k * 0.1);
+        p.mat.opacity = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (1 - k * 0.3);
+      }
+    });
   }
 
   // 4. One pest per district: the most characterful actor present.
@@ -492,6 +608,7 @@ function build(ctx, id, spec) {
       }
 
       s.lx = lx; s.lz = lz;
+      if (s.shadow) s.shadow.position.set(lx, (s.groundY ?? 0) + 0.028, lz);
 
       // ---- facing -----------------------------------------------------------
       if (cfg.type === 'fly' || cfg.type === 'glide') {

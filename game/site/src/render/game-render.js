@@ -118,7 +118,13 @@ export class GameRenderer {
     this.scene.add(key, key.target);
     const rim = new THREE.DirectionalLight('#7cc9dd', 1.25);
     rim.position.set(12, 8, -14);
-    this.scene.add(rim);
+    // A directional light shines from its position toward its target, so the
+    // rim target has to live in the scene and follow the keeper (see
+    // lighting.js). Left at three.js's default world origin it swung the cool
+    // rim light around as the player walked and snapped it across the station
+    // loop seam, which is what made the light "change when walking left".
+    rim.target.position.set(0, 0, 2);
+    this.scene.add(rim, rim.target);
     const ambient = new THREE.AmbientLight('#745876', 0.35);
     this.scene.add(ambient);
     // Low warm bounce fill (no shadows): the lantern-lit side of the street.
@@ -267,8 +273,30 @@ export class GameRenderer {
   setPurl() {
     if (this.purl) this.scene.remove(this.purl);
     this.purl = createPurl();
+    // Purl draws in the transparent pass after the ghosted house, so when the
+    // Kettle room fades to let her be seen behind or inside it, the stacked
+    // translucent roof/wall layers cannot wash her out. Opaque scene depth
+    // still hides her behind solid props and the solid house exactly as
+    // before. Each material is cloned so the shared asset-kit materials used
+    // on her pack, flag and boots are never switched to transparent globally.
+    const purlMats = new Map();
     this.purl.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const one = (m) => {
+        if (!purlMats.has(m)) {
+          const c = m.clone();
+          c.transparent = true;
+          c.opacity = m.opacity ?? 1;
+          c.depthWrite = true;
+          c.depthTest = true;
+          purlMats.set(m, c);
+        }
+        return purlMats.get(m);
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      o.renderOrder = 30;
     });
     this.scene.add(this.purl);
   }
@@ -869,16 +897,36 @@ export class GameRenderer {
       this.camera.right = span * aspect / 2;
       this.camera.top = span / 2;
       this.camera.bottom = -span / 2;
+      this.camera.updateProjectionMatrix();
     } else {
-      const base = this.baseSpan || 11.8;
-      const portraitLift = aspect < 0.8 ? 7.4 / Math.max(0.28, aspect * 0.98) : 0;
-      const span = Math.max(base, portraitLift);
-      this.camera.left = -span * aspect / 2;
-      this.camera.right = span * aspect / 2;
-      this.camera.top = span / 2;
-      this.camera.bottom = -span / 2;
+      // Framing for the play camera (portrait-aware; see setPlayFrustum).
+      this.setPlayFrustum(this.cameraSpan || this.baseSpan || 11.8);
     }
-    this.camera.updateProjectionMatrix();
+  }
+
+  // Orthographic play framing. Landscape keeps the authored vertical span,
+  // width = span * aspect. Portrait keeps the HORIZONTAL view at least the
+  // landscape span wide (half-width >= span/2) and lets the vertical span
+  // grow as half-width / aspect. A fixed vertical span in portrait left only
+  // a narrow horizontal slice (4.7 m at 390x844), so the camera's lead/lag
+  // pushed Purl off the edge and the kettle-house roof filled the frame.
+  setPlayFrustum(span) {
+    const aspect = this.width / Math.max(1, this.height);
+    const cam = this.camera;
+    if (aspect < 1) {
+      const halfW = Math.max(span * aspect, span) * 0.5;
+      const halfH = halfW / Math.max(0.2, aspect);
+      cam.left = -halfW;
+      cam.right = halfW;
+      cam.top = halfH;
+      cam.bottom = -halfH;
+    } else {
+      cam.left = -span * aspect / 2;
+      cam.right = span * aspect / 2;
+      cam.top = span / 2;
+      cam.bottom = -span / 2;
+    }
+    cam.updateProjectionMatrix();
   }
 
   setBaseSpan(span) {
@@ -905,12 +953,7 @@ export class GameRenderer {
     }
     this.camera.position.set(this.focus.x + this.cameraOffset.x, this.focus.y + this.cameraOffset.y, this.focus.z + this.cameraOffset.z);
     this.camera.lookAt(this.focus.x, this.focus.y, this.focus.z);
-    const aspect = this.width / Math.max(1, this.height);
-    this.camera.left = -this.cameraSpan * aspect / 2;
-    this.camera.right = this.cameraSpan * aspect / 2;
-    this.camera.top = this.cameraSpan / 2;
-    this.camera.bottom = -this.cameraSpan / 2;
-    this.camera.updateProjectionMatrix();
+    this.setPlayFrustum(this.cameraSpan);
   }
 
   setPlanGhost(plan = null, x = 0, z = 0, rotation = 0, valid = true) {
@@ -955,22 +998,25 @@ export class GameRenderer {
   }
 
   // Foreground buildings south of a lane sit between the camera and Purl.
-  // When the view ray through Purl passes through the Kettle room or the
-  // Greenhouse, that building gently fades to a ghost so the keeper is never
-  // hidden behind a roof (it stays solid and shadow-casting everywhere else).
+  // When the view ray through Purl passes through the Kettle room (the
+  // keeper's house), that building gently fades to a ghost so the keeper is
+  // never hidden behind a roof (it stays solid and shadow-casting everywhere
+  // else). The Greenhouse is deliberately NOT an occluder: it is mostly glass
+  // and brick kerbs and stays fully visible even when Purl walks behind it.
   initOccluders() {
     if (this.occluders) return;
     this.occluders = [];
     const station = this.world?.regions?.get?.('station');
     if (!station?.group) return;
-    for (const name of ['Kettle room', 'Greenhouse']) {
+    // Only the Kettle room fades; the Greenhouse is mostly glass panes and
+    // brick kerbs and stays fully visible.
+    for (const name of ['Kettle room']) {
       const group = station.group.getObjectByName(name);
       if (!group) continue;
       group.updateWorldMatrix(true, true);
       const box = new THREE.Box3().setFromObject(group).expandByScalar(0.25);
       const mats = new Map();
-      group.traverse((o) => {
-        if (!o.isMesh || !o.material) return;
+      const ghostMesh = (o) => {
         const one = (m) => {
           if (!mats.has(m)) {
             const c = m.clone();
@@ -980,6 +1026,10 @@ export class GameRenderer {
           return mats.get(m);
         };
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      };
+      group.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        ghostMesh(o);
       });
       // Opaque parts only: see-through panes never hide the keeper.
       const meshes = [];
@@ -989,7 +1039,26 @@ export class GameRenderer {
         if (m.transparent || (m.opacity ?? 1) < 0.85) return;
         meshes.push(o);
       });
-      this.occluders.push({ group, box, mats: [...mats.values()], meshes, fade: 1, ghost: false, frame: 0, blocked: false });
+      // The keeper room is a separate solid set so it stays readable when the
+      // roof ghosts, but its back wall, side linings and ceiling still stand
+      // between the camera and Purl when she walks behind the house. Fade
+      // those blocking linings with the house (the floor, bunk, stove and
+      // furniture stay solid).
+      const interior = station.group.getObjectByName('Keeper room interior');
+      if (interior) {
+        interior.updateWorldMatrix(true, true);
+        const wp = new THREE.Vector3();
+        interior.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          o.getWorldPosition(wp);
+          const lining = wp.z < 7.62 || wp.y > 3.45 || wp.x < -11.05 || wp.x > -5.35;
+          if (!lining) return;
+          ghostMesh(o);
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          if (!m.transparent && (m.opacity ?? 1) >= 0.85) meshes.push(o);
+        });
+      }
+      this.occluders.push({ group, box, mats: [...mats.values()], meshes, fade: 1, ghost: false, frame: 0, blocked: false, blockedRaw: false, clearT: 0 });
     }
   }
 
@@ -1002,29 +1071,40 @@ export class GameRenderer {
     const gy = station ? (this.world?.groundHeightAt(state.player.x, state.player.z) ?? 0.56) : 0.56;
     if (station) _occChest.set(state.player.x, gy + 0.62, state.player.z);
     const step = dt > 0 ? Math.min(1, dt * 9) : 1;
+    const frameDt = dt > 0 ? Math.min(0.1, dt) : 0.016;
     for (const o of this.occluders) {
       if (station) {
-        // Re-test the real surfaces every other frame: shoot the view ray
-        // through Purl's chest and see whether an opaque wall or roof of the
-        // building is hit before it reaches her.
+        // Re-test the real surfaces every other frame: shoot rays through
+        // Purl's feet, chest and head and see whether an opaque wall or roof
+        // of the house is hit before they reach her.
         o.frame += 1;
         o.box.getCenter(_occHit);
         const near = Math.hypot(_occHit.x - state.player.x, _occHit.z - state.player.z) < 13;
-        if (near && (o.frame % 2 === 1 || o.frame === 1)) {
-          // Feet, chest and head are each tested: if any of Purl is behind an
-          // opaque part of the house the whole house softens a little so she
-          // stays easy to follow as she walks behind it.
-          o.blocked = false;
+        if (!near) {
+          // Well away from the house: drop the latch immediately.
+          o.blockedRaw = false;
+          o.clearT = 1;
+        } else if (o.frame % 2 === 1 || o.frame === 1) {
+          let hit = false;
           for (const lift of [0.25, 0.62, 1.02]) {
             _occCorner.set(state.player.x, gy + lift, state.player.z).project(camera);
             _occCaster.setFromCamera({ x: _occCorner.x, y: _occCorner.y }, camera);
             const reach = Math.hypot(state.player.x - camera.position.x, gy + lift - camera.position.y, state.player.z - camera.position.z);
             _occCaster.near = 0.5;
             _occCaster.far = Math.max(1, reach - 0.35);
-            if (_occCaster.intersectObjects(o.meshes, false).length > 0) { o.blocked = true; break; }
+            if (_occCaster.intersectObjects(o.meshes, false).length > 0) { hit = true; break; }
           }
+          if (hit) { o.blockedRaw = true; o.clearT = 0; }
+          else o.blockedRaw = false;
         }
+        // Hysteresis: once the house is ghosted, keep it ghosted until the
+        // sight line has been clear for a third of a second. Without this the
+        // opacity flickered frame to frame as the rays grazed the roof edge
+        // while Purl walked along the house front.
+        if (o.blockedRaw) { o.blocked = true; o.clearT = 0; }
+        else if (o.blocked) { o.clearT += frameDt; if (o.clearT >= 0.35) o.blocked = false; }
       } else {
+        o.blockedRaw = false;
         o.blocked = false;
       }
       const target = o.blocked ? 0.4 : 1;
