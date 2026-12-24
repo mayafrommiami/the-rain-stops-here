@@ -7,6 +7,12 @@ import { weatherAt } from '../sim/clock.js';
 import { OpenWorld, WORLD_LAYOUT } from './open-world.js';
 import { createLighting } from './lighting.js';
 import { ripeGlowFor, ripeGlowPhase, ripeNightDim, RIPE_GLOW_TAU } from './ripe-glow.js';
+import { growInSpring, growthTween } from './world-wilds.js';
+
+// Crop grow-in timing: a planted seed takes about a second to spring up from
+// its soil mound, and a watering step tweens for about half a second.
+const CROP_GROW_SECONDS = 1.05;
+const CROP_TWEEN_SECONDS = 0.6;
 
 const QUALITY = {
   low: { dpr: 0.85, rain: 420, shadows: 1024, particles: 80 },
@@ -68,6 +74,9 @@ export class GameRenderer {
     this.residents = new Map();
     this.farmGroup = new THREE.Group();
     this.heroGroup.add(this.farmGroup);
+    // Last seen crop per plot, so refreshFarm can tell a fresh planting (springy
+    // grow-in from a seed mound) from a watering bump (growth tween).
+    this.cropSeen = new Map();
     this.markerGroup = new THREE.Group();
     this.heroGroup.add(this.markerGroup);
     this.rain = null;
@@ -86,6 +95,7 @@ export class GameRenderer {
     this.createRain();
     this.createMotes();
     this.createTargetMarker();
+    this.createSeedPodMesh();
     this.purlGlow = this.createPurlGlow();
     this.scene.add(this.purlGlow);
     this.createInvariantRoom();
@@ -232,6 +242,47 @@ export class GameRenderer {
     ring.visible = false;
     this.targetMarker = ring;
     this.scene.add(ring);
+  }
+
+  createSeedPodMesh() {
+    // A windblown pocket-bean pod: a little striped seed with a papery wing
+    // and a leaf sprout, rolled along the track-side lane during the Evade
+    // moment. One visible object so the Space cue has something to dodge.
+    const g = new THREE.Group();
+    g.name = 'Rolling seed-pod';
+    const body = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 10, 8),
+      new THREE.MeshStandardMaterial({ color: '#a86a3c', roughness: 0.82 }),
+    );
+    body.scale.set(1.16, 0.84, 0.92);
+    body.position.y = 0.16;
+    body.castShadow = true;
+    g.add(body);
+    const seam = new THREE.Mesh(
+      new THREE.TorusGeometry(0.155, 0.017, 6, 18),
+      new THREE.MeshStandardMaterial({ color: '#6e3f22', roughness: 0.85 }),
+    );
+    seam.rotation.x = Math.PI / 2;
+    seam.position.y = 0.16;
+    seam.scale.set(1.16, 0.92, 1);
+    g.add(seam);
+    const leaf = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.24, 5),
+      new THREE.MeshStandardMaterial({ color: '#86a95e', roughness: 0.8 }),
+    );
+    leaf.position.set(0.09, 0.33, -0.03);
+    leaf.rotation.z = -0.62;
+    g.add(leaf);
+    const wing = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.25, 0.15),
+      new THREE.MeshStandardMaterial({ color: '#e7d4a6', side: THREE.DoubleSide, roughness: 0.92 }),
+    );
+    wing.position.set(-0.12, 0.22, -0.07);
+    wing.rotation.set(0.4, 0.6, 0.32);
+    g.add(wing);
+    g.visible = false;
+    this.seedPodMesh = g;
+    this.scene.add(g);
   }
 
   createPurlGlow() {
@@ -480,6 +531,16 @@ export class GameRenderer {
     };
     addPlanterBase(4.05, true);
     addPlanterBase(7.6, state.plots.some((p) => p.index >= 4 && p.unlocked));
+    // Snapshot of what each plot held before this rebuild, then record what it
+    // holds now: missing -> crop is a fresh planting (grow-in), same crop with
+    // higher growth is a watering bump (tween), unchanged is settled.
+    const prevSeen = this.cropSeen instanceof Map ? this.cropSeen : new Map();
+    const nextSeen = new Map();
+    // The very first build (renderer start / first region load) is the baseline:
+    // crops already in the ground simply stand there. Every later rebuild knows
+    // which plots were empty or shorter a moment ago.
+    const baseline = !this.cropBaselineDone;
+    this.cropBaselineDone = true;
     for (const plot of state.plots) {
       if (!plot.unlocked) continue;
       const group = new THREE.Group();
@@ -516,9 +577,33 @@ export class GameRenderer {
         const ripeGlow = this.addRipeGlow(group, cropPlant, plot, plot.plant.cropId, g);
         if (ripeGlow) group.userData.ripeGlow = ripeGlow;
         group.userData.cropName = crop?.name || '';
+        // Grow-in / growth-tween bookkeeping (reduced motion snaps to final).
+        const old = prevSeen.get(plot.id);
+        nextSeen.set(plot.id, { cropId: plot.plant.cropId, growth: g });
+        let anim = { mode: 'settled', t0: null };
+        if (!baseline && !old) anim = { mode: 'grow', t0: null };
+        else if (!baseline && old && old.cropId !== plot.plant.cropId) anim = { mode: 'grow', t0: null };
+        else if (!baseline && old && g > old.growth + 1e-4) anim = { mode: 'tween', t0: null, from: old.growth, to: g };
+        group.userData.cropAnim = anim;
+        if (anim.mode === 'grow' && !this.reducedMotion) {
+          // A kicked-up soil mound the shoot breaks through, then leaves behind.
+          const moundMat = this.materials.soil || new THREE.MeshStandardMaterial({ color: '#5b3b2c', roughness: 0.94 });
+          const mound = new THREE.Mesh(new THREE.SphereGeometry(0.17, 9, 7), moundMat);
+          mound.position.set(0, 0.515, 0);
+          mound.scale.set(1.25, 0.42, 1.05);
+          mound.castShadow = false; mound.receiveShadow = true;
+          group.add(mound);
+          group.userData.cropMound = mound;
+          // Start the crop as a tiny seed nub; the spring does the rest.
+          cropPlant.scale.set(0.28, 0.05, 0.28);
+        } else if (anim.mode === 'tween' && !this.reducedMotion) {
+          const ratio = (0.42 + 0.58 * Math.min(1, anim.from)) / (0.42 + 0.58 * Math.min(1, g));
+          cropPlant.scale.set(0.9 + (ratio - 1) * 0.35, Math.max(0.25, ratio), 0.9 + (ratio - 1) * 0.35);
+        }
       }
       this.farmGroup.add(group);
     }
+    this.cropSeen = nextSeen;
     // Six-handed persistent plant.
     const pa = this.world?.anchor('station', 'plant') || { x: 1.84, z: 3.42 };
     const root = new THREE.Group();
@@ -1345,11 +1430,29 @@ export class GameRenderer {
 
   setTargetMarker(x, z) {
     if (!this.targetMarker) return;
+    // Ordinary click/route marker: any rolling seed-pod mesh is put away.
+    if (this.seedPodMesh) this.seedPodMesh.visible = false;
     this.targetMarker.visible = Number.isFinite(x) && Number.isFinite(z);
     if (this.targetMarker.visible) {
       const y = this.world?.groundHeightAt(x, z) ?? 0;
       this.targetMarker.position.set(x, y + 0.04, z);
     }
+  }
+
+  // The Evade seed-pod reuses the ground ring and adds the visible pod itself.
+  setSeedPodMarker(x, z) {
+    if (!this.targetMarker) return;
+    const y = this.world?.groundHeightAt(x, z) ?? 0;
+    this.targetMarker.visible = true;
+    this.targetMarker.position.set(x, y + 0.04, z);
+    if (this.seedPodMesh) {
+      this.seedPodMesh.visible = true;
+      this.seedPodMesh.position.set(x, y + 0.015, z);
+    }
+  }
+
+  clearSeedPodMarker() {
+    if (this.seedPodMesh) this.seedPodMesh.visible = false;
   }
 
   // Move the damped follow camera with the player across the station loop
@@ -1361,6 +1464,7 @@ export class GameRenderer {
     this.focus.x += dx;
     this.focus.z += dz;
     if (this.targetMarker?.visible) this.targetMarker.position.x += dx;
+    if (this.seedPodMesh?.visible) this.seedPodMesh.position.x += dx;
   }
 
   // Foreground buildings south of a lane sit between the camera and Purl.
@@ -1497,6 +1601,56 @@ export class GameRenderer {
     }
   }
 
+  // Springy crop grow-in and watering tween. refreshFarm tags each plot group
+  // with its mode ('grow' when a seed was just planted, 'tween' when watering
+  // bumped an existing crop, 'settled' otherwise); this writes only scalar
+  // scale values per frame. Reduced motion snaps straight to the final pose.
+  applyCropGrowth(group, crop, time) {
+    const anim = group.userData.cropAnim;
+    const mound = group.userData.cropMound;
+    if (!anim || anim.mode === 'settled') return;
+    if (this.reducedMotion) {
+      crop.scale.set(1, 1, 1);
+      if (mound) mound.visible = false;
+      anim.mode = 'settled';
+      return;
+    }
+    if (anim.t0 == null) anim.t0 = time;
+    const elapsed = Math.max(0, time - anim.t0);
+    if (anim.mode === 'grow') {
+      const p = clamp(elapsed / CROP_GROW_SECONDS, 0, 1);
+      // Seed mound -> shoot -> unfurl: height springs up with a small
+      // overshoot while width lags a touch, so the sprout pops and settles.
+      const up = growInSpring(p);
+      const wide = growInSpring(p * 0.84);
+      const sxz = Math.max(0.05, 0.28 + 0.72 * wide);
+      crop.scale.set(sxz, Math.max(0.04, 0.05 + 0.95 * up), sxz);
+      if (mound) {
+        const m = clamp(1 - p * 1.5, 0, 1);
+        mound.scale.set(1.25 * (0.4 + 0.6 * m), 0.42 * (0.45 + 0.55 * m), 1.05 * (0.4 + 0.6 * m));
+        mound.position.y = 0.515 - (1 - m) * 0.03;
+        mound.visible = m > 0.03;
+      }
+      if (p >= 1) {
+        crop.scale.set(1, 1, 1);
+        if (mound) mound.visible = false;
+        anim.mode = 'settled';
+      }
+    } else if (anim.mode === 'tween') {
+      const p = clamp(elapsed / CROP_TWEEN_SECONDS, 0, 1);
+      const clamped = clamp(growthTween(p), 0, 1.08);
+      const ratio = (0.42 + 0.58 * Math.min(1, anim.from)) / (0.42 + 0.58 * Math.min(1, anim.to));
+      const sxz0 = 0.9 + (ratio - 1) * 0.35;
+      const sy = ratio + (1 - ratio) * clamped;
+      const sxz = sxz0 * (1 - clamped) + clamped;
+      crop.scale.set(Math.max(0.2, sxz), Math.max(0.15, sy), Math.max(0.2, sxz));
+      if (p >= 1) {
+        crop.scale.set(1, 1, 1);
+        anim.mode = 'settled';
+      }
+    }
+  }
+
   update(time, dt, state, input = {}) {
     this.time = time;
     this.state = state;
@@ -1544,7 +1698,10 @@ export class GameRenderer {
         if (child.userData.light) child.userData.light.intensity = 2.1 + Math.sin(time * 2.2) * 0.3;
       } else if (child.userData.plotId) {
         const crop = child.userData.cropPlant;
-        if (crop) crop.rotation.z = Math.sin(time * 1.3 + child.position.x) * 0.035;
+        if (crop) {
+          this.applyCropGrowth(child, crop, time);
+          crop.rotation.z = Math.sin(time * 1.3 + child.position.x) * 0.035;
+        }
         const ripeGlow = child.userData.ripeGlow;
         if (ripeGlow) ripeGlow.update(time, this.reducedMotion, ripeDim, crop ? crop.rotation.z : 0);
       }
@@ -1583,6 +1740,7 @@ export class GameRenderer {
     this.lighting?.update(time, dt, state, weather, rainAmt, state.player.x, groundY, state.player.z);
     if (this.stationProps?.userData.cloth) this.stationProps.userData.cloth.material.color.set(state.station.flagRepaired ? '#d94935' : '#c53f30');
     if (this.targetMarker?.visible) this.targetMarker.rotation.z = time * 0.8;
+    if (this.seedPodMesh?.visible && !this.reducedMotion) this.seedPodMesh.rotation.z = -time * 5.2;
     // Keep current hero and dynamic groups visible.
     this.heroGroup.visible = true;
     this.renderer.render(this.scene, this.camera);

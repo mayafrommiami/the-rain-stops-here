@@ -9,7 +9,8 @@ import { buildFilmEdit, validateEdit } from '../sim/film-model.js';
 import { formatClock, weatherAt, nextSignalAbsolute, dayFromAbsolute, minuteFromAbsolute } from '../sim/clock.js';
 import { generateValidatedCell } from '../sim/frontier.js';
 import { onboardingHint } from '../sim/state.js';
-import { openingDone, openingTabAllowed, openingGoal } from '../sim/opening.js';
+import { openingDone, openingTabAllowed, openingGoal, inspectSpotFound } from '../sim/opening.js';
+import { STATION_INSPECT_SPOTS } from '../content/anchors.js';
 import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
 export function esc(value) {
@@ -32,12 +33,12 @@ const displayHome = (state) => {
 
 const PANEL_TABS = [
   ['leads', 'Leads', 'leads'],
-  ['garden', 'Garden & bag', 'garden'],
-  ['home', 'Home & plans', 'home'],
+  ['garden', 'Garden', 'garden'],
+  ['home', 'Home', 'home'],
   ['recipes', 'Kitchen', 'kitchen'],
   ['field', 'Field guide', 'guide'],
-  ['tickets', 'Brass tickets', 'tickets'],
-  ['film', 'Film room', 'film'],
+  ['tickets', 'Tickets', 'tickets'],
+  ['film', 'Film', 'film'],
   ['settings', 'Settings', 'settings'],
 ];
 
@@ -110,9 +111,9 @@ export function renderJournal(app, tab = 'leads') {
 
 function panelTitle(tab) {
   return {
-    leads: 'Route board', garden: 'Garden & bag', home: 'Home & plans',
+    leads: 'Leads', garden: 'Garden', home: 'Home',
     recipes: 'Kitchen', field: 'Field guide',
-    tickets: 'Brass tickets', film: 'Film room',
+    tickets: 'Tickets', film: 'Film room',
     settings: 'Settings',
   }[tab] || 'Journal';
 }
@@ -125,8 +126,8 @@ function renderLeads(state) {
     if (lead.complete) {
       return `<div class="lead-card complete">
         <span class="lead-thread-mark" style="background:${lead.color}">${emblem}</span>
-        <div><strong>${esc(lead.threadName)}</strong><small>All logged.</small></div>
-        <span class="lead-region"><span class="lead-done">${pen('confirm')}</span>complete</span>
+        <div><strong>${esc(lead.threadName)}</strong></div>
+        <span class="lead-region"><span class="lead-done">${pen('confirm')}</span>done</span>
       </div>`;
     }
     const region = REGIONS[lead.scene.region];
@@ -148,48 +149,54 @@ function renderLeads(state) {
   if (state.station.kettleHeated) clue('misc', 'flame', 'Kettle warm');
   if (state.clues.liftedPin) clue('misc', 'spark', 'Lifted pin');
   if (state.clues.drawings.length) state.clues.drawings.forEach((d) => clue('tab', 'guide', `Drawing: ${d}`));
+  for (const spot of STATION_INSPECT_SPOTS) {
+    if (inspectSpotFound(state, spot.id)) {
+      clueItems.push(`<span class="ichip clue-chip" title="${esc(spot.note)}">${ci('misc', 'eye')}<span>${esc(spot.title)}</span></span>`);
+    }
+  }
   if (state.clues.echoArch) clue('region', 'salt', 'Salt echo: right arch');
   if (state.clues.invitation) clue('tab', 'tickets', 'Brass invitation');
   if (state.invariant.turnoverWitnessed) clue('misc', 'eye', 'Turnover witnessed');
   if (state.migration.outcome) clue('thread', 'III', `Migration: ${state.migration.outcome.replace(/([A-Z])/g, ' $1')}`);
   if (state.orchard.disposition) clue('crop', 'last_bell', `Last Bell: ${state.orchard.disposition}`);
   if (state.engine.waterPolicy) clue('misc', 'drop', `Water policy: ${state.engine.waterPolicy}`);
-  const recent = state.film.ledger.slice(-5).reverse().map((e) => {
+  const recent = state.film.ledger.slice(-3).reverse().map((e) => {
     const label = e.type.replaceAll('_', ' ');
-    return `<div class="route-item"><strong>${esc(label)}</strong><small>Day ${e.day} • ${formatClock(e.minute)} • ${esc(REGIONS[e.region]?.name || e.region)}</small></div>`;
+    return `<div class="route-item"><strong>${esc(label)}</strong><small>Day ${e.day} • ${formatClock(e.minute)}</small></div>`;
   }).join('');
-  const readyLead = leads.find((l) => !l.complete && l.ready);
+  const ready = leads.filter((l) => !l.complete && l.ready);
+  const readyLead = ready[0];
 
   return `<div class="journal-grid">
     <div>
       <section class="journal-section">
-        <h3>Five threads <small>${leads.filter((l) => l.complete).length}/5 complete</small></h3>
+        <h3>Threads <small>${leads.filter((l) => l.complete).length}/5 done</small></h3>
         ${threadCards}
       </section>
       <section class="journal-section">
-        <h3>Recently written</h3>
+        <h3>Recent</h3>
         <div class="route-list">${recent || '<div class="route-item">Nothing yet.</div>'}</div>
       </section>
     </div>
     <div>
       <section class="journal-section">
         <div class="sketch-card next-step-card">
-          <span class="panel-kicker">${ci('misc', 'spark', 'ui-icon ci kicker-ic')} NEXT STEP</span>
+          <span class="panel-kicker">${ci('misc', 'spark', 'ui-icon ci kicker-ic')} NEXT</span>
           <h4>${invitation.ready ? 'The invitation is open' : 'The route home is not ready yet'}</h4>
-          <p>${esc(readyLead?.scene?.hint || invitation.reason)}</p>
-          <div class="stamp-row" style="margin-top:12px">
-            ${leads.filter((l) => !l.complete && l.ready).slice(0, 3).map((l) => `<span class="ichip next-chip" style="border-color:${l.color}">${contentIcon('thread', l.thread.id, 'ui-icon ci', { mono: true })}<span>${l.scene.id} ready</span></span>`).join('')}
-          </div>
+          ${readyLead?.scene?.hint ? `<p>${esc(readyLead.scene.hint)}</p>` : ''}
+          ${ready.length ? `<div class="stamp-row" style="margin-top:10px">
+            ${ready.slice(0, 3).map((l) => `<span class="ichip next-chip" style="border-color:${l.color}">${contentIcon('thread', l.thread.id, 'ui-icon ci', { mono: true })}<span>${l.scene.id} ready</span></span>`).join('')}
+          </div>` : ''}
         </div>
       </section>
       <section class="journal-section">
         <h3>Found</h3>
-        <div class="chiprow">${clueItems.join('') || `<span class="ichip">${ci('misc', 'cloud')}<span>Only rain so far</span></span>`}</div>
+        <div class="chiprow">${clueItems.join('') || `<span class="ichip">${ci('misc', 'cloud')}<span>Nothing yet</span></span>`}</div>
       </section>
       <section class="journal-section">
         <h3>Skills</h3>
         <div class="progress-list">
-          ${Object.entries(state.skills).map(([id, skill]) => `<div class="progress-item ${skill.level > 1 ? 'done' : ''}"><span class="num">${ci('skill', id)}</span><span>${esc(id[0].toUpperCase() + id.slice(1))}</span><small>Lv ${skill.level} • ${skill.points} actions</small></div>`).join('')}
+          ${Object.entries(state.skills).map(([id, skill]) => `<div class="progress-item ${skill.level > 1 ? 'done' : ''}"><span class="num">${ci('skill', id)}</span><span>${esc(id[0].toUpperCase() + id.slice(1))}</span><small>Lv ${skill.level} • ${skill.points}</small></div>`).join('')}
         </div>
       </section>
     </div>
@@ -203,7 +210,7 @@ function renderGarden(state) {
   const seedButtons = Object.entries(state.inventory.seeds).map(([id, count]) =>
     `<button class="seed-btn seed-tile ${selected === id ? 'selected' : ''}" data-select-seed="${id}">
       <span class="tile-art">${ci('crop', id)}</span>
-      <span class="tile-copy"><strong>${esc(CROPS[id]?.name || id)}</strong><small>${CROPS[id]?.targetHours}h crop</small></span>
+      <span class="tile-copy"><strong>${esc(CROPS[id]?.name || id)}</strong><small>${CROPS[id]?.targetHours}h</small></span>
       <span class="count-badge" title="packets">${count}</span>
     </button>`,
   ).join('');
@@ -216,14 +223,14 @@ function renderGarden(state) {
     const careLabel = care === 'harvest' ? 'Harvest' : care === 'watered' ? 'Watered' : care === 'water' ? 'Water' : 'Plant';
     const careIcon = care === 'harvest' ? 'harvest' : care === 'watered' || care === 'water' ? 'water' : 'plant';
     const careAttrs = care === 'watered'
-      ? `disabled title="Each square takes one drink a day. It will drink again tomorrow." aria-label="Watered today"`
+      ? `disabled title="One drink a day." aria-label="Watered today"`
       : `data-plot-action="${care}"`;
     return `<tr class="${selected && p.unlocked ? '' : 'selected'}">
-      <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span></td>
-      <td data-label="Plant & stage"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}${wateredTag}</td>
-      <td data-label="Moisture → next hour">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : `<span class="locked-tag">${lockMark()}locked</span>`}</td>
+      <td data-label="Square"><span class="plot-swatch" style="background:${p.plant ? '#36776b' : '#936444'}">${v.cropId ? ci('crop', v.cropId, 'ui-icon ci plot-ic') : contentIcon('mark', 'open', 'ui-icon ci plot-ic')}</span><b class="plot-num">${i + 1}</b></td>
+      <td data-label="Plant"><strong>${esc(v.cropName)}</strong><br><span class="tag">${esc(v.stage)}</span>${p.heat ? '<span class="tag">warm</span>' : ''}${fit}${wateredTag}</td>
+      <td data-label="Moisture">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : `<span class="locked-tag">${lockMark()}locked</span>`}</td>
       <td data-label="Growth">${p.unlocked ? `${Math.round(v.growth * 100)}%` : '·'}</td>
-      <td data-label="Nutrient">${p.unlocked ? `${Math.round(v.nutrients * 100)}%` : '·'}</td>
+      <td data-label="Food">${p.unlocked ? `${Math.round(v.nutrients * 100)}%` : '·'}</td>
       <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" ${careAttrs} data-plot-id="${p.id}">${pen(careIcon)}<span>${careLabel}</span></button>` : '·'}</td>
     </tr>`;
   }).join('');
@@ -231,34 +238,39 @@ function renderGarden(state) {
   const inventory = Object.entries(state.inventory.ingredients).filter(([, n]) => n > 0).map(([id, n]) => itemChip('crop', id, n)).join('') || '<span class="empty-item">Nothing yet.</span>';
   const meals = Object.entries(state.inventory.meals).filter(([, n]) => n > 0).map(([id, n]) => itemChip('recipe', id, n)).join('') || '<span class="empty-item">Nothing yet.</span>';
   const weather = weatherAt(state);
+  const open = state.plots.filter((p) => p.unlocked).length;
   return `<div class="journal-grid">
     <div>
       <section class="journal-section">
-        <h3>Garden squares <small>1.25 m each</small></h3>
+        <h3>Garden <small>${open}/8 squares</small></h3>
+        <div class="garden-legend" aria-label="Garden guide">
+          <span class="ichip legend-chip">${ci('mark', 'open')}<span>Squares 1-4 are starters</span></span>
+          <span class="ichip legend-chip">${ci('misc', 'drop')}<span>1 drink a day</span></span>
+          <span class="ichip legend-chip">${ci('tab', 'garden')}<span>can holds ${WATER_CAN_MAX}</span></span>
+        </div>
         <table class="garden-table">
-          <thead><tr><th>#</th><th>Plant &amp; stage</th><th>Moisture → next hour</th><th>Growth</th><th>Nutrient</th><th>Care</th></tr></thead>
+          <thead><tr><th>#</th><th>Plant</th><th>Moisture</th><th>Growth</th><th>Food</th><th>Care</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </section>
       <section class="journal-section">
-        <h3>Dry storage <small>${Object.values(state.inventory.dryStorage).filter((n) => n > 0).length}/10 kinds</small></h3>
+        <h3>Bag <small>${Object.values(state.inventory.dryStorage).filter((n) => n > 0).length}/10</small></h3>
         <div class="chiprow">${inventory}</div>
       </section>
       <section class="journal-section">
-        <h3>Cooked dishes</h3>
+        <h3>Dishes</h3>
         <div class="chiprow">${meals}</div>
       </section>
       <section class="journal-section">
-        <h3>Graft bench <small>two parents</small></h3>
+        <h3>Graft bench</h3>
         ${(() => {
           const have = Object.entries(state.inventory.ingredients).filter(([, n]) => n > 0).map(([id]) => id);
-          if (have.length < 2) return '<div class="route-item">Harvest two crops to open the graft bench.</div>';
+          if (have.length < 2) return '<div class="route-item">Harvest two crops to unlock.</div>';
           return `<div class="form-row">
-            <div class="form-field"><label for="graft-a">First specimen</label><select id="graft-a">${have.map((id) => `<option value="${id}">${esc(CROPS[id]?.name || id)}</option>`).join('')}</select></div>
-            <div class="form-field"><label for="graft-b">Second specimen</label><select id="graft-b">${have.slice(1).concat(have.slice(0, 1)).map((id) => `<option value="${id}">${esc(CROPS[id]?.name || id)}</option>`).join('')}</select></div>
+            <div class="form-field"><label for="graft-a">Parent one</label><select id="graft-a">${have.map((id) => `<option value="${id}">${esc(CROPS[id]?.name || id)}</option>`).join('')}</select></div>
+            <div class="form-field"><label for="graft-b">Parent two</label><select id="graft-b">${have.slice(1).concat(have.slice(0, 1)).map((id) => `<option value="${id}">${esc(CROPS[id]?.name || id)}</option>`).join('')}</select></div>
           </div>
-          <button class="btn btn-small" data-panel-action="graft">${pen('plant')}<span>Join a stable graft</span></button>
-          <p class="field-note" style="margin-top:8px">Each parent passes one trait.</p>`;
+          <button class="btn btn-small" data-panel-action="graft">${pen('plant')}<span>Join graft</span></button>`;
         })()}
       </section>
     </div>
@@ -269,19 +281,17 @@ function renderGarden(state) {
           <div>
             <span class="panel-kicker">SEED DRAWER</span>
             <h4>${esc(selCrop?.name || 'Choose a seed')}</h4>
-            <p>${esc(selCrop?.look || '')}</p>
             ${selCrop ? `<div class="chiprow">${chip('misc', 'drop', `water ${selCrop.water.join(' to ')}`)}${selCrop.light === 'shade' ? chip('misc', 'shade', 'shade') : chip('misc', 'sun', esc(selCrop.light))}${chip('misc', 'basket', `yield ${selCrop.yield}`)}</div>` : ''}
           </div>
         </div>
         <div class="seed-grid">${seedButtons}</div>
-        <div class="notice">Plant: nearest empty square. Water: E or drag. One drink per square a day.</div>
       </section>
       <section class="journal-section">
-        <h3>Water &amp; weather</h3>
+        <h3>Water</h3>
         <div class="progress-list">
-          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can charge</span><small>${state.player.water} of ${WATER_CAN_MAX} pours</small></div>
-          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Rain tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} fills</small></div>
-          <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>${esc(weather.name)}</span><small>${Math.round((weather.rain || 0) * 1000)} rain per hour</small></div>
+          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can</span><small>${state.player.water} of ${WATER_CAN_MAX} pours</small></div>
+          <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} fills</small></div>
+          <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>${esc(weather.name)}</span><small>${weather.rain > 0 ? `${Math.round((weather.rain || 0) * 1000)} rain/h` : 'dry'}</small></div>
         </div>
       </section>
     </div>
@@ -292,14 +302,14 @@ function renderHome(state) {
   const phaseNames = ['Cold bench', 'Shelter', 'Home', 'Civilization'];
   const structureRows = state.home.structures.map((b) => {
     const plan = BUILDINGS[b.planId];
-    return `<div class="item-tile built-tile"><span class="tile-art">${ci('building', b.planId)}</span><div class="tile-copy"><strong>${esc(plan?.name || b.planId)}${b.loaned ? ' <small>loaned</small>' : ''}</strong><small>${plan?.service ? 'public service • ' : ''}day ${b.builtDay} • ${b.x.toFixed(1)}, ${b.z.toFixed(1)}</small></div></div>`;
-  }).join('') || '<div class="empty-item">No buildings placed yet.</div>';
+    return `<div class="item-tile built-tile"><span class="tile-art">${ci('building', b.planId)}</span><div class="tile-copy"><strong>${esc(plan?.name || b.planId)}${b.loaned ? ' <small>loaned</small>' : ''}</strong><small>day ${b.builtDay}</small></div></div>`;
+  }).join('') || '<div class="empty-item">None yet.</div>';
   const checklist = [
-    ['recipe', 'warm_broth', 'Shared or packed meal', state.home.sharedMeals + state.home.packedMeals > 0],
-    ['crop', 'pocket_bean', 'Two fertile squares', state.home.twoFertilePlots],
-    ['building', 'raised_bridge', 'One repaired route', state.home.repairedRoutes.includes('lift-glass') || state.home.repairedRoutes.includes('lift-cloth')],
+    ['recipe', 'warm_broth', 'Shared a meal', state.home.sharedMeals + state.home.packedMeals > 0],
+    ['crop', 'pocket_bean', '2 fertile squares', state.home.twoFertilePlots],
+    ['building', 'raised_bridge', 'Repaired route', state.home.repairedRoutes.includes('lift-glass') || state.home.repairedRoutes.includes('lift-cloth')],
     ['misc', 'drop', 'Gutter flowing', state.home.utilities.gutter],
-    ['misc', 'flame', 'Warm pipe circuit', state.home.utilities.heat],
+    ['misc', 'flame', 'Warm pipes', state.home.utilities.heat],
     ['misc', 'drum', 'Survey drum', state.lungworks.drumRecovered],
     ['material', 'brace', 'Assembly table', state.home.assemblyTable],
     ['building', 'pavilion', 'Public service', Boolean(state.home.publicService)],
@@ -310,7 +320,7 @@ function renderHome(state) {
       <span class="plan-art">${ci('building', id)}</span>
       <h4>${esc(b.name)}</h4>
       <div class="plan-meta">${Object.entries(b.cost).map(([k, n]) => `<span class="ichip cost-chip">${ci('material', k)}<span>${n} ${esc(k)}</span></span>`).join('')}${b.loan ? '<span class="ichip">loaner</span>' : ''}</div>
-      <div class="plan-foot"><span class="tag">${b.w} × ${b.d}</span><span class="tag ${unlocked ? '' : 'warn'}">${unlocked ? '' : lockMark()}phase ${b.phase}${unlocked ? '' : ' • locked'}</span></div>
+      <div class="plan-foot"><span class="tag">${b.w} × ${b.d}</span><span class="tag ${unlocked ? '' : 'warn'}">${unlocked ? '' : lockMark()}phase ${b.phase}</span></div>
     </button>`;
   }).join('');
   return `<div class="journal-grid">
@@ -324,25 +334,19 @@ function renderHome(state) {
     </div>
     <div>
       <section class="journal-section">
-        <h3>Placed buildings</h3>
+        <h3>Built</h3>
         <div class="item-grid">${structureRows}</div>
-      </section>
-      <section class="journal-section">
-        <div class="sketch-card">
-          <h4>Three looks per plan</h4>
-          <p>Same cost. Roof, supports and windows change.</p>
-        </div>
       </section>
     </div>
   </div>
   <section class="journal-section">
-    <h3>Building plans <small>0.625 m snap</small></h3>
+    <h3>Plans</h3>
     <div class="plan-grid">${planCards}</div>
   </section>`;
 }
 
 function renderRecipes(state) {
-  return `<div class="notice">${contentIcon('tab', 'kitchen', 'ui-icon ci notice-ic')}<span>Meals restore hunger and add one bonus. Newest wins.</span></div>
+  return `<div class="notice">${contentIcon('tab', 'kitchen', 'ui-icon ci notice-ic')}<span>One bonus per meal. Newest wins.</span></div>
     <div class="recipe-grid">${Object.entries(RECIPES).map(([id, r]) => {
       const check = canCook(state, id);
       const owned = state.inventory.meals[id] || 0;
@@ -355,7 +359,6 @@ function renderRecipes(state) {
           </div>
           ${owned ? `<span class="count-badge" title="in the bag">${owned}</span>` : ''}
         </div>
-        <p>${esc(r.desc)}</p>
         <div class="plan-meta">${Object.entries(r.inputs).map(([k, n]) => `<span class="ichip cost-chip ${check.ok ? '' : 'missing'}">${ci('crop', k)}<span>${n} ${esc(CROPS[k]?.name || k.replaceAll('_', ' '))}</span></span>`).join('')}</div>
         <div class="card-actions">
           <button class="btn btn-small" data-cook="${id}" ${check.ok ? '' : 'disabled'}>${contentIcon('tab', 'kitchen', 'ui-icon ci btn-ic')}<span>${check.ok ? 'Cook one' : esc(check.reason)}</span></button>
@@ -374,7 +377,7 @@ function renderField(state) {
           <span class="plan-art species-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span>
           <div class="card-head-copy"><span class="panel-kicker">NOT YET MET</span><h4>${esc(s.name)}</h4></div>
         </div>
-        <details class="entry-more"><summary>Field notes</summary><p>${esc(s.tell)}</p><p><strong>Lives:</strong> ${esc(s.link)}</p></details>
+        <details class="entry-more"><summary>Hint</summary><p>${esc(s.tell)}</p><p><strong>Lives:</strong> ${esc(s.link)}</p></details>
       </article>`;
     }
     return `<article class="field-card seen">
@@ -382,9 +385,8 @@ function renderField(state) {
         <span class="plan-art species-art">${ci('species', id)}</span>
         <div class="card-head-copy"><span class="panel-kicker">SEEN</span><h4>${esc(s.name)}</h4></div>
       </div>
-      <p>${esc(s.tell)}</p>
       <div class="plan-meta"><span class="ichip">${ci('misc', 'eye')}<span>${esc(s.habitat)}</span></span></div>
-      <details class="entry-more"><summary>Where it lives</summary><p>${esc(s.link)}</p></details>
+      <details class="entry-more"><summary>Field notes</summary><p>${esc(s.tell)}</p><p>${esc(s.link)}</p></details>
     </article>`;
   }).join('');
   const people = Object.values(RESIDENTS).map((r) => `<div class="person-card">
@@ -398,14 +400,14 @@ function renderField(state) {
     <span class="tile-art">${ci('region', q.region)}</span>
     <div class="tile-copy">
       <strong>${esc(q.name)} <small>${esc(REGIONS[q.region].name)}</small></strong>
-      <details class="entry-more"><summary>Three steps</summary><p>${esc(q.steps.join(' → '))}</p></details>
+      <details class="entry-more"><summary>Steps</summary><p>${esc(q.steps.join(' → '))}</p></details>
       <span class="ichip">${ci('misc', 'spark')}<span>${esc(q.reward)}</span></span>
     </div>
   </div>`).join('');
-  return `<div class="journal-section"><h3>Twelve neighbours</h3><div class="field-grid">${speciesCards}</div></div>
+  return `<div class="journal-section"><h3>Neighbours</h3><div class="field-grid">${speciesCards}</div></div>
     <div class="journal-grid two-equal">
-      <section class="journal-section"><h3>People</h3><div class="person-list">${people}</div></section>
-      <section class="journal-section"><h3>Frontier expeditions</h3><div class="person-list">${optional}</div></section>
+      <section class="journal-section"><h3>Residents</h3><div class="person-list">${people}</div></section>
+      <section class="journal-section"><h3>Expeditions</h3><div class="person-list">${optional}</div></section>
     </div>`;
 }
 
@@ -429,17 +431,16 @@ function renderTickets(state, showAll = false) {
       ${a.earned
         ? `<small>${esc(a.criteria)}</small><span class="earned-stamp">${pen('confirm')} STAMPED</span>`
         : a.hidden
-          ? '<small class="ticket-mystery">Hidden until earned.</small>'
-          : `<details class="ticket-how"><summary>How to earn</summary><p>${esc(a.criteria)}</p></details>`}
+          ? '<small class="ticket-mystery">Secret</small>'
+          : `<details class="ticket-how"><summary>How</summary><p>${esc(a.criteria)}</p></details>`}
     </article>`;
   const moreRow = ordered.length > TICKETS_PREVIEW
     ? `<div class="ticket-more-row">
-        <button class="btn btn-small" data-ticket-toggle aria-expanded="${showAll}">${showAll ? 'Show fewer' : `Show all ${ordered.length} tickets`}</button>
-        <span class="muted-note">${showAll ? `Showing all ${ordered.length}.` : `${hiddenCount} more wait in the drawer.`}</span>
+        <button class="btn btn-small" data-ticket-toggle aria-expanded="${showAll}">${showAll ? 'Show fewer' : `Show all ${ordered.length}`}</button>
       </div>`
     : '';
   return `<div class="ticket-progress">
-      <div class="ticket-progress-copy"><span class="tile-art round">${ci('tab', 'tickets')}</span><div><span class="panel-kicker">${earned}/${views.length} STAMPED</span><p class="field-note">${secretLeft ? `${secretLeft} secret tickets still hidden.` : 'Every secret ticket found.'}</p></div></div>
+      <div class="ticket-progress-copy"><span class="tile-art round">${ci('tab', 'tickets')}</span><div><span class="panel-kicker">${earned}/${views.length} STAMPED</span>${secretLeft ? `<p class="field-note">${secretLeft} secret${secretLeft === 1 ? '' : 's'} left</p>` : ''}</div></div>
       <label class="inline-check"><input type="checkbox" data-setting="spoilers" ${state.achievements.spoilers ? 'checked' : ''}> Reveal hidden names</label>
     </div>
     <div class="ticket-grid">${shown.map(ticket).join('')}</div>
@@ -452,9 +453,8 @@ function renderFilmTab(state) {
     return `<div class="empty-state">
       <span class="empty-art">${ci('tab', 'film')}</span>
       <strong>The film room opens on the last evening</strong>
-      <p>Built from this journey alone.</p>
       <div class="stamp-row" style="justify-content:center">
-        <span class="fact-stamp">350 seconds</span><span class="fact-stamp">36 fixed slots</span><span class="fact-stamp">24 fps</span><span class="fact-stamp">48 kHz stereo</span>
+        <span class="fact-stamp">350 seconds</span><span class="fact-stamp">36 slots</span><span class="fact-stamp">24 fps</span><span class="fact-stamp">48 kHz stereo</span>
       </div>
     </div>`;
   }
@@ -466,34 +466,32 @@ function renderFilmTab(state) {
         <div class="sketch-card">
           <span class="panel-kicker">${ci('tab', 'film', 'ui-icon ci kicker-ic')} ${check.ok ? 'READY TO SCREEN' : 'EDIT HAS A PROBLEM'} • ${edit.id}</span>
           <h4>${esc(edit.subtitle)}</h4>
-          <p>${esc(edit.summary.actionLine)} ${esc(edit.summary.replyLine)} ${esc(edit.summary.policyLine)}</p>
           <div class="btn-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
             <button class="btn btn-primary" data-film-action="play">Play the film</button>
-            <button class="btn btn-small" data-film-action="credit">Choose credit</button>
-            <button class="btn btn-small" data-film-action="export">Export package</button>
+            <button class="btn btn-small" data-film-action="credit">Credit</button>
+            <button class="btn btn-small" data-film-action="export">Export</button>
           </div>
         </div>
       </section>
       <section class="journal-section">
-        <h3>36 shots</h3>
-        <div class="route-list">${edit.slots.map((s) => `<div class="route-item"><strong>${String(Math.floor(s.start / 60)).padStart(2, '0')}:${String(s.start % 60).padStart(2, '0')} to ${String(Math.floor(s.end / 60)).padStart(2, '0')}:${String(s.end % 60).padStart(2, '0')} • ${esc(s.title)}</strong>${esc(s.caption)}</div>`).join('')}</div>
+        <details class="entry-more film-shots"><summary>36 shots</summary>
+          <div class="route-list">${edit.slots.map((s) => `<div class="route-item"><strong>${String(Math.floor(s.start / 60)).padStart(2, '0')}:${String(s.start % 60).padStart(2, '0')} to ${String(Math.floor(s.end / 60)).padStart(2, '0')}:${String(s.end % 60).padStart(2, '0')} • ${esc(s.title)}</strong>${esc(s.caption)}</div>`).join('')}</div>
+        </details>
       </section>
     </div>
     <div>
       <section class="journal-section">
-        <div class="sketch-card">
-          <span class="panel-kicker">PUBLIC DESCRIPTION</span>
+        <details class="entry-more film-desc"><summary>Public description</summary>
           <h4>${esc(edit.metadata.title)}</h4>
           <p style="white-space:pre-line">${esc(edit.metadata.description)}</p>
-        </div>
+        </details>
       </section>
       <section class="journal-section">
-        <h3>Credit and privacy</h3>
-        <p class="field-note">${esc(edit.credit)}. Local until you export.</p>
+        <h3>Credit</h3>
         <div class="stamp-row">
           <span class="fact-stamp">${edit.voiceCues.length} voice windows</span>
           <span class="fact-stamp">${edit.frames} frames</span>
-          <span class="fact-stamp">${edit.audioFrames.toLocaleString()} audio samples</span>
+          <span class="fact-stamp">${edit.audioFrames.toLocaleString()} samples</span>
         </div>
       </section>
     </div>
@@ -505,7 +503,7 @@ export function settingsSections(s) {
   const toggleRow = (key, label, note, iconKind, iconId) => `<div class="setting-row">${rowIcon(iconKind, iconId)}<div><span class="setting-label">${label}</span>${note ? `<small>${note}</small>` : ''}</div><label class="toggle"><input data-setting="${key}" type="checkbox" ${s[key] ? 'checked' : ''}><span></span></label></div>`;
   return `
     <section>
-      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'guide')}</span>Reading &amp; senses</h3>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'guide')}</span>Reading</h3>
       <div class="setting-row">${rowIcon('misc', 'spark')}<div><label for="set-text">Text size</label></div><input id="set-text" data-setting="textScale" type="range" min="0.8" max="2" step="0.1" value="${s.textScale}" aria-label="Text size"></div>
       ${toggleRow('showButtonLabels', 'Button labels', '', 'misc', 'hand')}
       ${toggleRow('highContrast', 'High contrast', '', 'misc', 'eye')}
@@ -515,10 +513,10 @@ export function settingsSections(s) {
       ${toggleRow('soundDescriptions', 'Sound descriptions', '', 'misc', 'note')}
     </section>
     <section>
-      <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'hand')}</span>Controls &amp; assistance</h3>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'hand')}</span>Controls</h3>
       <div class="setting-row">${rowIcon('misc', 'hand')}<div><label for="set-hand">Stick side</label></div><select id="set-hand" data-setting="handedness"><option value="right" ${s.handedness === 'right' ? 'selected' : ''}>Left stick</option><option value="left" ${s.handedness === 'left' ? 'selected' : ''}>Right stick</option></select></div>
       ${toggleRow('touchControls', 'Touch controls', '', 'misc', 'hand')}
-      ${toggleRow('holdToCharge', 'Hold to charge', 'Off: tap to toggle.', 'misc', 'flame')}
+      ${toggleRow('holdToCharge', 'Hold to charge', '', 'misc', 'flame')}
       ${toggleRow('timingAssist', 'Timing assist', '', 'misc', 'spark')}
       ${toggleRow('aimAssist', 'Aim assist', '', 'thread', 'I')}
       ${toggleRow('warningAssist', 'Warning assist', '', 'misc', 'eye')}
@@ -526,7 +524,7 @@ export function settingsSections(s) {
     </section>
     <section>
       <h3 class="panel-section-heading"><span class="h-ic">${ci('misc', 'volume')}</span>Mix</h3>
-      ${[['master', 'misc', 'volume'], ['music', 'misc', 'note'], ['effects', 'misc', 'spark'], ['ambience', 'misc', 'cloud'], ['voice', 'misc', 'voice']].map(([k, kind, ic]) => `<div class="setting-row">${rowIcon(kind, ic)}<div><label for="vol-${k}">${k[0].toUpperCase() + k.slice(1)}</label>${k === 'voice' ? '<small>Local takes only.</small>' : ''}</div><input id="vol-${k}" data-setting="volume.${k}" type="range" min="0" max="1" step="0.05" value="${s.volume[k]}" aria-label="${k} volume"></div>`).join('')}
+      ${[['master', 'misc', 'volume'], ['music', 'misc', 'note'], ['effects', 'misc', 'spark'], ['ambience', 'misc', 'cloud'], ['voice', 'misc', 'voice']].map(([k, kind, ic]) => `<div class="setting-row">${rowIcon(kind, ic)}<div><label for="vol-${k}">${k[0].toUpperCase() + k.slice(1)}</label></div><input id="vol-${k}" data-setting="volume.${k}" type="range" min="0" max="1" step="0.05" value="${s.volume[k]}" aria-label="${k} volume"></div>`).join('')}
     </section>`;
 }
 
@@ -535,9 +533,8 @@ export function renderTitleSettings(settings) {
     kicker: 'SETTINGS',
     title: 'Settings',
     tabs: '',
-    content: `<div class="settings-grid">${settingsSections(settings || {})}</div>
-      <p class="field-note" style="margin-top:14px">Saved on this device.</p>`,
-    footer: `<button class="btn btn-primary" data-panel-action="close">Back to title</button>`,
+    content: `<div class="settings-grid">${settingsSections(settings || {})}</div>`,
+    footer: `<span class="fact-stamp">Saved on this device</span><button class="btn btn-primary" data-panel-action="close">Back</button>`,
   };
 }
 
@@ -545,16 +542,14 @@ export function renderSettings(state) {
   const s = state.settings;
   return `<div class="settings-grid">${settingsSections(s)}
     <section>
-      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'tickets')}</span>Save &amp; session</h3>
-      <p class="field-note">${esc(displayHome(state))} • ${esc(MODES[state.mode].name)}</p>
+      <h3 class="panel-section-heading"><span class="h-ic">${ci('tab', 'tickets')}</span>Save</h3>
       <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>E</kbd>use</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn btn-small" data-panel-action="save-now">${pen('confirm')} Save now</button>
-        <button class="btn btn-small" data-panel-action="export-save">Export journey JSON</button>
-        <button class="btn btn-small" data-panel-action="import-save">Import journey</button>
+        <button class="btn btn-small" data-panel-action="export-save">Export save</button>
+        <button class="btn btn-small" data-panel-action="import-save">Import save</button>
         <button class="btn btn-small" data-panel-action="to-title">${contentIcon('tab', 'tickets', 'ui-icon ci btn-ic')}<span>Ticket desk</span></button>
       </div>
-      <div class="notice">Saves stay in this browser.</div>
     </section>
   </div>`;
 }
@@ -562,13 +557,34 @@ export function renderSettings(state) {
 // ---------- Railway atlas: hand-inked valley map ----------
 
 const ATLAS_CSS = `<style>
+/* Ripped parchment sheet: a deckled torn edge (no frame, no straight sides) and
+   a paper shadow that follows the tear. */
+.atl-wrap {
+  position: relative; min-width: 0; display: flex;
+  filter: drop-shadow(0 3px 0 rgba(96, 64, 34, 0.3)) drop-shadow(0 12px 16px rgba(60, 40, 20, 0.3));
+}
+.atl-wrap > .atl-board { flex: 1 1 auto; min-width: 0; }
 .atl-board.map-board {
-  position: relative; overflow: hidden; border: 1.5px solid #8a5a38;
+  position: relative; overflow: hidden; border: 0; border-radius: 0; isolation: isolate;
+  clip-path: polygon(
+    0.9% 3.4%, 3.6% 1.5%, 6.8% 2.5%, 10.4% 0.7%, 14.6% 2.2%, 19% 0.8%, 23.6% 2.6%, 28.2% 0.6%, 33% 2.1%, 38.4% 0.7%, 43.6% 2.4%, 49% 0.8%, 54.4% 2.5%, 59.8% 0.6%, 65.4% 2.2%, 70.8% 0.9%, 76.2% 2.6%, 81.6% 0.7%, 86.8% 2.2%, 91.8% 0.8%, 96% 2.5%, 98.8% 1.5%, 99.7% 5.2%,
+    98.4% 10.6%, 99.8% 16.4%, 98.5% 22.6%, 99.8% 29%, 98.3% 35.4%, 99.7% 42%, 98.4% 48.6%, 99.8% 55%, 98.3% 61.4%, 99.7% 68%, 98.4% 74.4%, 99.8% 81%, 98.3% 87.4%, 99.6% 93.6%,
+    97.6% 97.6%, 93.2% 99.3%, 88% 97.8%, 82.4% 99.4%, 76.8% 97.9%, 71.2% 99.5%, 65.4% 98%, 59.8% 99.6%, 54% 98%, 48.4% 99.5%, 42.8% 97.9%, 37.2% 99.4%, 31.6% 98%, 26% 99.6%, 20.4% 98%, 14.8% 99.5%, 9.6% 97.8%, 5.4% 99.2%, 2.2% 96.4%,
+    3.1% 90%, 1.3% 83.4%, 2.9% 76.8%, 1.4% 70.4%, 3% 63.8%, 1.3% 57.4%, 2.9% 50.8%, 1.4% 44.4%, 3% 37.8%, 1.3% 31.4%, 2.8% 24.8%, 1.4% 18.4%, 2.9% 11.8%, 1.4% 6.6%
+  );
   background:
-    radial-gradient(120% 90% at 24% 22%, rgba(255, 251, 236, 0.9), transparent 52%),
-    radial-gradient(90% 70% at 82% 78%, rgba(255, 244, 220, 0.6), transparent 56%),
-    linear-gradient(160deg, #f8eed6 0%, #f2e3c3 58%, #e9d5ad 100%);
-  box-shadow: inset 0 0 0 5px rgba(255, 248, 230, 0.32), inset 0 0 40px rgba(110, 74, 38, 0.2), 0 8px 22px rgba(79, 54, 32, 0.16);
+    radial-gradient(90% 120% at 12% 6%, rgba(255, 252, 238, 0.92), transparent 48%),
+    radial-gradient(70% 80% at 88% 90%, rgba(146, 98, 50, 0.34), transparent 62%),
+    radial-gradient(42% 52% at 76% 22%, rgba(160, 104, 48, 0.2), transparent 70%),
+    radial-gradient(36% 46% at 20% 82%, rgba(120, 82, 44, 0.22), transparent 72%),
+    radial-gradient(24% 28% at 58% 96%, rgba(110, 72, 36, 0.2), transparent 74%),
+    linear-gradient(164deg, #f8eed6 0%, #f1e0bd 52%, #e5cda2 100%);
+  box-shadow: none;
+}
+.atl-board.map-board::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(255, 250, 236, 0.36), transparent 5%, transparent 95%, rgba(120, 80, 40, 0.24)),
+    linear-gradient(180deg, rgba(255, 250, 236, 0.34), transparent 6%, transparent 94%, rgba(110, 72, 36, 0.28));
 }
 .atl-art { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden; }
 .atl-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -871,27 +887,38 @@ function atlasTerrain() {
 </svg>`;
 }
 
-// Creases, edge burn and the inked border sit over the terrain.
+// Creases, edge burn, age stains and cup rings sit over the terrain. No frame
+// or straight border: the sheet is torn, so its outline is the CSS clip-path.
 function atlasWeather() {
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
   <defs>
     <radialGradient id="atl-vig" cx="50%" cy="48%" r="72%">
-      <stop offset="0.55" stop-color="#6b4423" stop-opacity="0"/>
-      <stop offset="0.86" stop-color="#6b4423" stop-opacity=".15"/>
-      <stop offset="1" stop-color="#4f3016" stop-opacity=".4"/>
+      <stop offset="0.5" stop-color="#6b4423" stop-opacity="0"/>
+      <stop offset="0.84" stop-color="#6b4423" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#4f3016" stop-opacity=".48"/>
+    </radialGradient>
+    <radialGradient id="atl-stain" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8a5a2c" stop-opacity=".26"/>
+      <stop offset=".65" stop-color="#8a5a2c" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#8a5a2c" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect x="0" y="0" width="100" height="100" fill="url(#atl-vig)"/>
   <g fill="none" vector-effect="non-scaling-stroke">
-    <path d="M33.3 0 V100" stroke="#7a5533" stroke-width="1" opacity=".2"/><path d="M33.9 0 V100" stroke="#fff7e2" stroke-width="1.2" opacity=".34"/>
-    <path d="M66.7 0 V100" stroke="#7a5533" stroke-width="1" opacity=".2"/><path d="M67.3 0 V100" stroke="#fff7e2" stroke-width="1.2" opacity=".34"/>
-    <path d="M0 50.4 H100" stroke="#7a5533" stroke-width="1" opacity=".18"/><path d="M0 51 H100" stroke="#fff7e2" stroke-width="1.2" opacity=".32"/>
+    <path d="M33.4 -1 C 35.2 28 32.2 62 34.2 101" stroke="#7a5533" stroke-width="1" opacity=".22"/><path d="M34.2 0 C 36 30 33.4 64 35.2 100" stroke="#fff7e2" stroke-width="1.3" opacity=".38"/>
+    <path d="M67.2 -1 C 65.2 34 68.6 66 66.6 101" stroke="#7a5533" stroke-width="1" opacity=".22"/><path d="M68 0 C 66.2 36 69.4 68 67.6 100" stroke="#fff7e2" stroke-width="1.3" opacity=".38"/>
+    <path d="M-1 50.8 C 26 49.2 58 52.4 101 50.2" stroke="#7a5533" stroke-width="1" opacity=".2"/><path d="M0 51.6 C 28 50.2 60 53.4 100 51.2" stroke="#fff7e2" stroke-width="1.3" opacity=".36"/>
   </g>
-  <rect x="1.3" y="1.3" width="97.4" height="97.4" rx="1.6" fill="none" stroke="#6f4227" stroke-width="2.2" opacity=".62" vector-effect="non-scaling-stroke"/>
-  <rect x="2.7" y="2.7" width="94.6" height="94.6" rx="1.1" fill="none" stroke="#9a6a4a" stroke-width="1.1" stroke-dasharray="10 2.6 2 2.6" opacity=".58" vector-effect="non-scaling-stroke"/>
-  <g fill="#8a5a36" opacity=".62">
-    <path d="M4 4 l1.3 1.3 l-1.3 1.3 l-1.3 -1.3 Z"/><path d="M96 4 l1.3 1.3 l-1.3 1.3 l-1.3 -1.3 Z"/>
-    <path d="M4 96 l1.3 -1.3 l1.3 1.3 l-1.3 1.3 Z"/><path d="M96 96 l-1.3 -1.3 l1.3 -1.3 l1.3 1.3 Z"/>
+  <g fill="url(#atl-stain)">
+    <ellipse cx="84" cy="15" rx="13" ry="8" transform="rotate(14 84 15)"/>
+    <ellipse cx="11" cy="86" rx="14" ry="9" transform="rotate(-9 11 86)"/>
+    <ellipse cx="56" cy="96" rx="11" ry="6"/>
+    <ellipse cx="46" cy="9" rx="8" ry="5" transform="rotate(5 46 9)"/>
+    <ellipse cx="93" cy="56" rx="6" ry="9"/>
+  </g>
+  <g fill="none" stroke="#8a5a36" stroke-width=".5" opacity=".4" vector-effect="non-scaling-stroke">
+    <path d="M71 31 c 3 1.2 5.4 .8 7.4 -1.2M73 34.6 c 2.4 .6 4.4 .3 5.8 .7"/>
+    <path d="M15 33 c 2.6 -.9 4.8 -.6 6.4 1M17.6 36 c 1.8 -.6 3.4 -.4 4.8 0"/>
   </g>
 </svg>`;
 }
@@ -943,7 +970,7 @@ export function renderMap(app, selectedRegion = null) {
   const leads = activeLeads(s).filter((l) => l.scene?.region === selId && !l.complete);
   const leadHtml = leads.map((l) => `<div class="lead-mini">
       <span class="lead-thread-mark small" style="background:${l.color}">${contentIcon('thread', l.thread.id, 'ui-icon ci', { mono: true })}</span>
-      <div><strong>${l.scene.id} • ${esc(l.scene.title)}</strong><span>${esc(l.scene.hint)}</span>${!l.ready ? `<small>${esc(l.reason)}</small>` : ''}</div>
+      <div><strong>${l.scene.id} • ${esc(l.scene.title)}</strong>${l.ready ? '<small>ready</small>' : `<small>${esc(l.reason)}</small>`}</div>
     </div>`).join('');
   const canGo = unlocked.has(selId) && s.player.region !== selId;
   const isHere = s.player.region === selId;
@@ -1000,9 +1027,11 @@ export function renderMap(app, selectedRegion = null) {
     title: 'Travel',
     tabs: '',
     content: `${ATLAS_CSS}<div class="map-layout">
-      <div class="map-board atl-board" aria-label="Map of the regions">
-        ${artSvg}${bannerSvg}${compassSvg}
-        ${nodes}
+      <div class="atl-wrap">
+        <div class="map-board atl-board" aria-label="Map of the regions">
+          ${artSvg}${bannerSvg}${compassSvg}
+          ${nodes}
+        </div>
       </div>
       <aside class="map-detail atl-detail">
         <div class="map-detail-head">
@@ -1015,18 +1044,18 @@ export function renderMap(app, selectedRegion = null) {
         <p class="detail-tagline"><strong>${esc(sel.tagline)}.</strong></p>
         <div class="palette-row">
           ${sel.palette.map((c) => `<i class="palette-dot" style="--c:${c}"></i>`).join('')}
-          <span class="detail-meta">${sel.chapter === 'frontier' ? '' : `${sel.dayMinutes} min day`}</span>
+          <span class="detail-meta">${sel.chapter === 'frontier' ? '' : `${sel.dayMinutes} min`}</span>
         </div>
         ${leads.length ? `<div class="sketch-card leads-card-sheet">
           <span class="leads-card-tape" aria-hidden="true"></span>
           <span class="panel-kicker">Leads here</span>
           <div class="lead-mini-list">${leadHtml}</div>
         </div>` : ''}
-        ${unlocked.has(selId) ? '' : `<div class="notice map-notice">${lockMark()}<span>Route not open yet.</span></div>`}
+        ${unlocked.has(selId) ? '' : `<div class="notice map-notice">${lockMark()}<span>Route locked.</span></div>`}
         <button class="btn btn-primary travel-btn${isHere ? ' is-here' : ''}" data-travel-go="${selId}" ${canGo ? '' : 'disabled'}>${travelLabel}</button>
       </aside>
     </div>`,
-    footer: `<span class="fact-stamp">${s.world.unlocked.length} ${s.world.unlocked.length === 1 ? 'route' : 'routes'} open • ${s.world.visited.length} visited</span>${app.mapParent === 'journal'
+    footer: `<span class="fact-stamp">${s.world.unlocked.length} open • ${s.world.visited.length} visited</span>${app.mapParent === 'journal'
       ? `<button class="btn btn-small" data-qa="back" data-panel-action="map-back">Back</button>`
       : `<button class="btn btn-small" data-qa="back" data-panel-action="close">Close</button>`}`,
   };
@@ -1139,8 +1168,8 @@ export function renderWheel(app, previewTool) {
       </div>
       ${center}
       <div class="wheel-foot">
-        <p class="wheel-help"><strong>${esc(selected.name)}.</strong> ${esc(selected.desc)} <span class="wheel-help-state${previewEquipped ? ' is-on' : ''}">${previewEquipped ? 'Equipped.' : 'Preview only.'}</span></p>
-        <p class="wheel-hint">Tap a card to peek, then tap the tag to take it. Tab and Enter work too.</p>
+        <p class="wheel-help"><strong>${esc(selected.name)}.</strong> ${esc(selected.desc)}</p>
+        <p class="wheel-hint">Tap a card, then the tag.${previewEquipped ? ' Equipped.' : ''}</p>
       </div>
     </div>`,
     footer: `<button class="btn btn-small" data-qa="back" data-panel-action="close">Cancel <kbd>Esc</kbd></button>
@@ -1166,35 +1195,69 @@ export function renderBuild(app, selectedPlan = null, buildMode = null) {
     kicker: `BUILD • PHASE ${s.home.phase}`,
     title: chosen ? `Place ${chosen.name}` : 'Choose a plan',
     tabs: '',
-    content: `<div class="notice">${ci('tab', 'home', 'ui-icon ci notice-ic')}<span>Time pauses. Doors need a clear square and a dry path.</span></div>
+    content: `<div class="notice">${ci('tab', 'home', 'ui-icon ci notice-ic')}<span>Time pauses while you build.</span></div>
       <div class="plan-grid">${cards}</div>
-      ${chosen ? `<div class="sketch-card chosen-plan-card" style="margin-top:18px">
+      ${chosen ? `<div class="sketch-card chosen-plan-card" style="margin-top:14px">
         <span class="plan-art chosen-art">${ci('building', selectedPlan)}</span>
         <div>
-          <span class="panel-kicker">${buildMode ? 'GHOST READY' : 'PLAN SELECTED'}</span>
-          <h4>${esc(chosen.name)}</h4><p>${esc(chosen.desc)} ${buildMode ? 'Arrows move • R rotates • E places.' : 'Select to preview.'}</p>
+          <span class="panel-kicker">${buildMode ? 'GHOST READY' : 'SELECTED'}</span>
+          <h4>${esc(chosen.name)}</h4>${buildMode ? '<p>Arrows move • R turns • E places.</p>' : ''}
           <div class="plan-meta">${Object.entries(chosen.cost).map(([k, n]) => `<span class="ichip cost-chip">${ci('material', k)}<span>${n} ${esc(k)}</span></span>`).join('')}</div>
         </div>
       </div>` : ''}`,
     footer: buildMode
-      ? `<span class="fact-stamp">Position ${buildMode.x.toFixed(3)}, ${buildMode.z.toFixed(3)} • rotation ${Math.round(buildMode.rotation * 180 / Math.PI)}°</span>
+      ? `<span class="fact-stamp">${buildMode.x.toFixed(1)}, ${buildMode.z.toFixed(1)} • ${Math.round(buildMode.rotation * 180 / Math.PI)}°</span>
          <div style="display:flex;gap:8px"><button class="btn btn-small" data-build-action="rotate">Rotate R</button><button class="btn btn-small" data-build-action="cancel">Cancel</button><button class="btn btn-primary" data-build-action="place">${pen('confirm')} Place</button></div>`
       : chosen
         ? `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-build-action="begin" data-plan="${selectedPlan}">Show footprint</button>`
-        : `<span class="fact-stamp">${available.length} plans open • ${s.home.phase < 3 ? 'more at phase 3' : 'three terraces'}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+        : `<span class="fact-stamp">${available.length} plans open</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }
 
 // ---------- Ticket desk: paper tickets + conductor's punch ----------
 
-// Per-mode ink: tilt, rubber stamp and stub wording.
+// Per-mode ink: tilt, rubber stamp, stub wording and the paint on the little
+// train scribble that replaces the old plain-text line on every ticket.
 const TICKET_INK = {
-  hearth: { tilt: '-1.3deg', stamp: 'PATIENT', stub: 'ADMIT' },
-  wanderer: { tilt: '0.9deg', stamp: 'INTENDED', stub: 'ADMIT' },
-  wild: { tilt: '-0.7deg', stamp: 'BOLDER', stub: 'ADMIT' },
-  custom: { tilt: '1.2deg', stamp: 'TUNABLE', stub: 'ADMIT' },
-  oneWay: { tilt: '-0.5deg', stamp: 'ONE WAY', stub: 'ONE WAY' },
+  hearth: { tilt: '-1.3deg', stamp: 'PATIENT', stub: 'ADMIT', ink: '#8a3a22', wash: '#f2b24f', wash2: '#e2574a', logo: -2.4 },
+  wanderer: { tilt: '0.9deg', stamp: 'INTENDED', stub: 'ADMIT', ink: '#2c4f6b', wash: '#7fc0bc', wash2: '#e2ac52', logo: 1.6 },
+  wild: { tilt: '-0.7deg', stamp: 'BOLDER', stub: 'ADMIT', ink: '#33552c', wash: '#a8c86a', wash2: '#e8853c', logo: -1.2 },
+  custom: { tilt: '1.2deg', stamp: 'TUNABLE', stub: 'ADMIT', ink: '#4a3370', wash: '#c0a4e8', wash2: '#f0b85a', logo: 2 },
+  oneWay: { tilt: '-0.5deg', stamp: 'ONE WAY', stub: 'ONE WAY', ink: '#7a2436', wash: '#f0a4b4', wash2: '#b0321f', logo: 0.6 },
 };
+
+// A wobbly cartoon train: choo-choo stack and steam, a boiler with a cab, a
+// carriage and a crate car, lumpy wheels and a hand-inked rail. Colours and
+// tilt come from the ticket's ink so each mode's train feels its own.
+function trainScribble(ink) {
+  return `<svg class="tk-train" viewBox="0 0 152 36" aria-hidden="true" focusable="false" style="--tk-ink:${ink.ink};--tk-wash:${ink.wash};--tk-wash2:${ink.wash2};transform:rotate(${ink.logo}deg)">
+    <path class="ink" d="M22.6 8.2c-1.8-3 .4-5.8 3.4-5.4 1-2.8 4.6-3.4 6.4-1 2.2-1.2 4.8.4 4.8 2.8 2 .2 3 2 2.4 3.8"/>
+    <path class="ink" d="M14.8 12.2c-2.2-.4-3-2.6-2-4.4M39.6 5.8c1.8-1.6 4.2-1.2 5 .8"/>
+    <path class="fill2 ink" d="M34.2 17.4l1.6-7.6 6.6-.8 1.2 8.4z"/>
+    <path class="ink" d="M33.4 9.8c2.6-.8 5.6-1 8.4-.8"/>
+    <path class="fill ink" d="M30 17.6c8.6-1.4 20.4-1 29.2.2 2.6 1.6 3.4 5.4 2 9.2-8.8 1.2-21.4 1.2-30.6.2-1.6-2.6-1.8-7-.6-9.6z"/>
+    <path class="fill2 ink" d="M59 17.6l1.2-8.4 10-.6 2 9z"/>
+    <path class="fill ink" d="M61.8 12.2l6.6-.4.8 3.6-7.2.4z"/>
+    <path class="ink" d="M58.4 9.4c4.4-.9 8.8-1 13.2-.6"/>
+    <path class="fill2 ink" d="M29.8 27l-5.6 3.4 6.4.8z"/>
+    <ellipse class="fill ink" cx="37.4" cy="29" rx="4" ry="4.3"/>
+    <ellipse class="fill ink" cx="48.8" cy="29.2" rx="4.2" ry="4.5"/>
+    <ellipse class="fill2 ink" cx="63.6" cy="28.8" rx="3.4" ry="3.9"/>
+    <path class="ink" d="M37.4 29l.2-.2M48.8 29.2l-.2.1M63.6 28.8v.1"/>
+    <path class="ink" d="M68.8 24.6c2.6-.8 4.2-.8 6.6-.2"/>
+    <path class="fill ink" d="M76.8 18.4c5.2-.9 10.6-.8 15.8.2 1.4 2.4 1.6 6 .6 9-5.6 1-11.4 1-16.8.2-1.2-2.8-1.2-6.4.4-9.4z"/>
+    <path class="fill2 ink" d="M80 19.8c2.2-.4 4.6-.4 6.8-.4l.4 3.6-7.4.4zM89 19.6c1.8-.2 3.4-.2 4.8-.2l.6 3.4-5.2.3z"/>
+    <ellipse class="fill2 ink" cx="82.8" cy="29.2" rx="3" ry="3.3"/>
+    <ellipse class="fill2 ink" cx="93" cy="29.2" rx="3" ry="3.3"/>
+    <path class="ink" d="M98.4 23.8c2-.6 3.6-.6 5.6-.2"/>
+    <path class="fill ink" d="M105 20.6c4-.7 8-.6 11.8.2 1 1.8 1.2 4.4.4 6.8-4 .8-8.4.8-12.6.2-.8-2.2-.8-4.8.4-7.2z"/>
+    <ellipse class="fill2 ink" cx="109.4" cy="28.8" rx="2.7" ry="3"/>
+    <ellipse class="fill2 ink" cx="117.4" cy="28.8" rx="2.7" ry="3"/>
+    <path class="ink" d="M6 33.2c22-1.6 46-1.8 70-1.4s48 .4 70-1"/>
+    <path class="ink" d="M14 33.8l-1.6 2M28 33.1l-1.2 2.2M44 32.8l-1 2.2M62 32.8v2.2M82 32.9l.8 2.2M100 33l1 2.2M120 33.2l1.4 2"/>
+    <path class="ink" d="M18 20.8c-2.6.2-5 .8-7 2M20.8 24.6c-1.8.4-3.4 1-4.6 1.8"/>
+  </svg>`;
+}
 const TK_NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.23 0 0 0 0 0.1 0 0 0 0.26 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E\")";
 const TK_PAPER = `${TK_NOISE} 0 0 / 150px 150px, linear-gradient(168deg, #f9eccd 0%, #f2dfb6 48%, #e7cd97 100%)`;
 const TICKET_CSS = `<style>
@@ -1236,10 +1299,8 @@ const TICKET_CSS = `<style>
 .tk-line { font-family: var(--sans); font-size: 0.52rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #8a5a36; white-space: nowrap; }
 .tk-serial { font-family: var(--hand); font-size: 1rem; font-weight: 700; line-height: 1; color: #8f4a2c; transform: rotate(-3deg); }
 .tk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 1px; }
-.tk-name { font-family: var(--display); font-size: 1.72rem; font-weight: 600; line-height: 1; color: #30231a; letter-spacing: 0.005em; white-space: nowrap; }
-.tk-squiggle { display: block; width: 86px; height: 6px; margin: 0 0 3px 14px; overflow: visible; }
-.tk-squiggle path { fill: none; stroke: #a0502f; stroke-width: 1.7; stroke-linecap: round; opacity: 0.75; }
-.tk-blurb { display: block; font-family: var(--sans); font-size: 0.735rem; line-height: 1.32; color: #5b4531; }
+.tk-name { font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.95rem; font-weight: 400; line-height: 1; color: #30231a; letter-spacing: 0.012em; white-space: nowrap; }
+.tk-blurb { display: block; font-family: "Fredoka", "DM Sans", sans-serif; font-size: 0.82rem; font-weight: 500; line-height: 1.28; color: #5b4531; }
 .tk-stub {
   position: relative; flex: 0 0 58px; display: flex; flex-direction: column; align-items: center;
   justify-content: space-between; padding: 9px 2px 8px;
@@ -1256,7 +1317,7 @@ const TICKET_CSS = `<style>
 .tk-stub-text { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--sans); font-size: 0.49rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #7c4a2c; white-space: nowrap; }
 .oneway .tk-stub-text { font-size: 0.45rem; letter-spacing: 0.1em; }
 .tk-stamp {
-  flex: 0 0 auto; font-family: var(--hand); font-size: 1.02rem; font-weight: 700; letter-spacing: 0.13em;
+  flex: 0 0 auto; font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.06rem; font-weight: 400; letter-spacing: 0.1em;
   text-transform: uppercase; line-height: 1; color: #a53f28; border: 2px solid currentColor;
   border-radius: 7px 11px 8px 10px; padding: 3px 7px 2px 9px; box-shadow: inset 0 0 0 1px rgba(165, 63, 40, 0.55);
   transform: rotate(-6deg) translateY(1px); opacity: 0.3; mix-blend-mode: multiply; white-space: nowrap; pointer-events: none;
@@ -1354,12 +1415,87 @@ const TICKET_CSS = `<style>
   .tk-chip { right: 21.5px; }
   .tk-oneway .inline-check { margin-left: 0; }
 }
+/* ---- Selected ticket: unmistakable. Unchosen tickets dim and lose colour;
+   the chosen one lifts, gains a red inked edge, a ribbon and a BOARDING ink
+   stamp. Each ticket carries a hand-scribbled cartoon train in place of the
+   old repeated plain-text line. ---- */
+.tk-train { display: block; width: 132px; height: 31px; overflow: visible; flex: 0 0 auto; margin: -3px 0 -1px -2px; }
+.tk-train .ink { fill: none; stroke: var(--tk-ink, #4a2c18); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tk-train .fill { fill: var(--tk-wash, #f2c76a); }
+.tk-train .fill2 { fill: var(--tk-wash2, #e2574a); }
+.tk-top { align-items: center; padding-right: 0; }
+.tk-serial { margin-left: auto; }
+.tk-row { margin-top: 2px; }
+.tk-grid .tk-ticket {
+  opacity: 0.88;
+  filter: saturate(0.5) brightness(0.97) drop-shadow(0 1px 0 rgba(255, 250, 236, 0.5)) drop-shadow(0 3px 3px rgba(66, 40, 18, 0.24));
+}
+.tk-grid .tk-ticket .tk-paper::before { border-color: rgba(120, 74, 40, 0.34); }
+.tk-grid .tk-ticket:not(.selected):hover {
+  opacity: 1;
+  filter: saturate(0.92) drop-shadow(0 2px 0 rgba(255, 250, 236, 0.6)) drop-shadow(0 10px 9px rgba(66, 40, 18, 0.3));
+}
+.tk-grid .tk-ticket.selected {
+  opacity: 1; z-index: 5;
+  transform: rotate(var(--tk-tilt)) translateY(-7px) scale(1.04);
+  filter: saturate(1.12) drop-shadow(0 0 0.9px #a52c1c) drop-shadow(0 0 0.9px #a52c1c) drop-shadow(0 2px 0 rgba(255, 250, 236, 0.7)) drop-shadow(0 14px 13px rgba(66, 40, 18, 0.36));
+}
+.tk-grid .tk-ticket.selected:hover { transform: rotate(var(--tk-tilt)) translateY(-9px) scale(1.045); }
+.tk-ticket.selected .tk-paper { box-shadow: inset 0 0 0 100px rgba(190, 62, 36, 0.07), inset 0 0 24px rgba(150, 40, 20, 0.3); }
+.tk-ticket.selected .tk-paper::before { border: 2.5px solid #a52c1c; box-shadow: inset 0 0 0 1.5px rgba(165, 44, 28, 0.4); }
+.tk-ticket.selected .tk-serial { color: #a52c1c; }
+.tk-ticket.selected .tk-name { color: #4a1c12; }
+.tk-ticket.selected .tk-blurb { color: #4f2c1c; }
+.tk-ticket.selected .tk-stamp { opacity: 0.14; }
+.tk-ticket.selected .tk-hole { box-shadow: 0 0 0 2.5px #f3e2ba, 0 0 0 3.8px rgba(165, 44, 28, 0.7), inset 0 2px 2px rgba(0, 0, 0, 0.55); }
+.tk-boarding {
+  position: absolute; z-index: 6; right: 40px; top: 50%; margin-top: -15px; pointer-events: none;
+  font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.34rem; font-weight: 400; line-height: 1;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #b0321f; white-space: nowrap;
+  padding: 3px 9px 4px; border: 3px double #b0321f; border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 246, 226, 0.3); mix-blend-mode: multiply;
+  transform: rotate(-8deg); opacity: 0; transition: opacity 180ms ease, transform 200ms ease;
+}
+.tk-ticket.selected .tk-boarding { opacity: 0.94; transform: rotate(-8deg); animation: tk-board-in 420ms cubic-bezier(0.2, 1.25, 0.35, 1) both; }
+@keyframes tk-board-in {
+  0% { opacity: 0; transform: rotate(-16deg) scale(1.9); }
+  70% { opacity: 0.96; transform: rotate(-8deg) scale(0.94); }
+  100% { opacity: 0.94; transform: rotate(-8deg) scale(1); }
+}
+.tk-picked {
+  position: absolute; left: 12px; top: -12px; z-index: 7; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 12px 3px 10px; pointer-events: none;
+  font-family: "Chewy", "Fredoka", cursive, sans-serif; font-size: 1.04rem; line-height: 1.1; color: #fff6e4;
+  background: #b0321f; border: 1.5px solid #5c1c12;
+  clip-path: polygon(0 16%, 6% 0, 94% 5%, 100% 18%, 96% 100%, 4% 95%);
+  transform: rotate(-2.5deg); opacity: 0; transition: opacity 160ms ease;
+  filter: drop-shadow(0 2px 0 rgba(60, 20, 10, 0.35));
+}
+.tk-picked .ui-icon { width: 13px; height: 13px; }
+.tk-ticket.selected .tk-picked { opacity: 1; }
+.tk-ticket.selected:not(.tk-punching) .tk-boarding { opacity: 0.94; }
+.tk-ticket.tk-punching .tk-boarding { opacity: 0; }
+.tk-ticket.tk-punching .tk-picked { opacity: 0.45; }
+@container (max-width: 38em) {
+  .tk-ticket .tk-stamp { display: none; }
+  .tk-name { font-size: 1.66rem; }
+}
+@media (max-width: 760px) {
+  .tk-grid.mode-grid { padding-left: 10px; padding-right: 10px; }
+  .tk-train { width: 116px; height: 28px; }
+  .tk-name { font-size: 1.56rem; }
+  .tk-boarding { right: 30px; font-size: 1.08rem; margin-top: -13px; }
+  .tk-picked { left: 8px; font-size: 0.94rem; }
+  .tk-grid .tk-ticket.selected { transform: rotate(var(--tk-tilt)) translateY(-4px) scale(1.015); }
+}
 @media (prefers-reduced-motion: reduce) {
   .tk-grid .tk-ticket { transform: none; }
-  .tk-grid .tk-ticket.selected { transform: translateY(2px) scale(0.99); }
+  .tk-grid .tk-ticket.selected,
+  .tk-grid .tk-ticket.selected:hover { transform: translateY(2px) scale(0.99); }
   .tk-grid .tk-ticket:not(.selected):hover { transform: translateY(-2px); }
   .tk-ticket.tk-punching { animation: none; }
   .tk-ticket.tk-punching .tk-hole, .tk-ticket.tk-punching .tk-ring, .tk-ticket.tk-punching .tk-chip { animation: none; }
+  .tk-ticket.selected .tk-boarding { animation: none; }
   .tk-ticket.tk-punching .tk-chk { animation: tk-chk-fade 420ms ease 80ms both; }
   @keyframes tk-chk-fade { 0% { opacity: 0; transform: rotate(-11deg) scale(1); } 100% { opacity: 1; transform: rotate(-11deg) scale(1); } }
 }
@@ -1429,15 +1565,14 @@ export function renderNewJourney(app) {
   const advanced = Boolean(app.newJourneyAdvancedOpen);
   const order = Object.keys(MODES);
   const tickets = Object.entries(MODES).map(([id, m]) => {
-    const ink = TICKET_INK[id] || { tilt: '0deg', stamp: 'ADMIT', stub: 'ADMIT' };
+    const ink = TICKET_INK[id] || { tilt: '0deg', stamp: 'ADMIT', stub: 'ADMIT', ink: '#4a2c18', wash: '#f2c76a', wash2: '#e2574a', logo: 0 };
     const serial = String(order.indexOf(id) + 1).padStart(2, '0');
     const selected = choice.mode === id;
-    return `<button class="mode-card tk-ticket ${selected ? 'selected' : ''} ${id === 'oneWay' ? 'oneway' : ''}" ${selected ? 'id="ticket-picked"' : ''} data-new-mode="${id}" aria-pressed="${selected}" aria-label="${esc(m.name)} ticket" style="--tk-tilt:${ink.tilt}">
+    return `<button class="mode-card tk-ticket ${selected ? 'selected' : ''} ${id === 'oneWay' ? 'oneway' : ''}" ${selected ? 'id="ticket-picked"' : ''} data-new-mode="${id}" aria-pressed="${selected}" aria-label="${esc(m.name)} ticket" title="The Valley Line" style="--tk-tilt:${ink.tilt}">
       <span class="tk-paper">
         <span class="tk-main">
-          <span class="tk-top"><span class="tk-line">The Valley Line</span><span class="tk-serial">No. ${serial}</span></span>
+          <span class="tk-top">${trainScribble(ink)}<span class="tk-serial">No. ${serial}</span></span>
           <span class="tk-row"><span class="tk-name">${esc(m.name)}</span><span class="tk-stamp" aria-hidden="true">${ink.stamp}</span></span>
-          <svg class="tk-squiggle" viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 C 14 1, 24 8, 38 4 S 62 1, 78 5 S 104 7, 118 3"/></svg>
           <span class="tk-blurb">${esc(m.blurb)}</span>
         </span>
         <span class="tk-stub" aria-hidden="true">
@@ -1445,25 +1580,27 @@ export function renderNewJourney(app) {
           <span class="tk-stub-text">${ink.stub}</span>
         </span>
       </span>
+      <span class="tk-picked" aria-hidden="true">${icon('confirm')} Boarding</span>
+      <span class="tk-boarding" aria-hidden="true">Boarding</span>
       <span class="tk-chip" aria-hidden="true"></span>
       <span class="tk-chk" aria-hidden="true">CHK</span>
     </button>`;
   }).join('');
   const oneWayNotice = choice.mode === 'oneWay'
-    ? `<div class="tk-oneway" id="oneway-box"><span class="tk-oneway-copy"><strong>One life.</strong> A fatal defeat ends the journey.</span>
-       <label class="inline-check"><input id="oneway-confirm" type="checkbox"> I understand. One death ends it.</label></div>`
+    ? `<div class="tk-oneway" id="oneway-box"><span class="tk-oneway-copy"><strong>One life.</strong> Death ends the journey.</span>
+       <label class="inline-check"><input id="oneway-confirm" type="checkbox"> I understand.</label></div>`
     : '';
   const custom = choice.mode === 'custom' ? `<div class="form-row">
-      <div class="form-field"><label>Aggression (0 to 1.7)</label><input type="range" min="0" max="1.7" step="0.05" value="${choice.custom.aggression ?? 1}" data-new-custom="aggression"></div>
-      <div class="form-field"><label>Damage (0 to 1.8)</label><input type="range" min="0" max="1.8" step="0.05" value="${choice.custom.damage ?? 1}" data-new-custom="damage"></div>
-      <div class="form-field"><label>Drops (0.7 to 2)</label><input type="range" min="0.7" max="2" step="0.05" value="${choice.custom.drops ?? 1}" data-new-custom="drops"></div>
-      <div class="form-field"><label>Hunger (0 to 1.6)</label><input type="range" min="0" max="1.6" step="0.05" value="${choice.custom.hunger ?? 1}" data-new-custom="hunger"></div>
-      <div class="form-field"><label>Day speed (0.5 to 1.6)</label><input type="range" min="0.5" max="1.6" step="0.05" value="${choice.custom.daySpeed ?? 1}" data-new-custom="daySpeed"></div>
-      <div class="form-field"><label>Common loss (0 to 40%)</label><input type="range" min="0" max="0.4" step="0.02" value="${choice.custom.loss ?? 0.2}" data-new-custom="loss"></div>
+      <div class="form-field"><label>Aggression</label><input type="range" min="0" max="1.7" step="0.05" value="${choice.custom.aggression ?? 1}" data-new-custom="aggression" aria-label="Aggression"></div>
+      <div class="form-field"><label>Damage</label><input type="range" min="0" max="1.8" step="0.05" value="${choice.custom.damage ?? 1}" data-new-custom="damage" aria-label="Damage"></div>
+      <div class="form-field"><label>Drops</label><input type="range" min="0.7" max="2" step="0.05" value="${choice.custom.drops ?? 1}" data-new-custom="drops" aria-label="Drops"></div>
+      <div class="form-field"><label>Hunger</label><input type="range" min="0" max="1.6" step="0.05" value="${choice.custom.hunger ?? 1}" data-new-custom="hunger" aria-label="Hunger"></div>
+      <div class="form-field"><label>Day speed</label><input type="range" min="0.5" max="1.6" step="0.05" value="${choice.custom.daySpeed ?? 1}" data-new-custom="daySpeed" aria-label="Day speed"></div>
+      <div class="form-field"><label>Common loss</label><input type="range" min="0" max="0.4" step="0.02" value="${choice.custom.loss ?? 0.2}" data-new-custom="loss" aria-label="Common loss"></div>
     </div>` : '';
   const advancedBlock = advanced ? `<div class="advanced-options" id="new-advanced">
       <div class="form-row">
-        <div class="form-field"><label for="new-seed">Seed <small style="font-weight:400;text-transform:none">optional</small></label><input id="new-seed" type="text" value="${esc(choice.seed)}" autocomplete="off" maxlength="64"></div>
+        <div class="form-field"><label for="new-seed">Seed</label><input id="new-seed" type="text" value="${esc(choice.seed)}" autocomplete="off" maxlength="64"></div>
         <div class="form-field"><label for="new-slot">Save slot</label><input id="new-slot" type="text" value="${esc(choice.slot)}" maxlength="48"></div>
       </div>
       ${custom}
@@ -1477,7 +1614,6 @@ export function renderNewJourney(app) {
       ${oneWayNotice}
       <div class="tk-footrow">
         <button class="btn btn-small advanced-toggle" data-panel-action="toggle-advanced" aria-expanded="${advanced}">${advanced ? 'Hide advanced' : 'Advanced options'}</button>
-        <span class="tk-footnote">Saved on this device.</span>
       </div>
       ${advancedBlock}
     </div>`,
@@ -1491,7 +1627,7 @@ export function renderMemorials(app) {
     kicker: 'MEMORIALS',
     title: 'Memorial tickets',
     tabs: '',
-    content: memorials.length ? `<div class="person-list">${memorials.map((m) => `<div class="person-card"><span class="tile-art">${ci('ticket', 'oneWay')}</span><div class="tile-copy"><strong>${esc(m.name)} <small>${esc(MODES[m.mode]?.name || m.mode)}</small></strong><p>Day ${m.day} • seed ${m.seed} • revision ${m.revision}</p><small class="muted-note">Frozen. Rewatch its film.</small></div></div>`).join('')}</div>` : `<div class="empty-state"><span class="empty-art">${ci('ticket', 'oneWay')}</span><strong>No memorial tickets</strong><p>A fatal One-Way journey leaves one here.</p></div>`,
+    content: memorials.length ? `<div class="person-list">${memorials.map((m) => `<div class="person-card"><span class="tile-art">${ci('ticket', 'oneWay')}</span><div class="tile-copy"><strong>${esc(m.name)} <small>${esc(MODES[m.mode]?.name || m.mode)}</small></strong><p>Day ${m.day} • seed ${m.seed} • rev ${m.revision}</p></div></div>`).join('')}</div>` : `<div class="empty-state"><span class="empty-art">${ci('ticket', 'oneWay')}</span><strong>No memorial tickets</strong><p>A One-Way death leaves one here.</p></div>`,
     footer: `<button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }
@@ -1501,46 +1637,44 @@ export function renderSummitPanel(app) {
   const c = summitChecklist(s);
   const clearance = s.engine.service ? requireClearanceText(s) : 'Choose a service first.';
   const witnessOptions = [
-    `<button class="seed-btn ${s.engine.witness === 'none' ? 'selected' : ''}" data-summit="witness:none"><strong>No far witness</strong>Signal stays unanswered.</button>`,
-    `<button class="seed-btn ${s.engine.witness === 'oru' ? 'selected' : ''}" data-summit="witness:oru"><strong>Oru</strong>Learned pattern + lens or manual shutter.</button>`,
-    `<button class="seed-btn ${s.engine.witness === 'graduate' ? 'selected' : ''}" data-summit="witness:graduate"><strong>Trained far inspector</strong>Two graduates + a clear inspection.</button>`,
+    `<button class="seed-btn ${s.engine.witness === 'none' ? 'selected' : ''}" data-summit="witness:none"><strong>No far witness</strong></button>`,
+    `<button class="seed-btn ${s.engine.witness === 'oru' ? 'selected' : ''}" data-summit="witness:oru"><strong>Oru</strong>Pattern + lens or shutters</button>`,
+    `<button class="seed-btn ${s.engine.witness === 'graduate' ? 'selected' : ''}" data-summit="witness:graduate"><strong>Far inspector</strong>2 graduates, clear test</button>`,
   ].join('');
   const serviceOptions = [
-    ['elevated', 'Elevated service', 'Raised span above the herd route.'],
+    ['elevated', 'Elevated service', 'Raised span.'],
     ['seasonal', 'Seasonal service', 'Tested gate, clear interval.'],
-    ['ferry', 'Closed railway + ferry', 'No train; the ferry carries households.'],
+    ['ferry', 'Closed railway + ferry', 'Ferry carries households.'],
   ].map(([id, n, d]) => `<button class="seed-btn ${s.engine.service === id ? 'selected' : ''}" data-summit="service:${id}"><strong>${n}</strong>${d}</button>`).join('');
   const waterOptions = [
-    ['sky', 'Lift the sky', 'High basin holds storms.'],
-    ['stairs', 'Give back the stairs', 'Lower Ward floods; homes move up.'],
-    ['rain', 'Follow the rain', 'Reservoirs follow the fronts.'],
+    ['sky', 'Lift the sky', 'Basin holds storms.'],
+    ['stairs', 'Give back the stairs', 'Ward floods; homes move up.'],
+    ['rain', 'Follow the rain', 'Reservoirs follow fronts.'],
   ].map(([id, n, d]) => `<button class="seed-btn ${s.engine.waterPolicy === id ? 'selected' : ''}" data-summit="water:${id}"><strong>${n}</strong>${d}</button>`).join('');
   return {
     kicker: 'WEATHER ENGINE • FINAL CHECKS',
     title: 'Last evening',
     tabs: '',
-    content: `<div class="notice">${c.invitation.ready ? `The five threads meet here.${c.pending.length ? ` First: ${esc(c.pending.join('; '))}.` : ''}` : `Not ready yet: ${esc((c.invitation.missing || []).slice(0, 3).join(', '))}${(c.invitation.missing || []).length > 3 ? `, and ${c.invitation.missing.length - 3} more` : ''}.`}</div>
+    content: `<div class="notice">${c.invitation.ready ? (c.pending.length ? `Next: ${esc(c.pending.join('; '))}` : 'Five threads meet here.') : `Not ready: ${esc((c.invitation.missing || []).slice(0, 3).join(', '))}${(c.invitation.missing || []).length > 3 ? `, +${c.invitation.missing.length - 3}` : ''}`}</div>
       <div class="journal-grid two-equal">
         <section class="journal-section">
-          <h3><span class="h-ic">${ci('building', 'raised_bridge')}</span>1 • Track &amp; habitat</h3>
+          <h3><span class="h-ic">${ci('building', 'raised_bridge')}</span>Track</h3>
           <p class="field-note">${esc(clearance)}</p>
           <div class="seed-grid">${serviceOptions}</div>
-          <button class="btn btn-small" data-summit="clearance" style="margin-top:10px">Test high-water clearance</button>
-          <div class="stamp-row" style="margin-top:10px"><span class="fact-stamp">${s.engine.inspectionClear === true ? 'route passes' : s.engine.inspectionClear === false ? 'route blocked' : 'not tested yet'}</span></div>
+          <button class="btn btn-small" data-summit="clearance" style="margin-top:10px">Test clearance</button>
+          <div class="stamp-row" style="margin-top:10px"><span class="fact-stamp">${s.engine.inspectionClear === true ? 'route passes' : s.engine.inspectionClear === false ? 'route blocked' : 'untested'}</span></div>
         </section>
         <section class="journal-section">
-          <h3><span class="h-ic">${ci('misc', 'eye')}</span>2 • Far witness</h3>
+          <h3><span class="h-ic">${ci('misc', 'eye')}</span>Witness</h3>
           <div class="seed-grid">${witnessOptions}</div>
-          <p class="field-note">A wave is not clearance. A rig is not an inspector.</p>
         </section>
         <section class="journal-section">
-          <h3><span class="h-ic">${ci('misc', 'drop')}</span>3 • Water</h3>
+          <h3><span class="h-ic">${ci('misc', 'drop')}</span>Water</h3>
           <div class="seed-grid">${waterOptions}</div>
-          <button class="btn btn-small" data-panel-action="open-model" style="margin-top:10px">Open water model</button>
+          <button class="btn btn-small" data-panel-action="open-model" style="margin-top:10px">Water model</button>
         </section>
         <section class="journal-section">
           <h3><span class="h-ic">${ci('mark', 'done')}</span>Checklist</h3>
-          <p class="field-note">Nothing is committed until you begin.</p>
           <div class="progress-list">
             ${[['Invitation', c.invitation.ready], ['II5 right of entry', !c.pending.some((p) => p.startsWith('II5'))], ['III5 migration report', !c.pending.some((p) => p.startsWith('III5'))], ['Water policy', Boolean(c.water)], ['Service', Boolean(c.service)], ['Clearance tested', c.clear === true], ['Far witness chosen', Boolean(c.witness)]].map(([label, done]) => `<div class="progress-item ${done ? 'done' : ''}"><span class="num">${done ? pen('confirm') : ci('mark', 'open')}</span><span>${label}</span><small class="state-pill ${done ? 'on' : ''}">${done ? 'ready' : 'open'}</small></div>`).join('')}
           </div>
@@ -1553,9 +1687,9 @@ export function renderSummitPanel(app) {
 
 function requireClearanceText(state) {
   const s = state.engine;
-  if (s.inspectionClear === true) return 'Route passes. Retest after changing water or service.';
-  if (s.inspectionClear === false) return 'Route blocked. Repair the span, gate or ferry.';
-  return 'Test the service and water.';
+  if (s.inspectionClear === true) return 'Passes. Retest if changed.';
+  if (s.inspectionClear === false) return 'Blocked. Repair span, gate or ferry.';
+  return 'Test service and water.';
 }
 
 export function renderCreditPanel(state, draftMode = state.film.credit.mode, draftText = state.film.credit.text) {
@@ -1566,12 +1700,11 @@ export function renderCreditPanel(state, draftMode = state.film.credit.mode, dra
     kicker: 'FILM ROOM • CREDIT',
     title: 'Film credit',
     tabs: '',
-    content: `<div class="notice">${ci('tab', 'film', 'ui-icon ci notice-ic')}<span>Changes rebuild the edit. Exports stay as they are.</span></div>
-      <div class="mode-grid">
-        <button class="mode-card ${mode === 'anonymous' ? 'selected' : ''}" data-credit-mode="anonymous"><div class="mode-head"><span class="mode-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span><h4>Anonymously</h4></div><p>Shown as “An anonymous expedition.”</p></button>
-        <button class="mode-card ${mode === 'named' ? 'selected' : ''}" data-credit-mode="named"><div class="mode-head"><span class="mode-art">${ci('person', '_')}</span><h4>My name or handle</h4></div><p>Shown as “An expedition by …”.</p></button>
+    content: `<div class="mode-grid">
+        <button class="mode-card ${mode === 'anonymous' ? 'selected' : ''}" data-credit-mode="anonymous"><div class="mode-head"><span class="mode-art">${contentIcon('mark', 'hidden', 'ui-icon ci art')}</span><h4>Anonymously</h4></div><p>“An anonymous expedition.”</p></button>
+        <button class="mode-card ${mode === 'named' ? 'selected' : ''}" data-credit-mode="named"><div class="mode-head"><span class="mode-art">${ci('person', '_')}</span><h4>My name</h4></div><p>“An expedition by …”</p></button>
       </div>
-      <div class="form-field" style="margin-top:15px"><label for="credit-text">Local display credit <small style="text-transform:none;font-weight:400">optional • 32 characters max</small></label><input id="credit-text" type="text" maxlength="64" value="${esc(text)}" ${mode !== 'named' ? 'disabled' : ''}></div>`,
+      <div class="form-field" style="margin-top:15px"><label for="credit-text">Display credit</label><input id="credit-text" type="text" maxlength="64" value="${esc(text)}" ${mode !== 'named' ? 'disabled' : ''}></div>`,
     footer: `<button class="btn btn-small" data-panel-action="close">Cancel</button><button class="btn btn-primary" data-panel-action="save-credit">${pen('confirm')} Save credit</button>`,
   };
 }
@@ -1581,12 +1714,12 @@ export function renderBenchPanel() {
     kicker: 'I3 • TEACHING BENCH',
     title: 'Time the reply',
     tabs: '',
-    content: `<div class="notice">${ci('tab', 'tickets', 'ui-icon ci notice-ic')}<span>Pick what delays the reply. Practice only.</span></div>
+    content: `<div class="notice">${ci('tab', 'tickets', 'ui-icon ci notice-ic')}<span>Pick what delays the reply.</span></div>
       <div class="tuner-grid">
-        <div class="tuner-field"><label for="bench-delay"><span class="lbl-ic">${ci('misc', 'spark')}</span>Return delay <b id="bench-delay-val">1.00 s</b></label><input id="bench-delay" type="range" min="0.1" max="2" step="0.05" value="1.00"><small>Aim for a reply between 0.6 and 1.8 seconds.</small></div>
+        <div class="tuner-field"><label for="bench-delay"><span class="lbl-ic">${ci('misc', 'spark')}</span>Return delay <b id="bench-delay-val">1.00 s</b></label><input id="bench-delay" type="range" min="0.1" max="2" step="0.05" value="1.00"><small>Aim for 0.6 to 1.8 s.</small></div>
         <div class="tuner-field"><label for="bench-mode"><span class="lbl-ic">${ci('material', 'rope')}</span>Second contact</label><select id="bench-mode"><option value="cord">A snagged trip cord</option><option value="pendulum">A longer pendulum weight arm</option><option value="ilex">Ilex, asked to wait</option></select></div>
       </div>
-      <label class="inline-check"><input id="bench-snag" type="checkbox"> Let the cord snag once (a late reply shows the timing)</label>`,
+      <label class="inline-check"><input id="bench-snag" type="checkbox"> Let the cord snag once</label>`,
     footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="bench-submit">${pen('confirm')} Release the contact</button>`,
   };
 }
@@ -1596,7 +1729,7 @@ export function renderGaugePanel() {
     kicker: 'V2 • RETURN POSTAGE',
     title: 'Align the two gauges',
     tabs: '',
-    content: `<div class="notice">${ci('ticket', 'wanderer', 'ui-icon ci notice-ic')}<span>Line the aperture up with both cuts to open the route.</span></div>
+    content: `<div class="notice">${ci('ticket', 'wanderer', 'ui-icon ci notice-ic')}<span>Match the aperture to both cuts.</span></div>
       <div class="tuner-grid">
         <div class="tuner-field"><label>Straight line</label><label class="inline-check"><input id="gauge-straight" type="checkbox"> Line up the human cut and its gauges</label><small>Ends at the closed gate drawing.</small></div>
         <div class="tuner-field"><label>Curling approach</label><label class="inline-check"><input id="gauge-curling" type="checkbox"> Align the curling approach</label><small>Points at the calibration vane.</small></div>
@@ -1607,9 +1740,9 @@ export function renderGaugePanel() {
 
 export function renderCastPanel() {
   const choices = [
-    ['mend', 'person', 'ilex', 'Mend the old uniform', 'Repaired coat; a brass key appears at supper.'],
-    ['bag', 'material', 'cloth', 'Adapt it into an everyday bag', 'Keep the seam and pocket flaps.'],
-    ['hang', 'tab', 'home', 'Hang it beside the station door', 'Empty sleeves by the station door.'],
+    ['mend', 'person', 'ilex', 'Mend the old uniform', 'Repaired coat • brass key'],
+    ['bag', 'material', 'cloth', 'Make it an everyday bag', 'Keeps seam and pockets'],
+    ['hang', 'tab', 'home', 'Hang it by the door', 'Empty sleeves'],
   ];
   return {
     kicker: 'I4 • THE CLOSED GATE',
@@ -1624,15 +1757,15 @@ export function renderCastPanel() {
 
 export function renderSupperPanel() {
   const choices = [
-    ['meal', 'recipe', 'shared_roast', 'Save the meal', 'Cloth goes; bowls stay hot.'],
-    ['invitations', 'tab', 'tickets', 'Save the paper invitations', 'Paper stays dry; supper cools.'],
-    ['cloth', 'material', 'cloth', 'Save the patched cloth', 'Bowls saved; cloth stays as a scar.'],
+    ['meal', 'recipe', 'shared_roast', 'Save the meal', 'Cloth goes; bowls stay hot'],
+    ['invitations', 'tab', 'tickets', 'Save the invitations', 'Paper dry; supper cools'],
+    ['cloth', 'material', 'cloth', 'Save the patched cloth', 'Bowls saved; cloth scarred'],
   ];
   return {
     kicker: 'II4 • THREE BOWLS TOO MANY',
     title: 'The storm takes the cloth',
     tabs: '',
-    content: `<div class="notice">${ci('recipe', 'shared_roast', 'ui-icon ci notice-ic')}<span>A gust lifts the cloth. Choose what is saved.</span></div>
+    content: `<div class="notice">${ci('recipe', 'shared_roast', 'ui-icon ci notice-ic')}<span>Choose what is saved.</span></div>
       <div class="seed-grid">${choices.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile" data-special-choice="${id}"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="meal">`,
     footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="supper-submit">${pen('confirm')} Reach into the gust</button>`,
@@ -1646,8 +1779,7 @@ export function renderShelterNamePanel(state) {
     kicker: 'THE SHELTER',
     title: 'Name the shelter',
     tabs: '',
-    content: `<div class="notice">${ci('building', 'guest_loft', 'ui-icon ci notice-ic')}<span>A dry bench is a place to return to.</span></div>
-      <div class="tuner-grid"><div class="tuner-field"><label for="shelter-name-input"><span class="lbl-ic">${ci('misc', 'flag')}</span>Name for the shelter</label>
+    content: `<div class="tuner-grid"><div class="tuner-field"><label for="shelter-name-input"><span class="lbl-ic">${ci('misc', 'flag')}</span>Shelter name</label>
       <input id="shelter-name-input" type="text" maxlength="40" value="${esc(current)}" placeholder="The Last Platform" autocomplete="off"></div></div>`,
     footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="shelter-submit">${pen('confirm')} Stamp the name</button>`,
   };
@@ -1661,32 +1793,32 @@ export function renderTunerPanel() {
     content: `<div class="notice">${ci('crop', 'last_bell', 'ui-icon ci notice-ic')}<span>Running skips 24 game hours.</span></div>
       <div class="tuner-grid">
         <div class="tuner-field"><label for="tuner-damper"><span class="lbl-ic">${ci('misc', 'flame')}</span>Ceramic damper</label><select id="tuner-damper"><option value="cold">Cold edge</option><option value="ceramic-mid" selected>Middle warmth mark</option><option value="hot">Overheated lip</option></select><small>Avoid both extremes.</small></div>
-        <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'drop')}</span>Water circuit</label><label class="inline-check"><input id="tuner-filtered" type="checkbox" checked> Add one filtered fill; keep the loan pump circling</label><small>Brackish overflow raises salt.</small></div>
+        <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'drop')}</span>Water circuit</label><label class="inline-check"><input id="tuner-filtered" type="checkbox" checked> One filtered fill; keep the loan pump circling</label><small>Brackish overflow raises salt.</small></div>
         <div class="tuner-field"><label><span class="lbl-ic">${ci('misc', 'shade')}</span>Shutter</label><label class="inline-check"><input id="tuner-shutter" type="checkbox" checked> Close the shutter for the dark interval</label><small>Keeps out night insects.</small></div>
         <div class="tuner-field"><label for="tuner-pitch"><span class="lbl-ic">${ci('building', 'cistern')}</span>Pump pitch <b id="tuner-pitch-val">0.53</b></label><input id="tuner-pitch" type="range" min="0.1" max="1" step="0.01" value="0.53"><small>Aim near the middle.</small></div>
       </div>
-      <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>24 hours under the shutter</span><small class="state-pill">the next 18:12 passes during it</small></div>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="tuner-submit">${pen('confirm')} Run the 24-hour dark interval</button>`,
+      <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>24 hours under the shutter</span><small class="state-pill">skips next 18:12</small></div>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="tuner-submit">${pen('confirm')} Run the dark interval</button>`,
   };
 }
 
 export function renderModelPanel(state) {
   const policy = state.engine.waterPolicy;
   const cards = [
-    ['sky', 'misc', 'cloud', 'Lift the sky', 'High basin holds storms; orchard keeps water.'],
-    ['stairs', 'building', 'raised_bridge', 'Give back the stairs', 'Lower Ward floods; homes move up; herd passes dry.'],
-    ['rain', 'misc', 'drop', 'Follow the rain', 'Reservoirs follow the fronts; routes shift.'],
+    ['sky', 'misc', 'cloud', 'Lift the sky', 'Basin holds storms'],
+    ['stairs', 'building', 'raised_bridge', 'Give back the stairs', 'Ward floods; homes move up'],
+    ['rain', 'misc', 'drop', 'Follow the rain', 'Reservoirs follow fronts'],
   ];
   return {
     kicker: 'WEATHER ENGINE • WATER MODEL',
     title: 'Water model',
     tabs: '',
-    content: `<div class="notice">${ci('misc', 'drop', 'ui-icon ci notice-ic')}<span>Real garden tank. The railway choice is separate.</span></div>
+    content: `<div class="notice">${ci('misc', 'drop', 'ui-icon ci notice-ic')}<span>Garden tank only.</span></div>
       <div class="seed-grid">${cards.map(([id, kind, ic, name, desc]) => `<button class="seed-btn seed-tile ${policy === id ? 'selected' : ''}" data-special-choice="${id}" data-special-kind="model"><span class="tile-art">${ci(kind, ic)}</span><span class="tile-copy"><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div>
       <input id="special-choice-value" type="hidden" value="${esc(policy || 'sky')}">
       <div class="palette-strip" style="height:14px;margin-top:16px"><i style="background:#5cb6d3"></i><i style="background:#7dbb7e"></i><i style="background:#df8452"></i><i style="background:#6b6e9d"></i></div>
-      <p class="field-note">${policy === 'stairs' ? 'Preview: lower water rises; places stay reachable.' : policy === 'rain' ? 'Preview: routes shift next season.' : policy === 'sky' ? 'Preview: low pools clear; orchard keeps water.' : 'Pick a policy to preview it.'}</p>`,
-    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="model-submit">${pen('confirm')} Confirm this preview</button>`,
+      <p class="field-note">${policy === 'stairs' ? 'Preview: lower water rises.' : policy === 'rain' ? 'Preview: routes shift next season.' : policy === 'sky' ? 'Preview: low pools clear; orchard keeps water.' : 'Pick a policy to preview.'}</p>`,
+    footer: `<button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="model-submit">${pen('confirm')} Confirm preview</button>`,
   };
 }
 
@@ -1697,17 +1829,16 @@ export function renderOruPulsePanel(app, phase = 1) {
     kicker: phase === 1 ? 'V3 • A PLACE IN THE SHADE' : 'V3 • REPEAT YOUR OWN PATTERN',
     title: phase === 1 ? 'Three pads, any rhythm' : 'Oru makes room for a pause',
     tabs: '',
-    content: `<div class="notice">${ci('person', 'oru', 'ui-icon ci notice-ic')}<span>Tap three pads in any rhythm. Then repeat it once.</span></div>
+    content: `<div class="notice">${ci('person', 'oru', 'ui-icon ci notice-ic')}<span>Tap three pads. Repeat once.</span></div>
       <div class="pulse-pad">
         <button class="pulse-key" data-pulse-key="0"><span class="pulse-ic">${ci('misc', 'spark')}</span>First</button>
         <button class="pulse-key" data-pulse-key="1"><span class="pulse-ic">${ci('misc', 'note')}</span>Second</button>
         <button class="pulse-key" data-pulse-key="2"><span class="pulse-ic">${ci('misc', 'drop')}</span>Third</button>
       </div>
-      <div class="pulse-readout" id="pulse-readout">${dots || '<span style="font-size:.76rem;color:#655d54">The pads are listening.</span>'}</div>
-      ${phase === 1 ? '' : '<p class="field-note">Tap three pads to copy your gaps.</p>'}`,
+      <div class="pulse-readout" id="pulse-readout">${dots || '<span style="font-size:.76rem;color:#655d54">The pads are listening.</span>'}</div>`,
     footer: phase === 1
-      ? `<button class="btn btn-small" data-special="oru-even">Use three even pulses</button><button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="oru-ask" ${app.pulseTaps?.length >= 3 ? '' : 'disabled'}>Ask Oru to repeat</button>`
-      : `<button class="btn btn-small" data-special="oru-reset">Try a new pattern</button><button class="btn btn-primary" data-special="oru-confirm" ${app.pulseTaps?.length >= 3 ? '' : 'disabled'}>Repeat this pattern</button>`,
+      ? `<button class="btn btn-small" data-special="oru-even">Three even pulses</button><button class="btn btn-small" data-panel-action="close">Close</button><button class="btn btn-primary" data-special="oru-ask" ${app.pulseTaps?.length >= 3 ? '' : 'disabled'}>Ask Oru to repeat</button>`
+      : `<button class="btn btn-small" data-special="oru-reset">New pattern</button><button class="btn btn-primary" data-special="oru-confirm" ${app.pulseTaps?.length >= 3 ? '' : 'disabled'}>Repeat this pattern</button>`,
   };
 }
 
@@ -1729,12 +1860,11 @@ export function renderPausePanel(state) {
         <h3><span class="h-ic">${ci('misc', 'eye')}</span>Now</h3>
         <p class="field-note">${formatClock(state.calendar.minute)} • day ${state.calendar.day} • ${esc(displayHome(state))} • ${esc(weatherAt(state).name)}</p>
         <div class="stamp-row"><span class="ichip">${ci('ticket', state.mode)}<span>${esc(MODES[state.mode].name)}</span></span></div>
-        ${next ? `<div class="sketch-card next-step-card" style="margin-top:14px"><span class="panel-kicker">${ci('misc', 'spark', 'ui-icon ci kicker-ic')} NEXT</span><h4>${esc(next.title)}</h4><p>${esc(next.text)}</p></div>` : ''}
+        ${next ? `<div class="sketch-card next-step-card" style="margin-top:14px"><span class="panel-kicker">${ci('misc', 'spark', 'ui-icon ci kicker-ic')} NEXT</span><h4>${esc(next.title)}</h4>${next.text ? `<p>${esc(next.text)}</p>` : ''}</div>` : ''}
       </section>
       <section class="journal-section">
-        <h3><span class="h-ic">${pen('inspect')}</span>Keys &amp; touch</h3>
+        <h3><span class="h-ic">${pen('inspect')}</span>Keys</h3>
         <div class="kbd-row"><span><kbd>WASD</kbd>move</span><span><kbd>Shift</kbd>sprint</span><span><kbd>E</kbd>use</span><span><kbd>Q</kbd>tools</span><span><kbd>C</kbd>inspect</span><span><kbd>Space</kbd>evade</span><span><kbd>J</kbd>journal</span><span><kbd>M</kbd>map</span><span><kbd>Esc</kbd>pause</span></div>
-        <p class="field-note pause-help">Click ground to walk. Click glowing things to use. Touch: drag the ring.</p>
       </section>
     </div>`,
     footer: `<div class="footer-actions"><button class="btn btn-small" data-panel-action="open-journal">${pen('journal')} Journal</button><button class="btn btn-small" data-panel-action="open-settings">${contentIcon('tab', 'settings', 'ui-icon ci btn-ic')}<span>Settings</span></button><button class="btn btn-small" data-panel-action="save-now">${pen('confirm')} Save</button><button class="btn btn-small" data-panel-action="to-title">${contentIcon('tab', 'tickets', 'ui-icon ci btn-ic')}<span>Ticket desk</span></button></div><button class="btn btn-primary" data-panel-action="close">Resume play</button>`,
@@ -1748,37 +1878,35 @@ export function renderShop(app, tab = 'seeds') {
     .map(([id, label]) => `<button class="panel-tab tab-with-icon" aria-selected="${tab === id}" data-shop-tab="${id}">${ci(tabIcon[id][0], tabIcon[id][1])}<span>${label}</span></button>`).join('');
   let content = '';
   if (tab === 'seeds') {
-    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Packets are always in stock. The Last Bell is never sold.</span></div>
+    content = `<div class="notice">${ci('crop', 'pocket_bean', 'ui-icon ci notice-ic')}<span>Packets always in stock.</span></div>
       <div class="plan-grid">${Object.entries(CROPS).filter(([id, c]) => id !== 'last_bell' && !c.story).map(([id, c]) => {
         const price = Math.max(1, Math.ceil(c.seedPrice || 2));
         const owned = s.inventory.seeds[id] || 0;
         return `<article class="plan-card plan-art-card shop-seed-card" title="${esc(c.look)}">
           <span class="plan-art">${ci('crop', id)}</span>
-          <span class="panel-kicker">${c.family.toUpperCase()} • ${c.targetHours} HOURS</span>
+          <span class="panel-kicker">${c.family.toUpperCase()} • ${c.targetHours}h</span>
           <h4>${esc(c.name)}</h4>
-          <div class="plan-meta"><span class="ichip">${ci('misc', 'drop')}<span>water ${c.water.join(' to ')}</span></span><span class="ichip">${ci('misc', c.light === 'shade' ? 'shade' : 'sun')}<span>${esc(c.light)}</span></span><span class="ichip">${ci('misc', 'basket')}<span>yield ${c.yield}</span></span><span class="ichip">${ci('misc', 'coin')}<span>sell ${c.price}</span></span></div>
+          <div class="plan-meta"><span class="ichip">${ci('misc', 'drop')}<span>${c.water.join(' to ')}</span></span><span class="ichip">${ci('misc', c.light === 'shade' ? 'shade' : 'sun')}<span>${esc(c.light)}</span></span><span class="ichip">${ci('misc', 'basket')}<span>×${c.yield}</span></span><span class="ichip">${ci('misc', 'coin')}<span>${c.price}</span></span></div>
           <div class="shop-row"><strong>${ci('misc', 'coin')}<span>${price} washers</span></strong>${owned ? `<span class="count-badge" title="packets">${owned}</span>` : ''}</div>
           <button class="btn btn-small" data-shop-buy-seed="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Buy one</span></button>
         </article>`;
       }).join('')}</div>`;
   } else if (tab === 'materials') {
-    content = `<div class="notice">${ci('misc', 'wrench', 'ui-icon ci notice-ic')}<span>Parts here save time, not cost.</span></div>
-      <div class="plan-grid">${Object.entries(SHOP_MATERIALS).map(([id, m]) => `<article class="plan-card plan-art-card">
+    content = `<div class="plan-grid">${Object.entries(SHOP_MATERIALS).map(([id, m]) => `<article class="plan-card plan-art-card">
         <span class="plan-art">${ci('material', id)}</span>
-        <h4>${esc(m.name)}</h4><p>${esc(materialNote(id))}</p>
+        <h4>${esc(m.name)}</h4>
         <div class="plan-meta"><span class="ichip">${ci('misc', 'coin')}<span>${m.price} washers</span></span><span class="ichip"><span>have ${s.inventory.items[id] || 0}</span></span></div>
         <button class="btn btn-small" data-shop-buy-material="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Buy one</span></button>
       </article>`).join('')}</div>`;
   } else if (tab === 'sell') {
     const items = Object.entries(s.inventory.ingredients).filter(([, n]) => n > 0);
-    content = `<div class="notice">${ci('misc', 'coin', 'ui-icon ci notice-ic')}<span>Story crops are not sold.</span></div>
-      <div class="person-list">${items.length ? items.map(([id, n]) => `<div class="person-card sell-row"><span class="tile-art">${ci('crop', id)}</span><div class="tile-copy"><strong>${esc(CROPS[id]?.name || id)} <span class="count-badge">×${n}</span></strong><small>base ${CROPS[id]?.price || 1} washers</small></div><button class="btn btn-small" data-shop-sell="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Sell one</span></button></div>`).join('') : '<div class="empty-item">Dry storage is empty.</div>'}</div>`;
+    content = `<div class="person-list">${items.length ? items.map(([id, n]) => `<div class="person-card sell-row"><span class="tile-art">${ci('crop', id)}</span><div class="tile-copy"><strong>${esc(CROPS[id]?.name || id)} <span class="count-badge">×${n}</span></strong><small>${CROPS[id]?.price || 1} washers each</small></div><button class="btn btn-small" data-shop-sell="${id}">${ci('misc', 'coin', 'ui-icon ci btn-ic')}<span>Sell one</span></button></div>`).join('') : '<div class="empty-item">Bag is empty.</div>'}</div>`;
   } else {
-    content = `<div class="notice">${ci('misc', 'hand', 'ui-icon ci notice-ic')}<span>No fees. Broke? The library lends a bean.</span></div>
+    content = `<div class="notice">${ci('misc', 'hand', 'ui-icon ci notice-ic')}<span>No fees.</span></div>
       <div class="seed-grid">
-        <button class="seed-btn seed-tile" data-shop-action="labor_shift"><span class="tile-art">${ci('misc', 'hand')}</span><span class="tile-copy"><strong>Ten-second pulley shift</strong><small>Once per day • +4 washers</small></span></button>
-        <button class="seed-btn seed-tile" data-shop-action="free_seed"><span class="tile-art">${ci('crop', 'pocket_bean')}</span><span class="tile-copy"><strong>Ask the seed library</strong><small>Under 3 washers, no bean packet</small></span></button>
-        <button class="seed-btn seed-tile" data-shop-action="lost_pepper"><span class="tile-art">${ci('crop', 'bell_pepper')}</span><span class="tile-copy"><strong>Restore the lost pepper strip</strong><small>8 washers • two lit hours, one dark</small></span></button>
+        <button class="seed-btn seed-tile" data-shop-action="labor_shift"><span class="tile-art">${ci('misc', 'hand')}</span><span class="tile-copy"><strong>Pulley shift</strong><small>Daily • +4 washers</small></span></button>
+        <button class="seed-btn seed-tile" data-shop-action="free_seed"><span class="tile-art">${ci('crop', 'pocket_bean')}</span><span class="tile-copy"><strong>Ask for a bean</strong><small>Under 3 washers • no packet</small></span></button>
+        <button class="seed-btn seed-tile" data-shop-action="lost_pepper"><span class="tile-art">${ci('crop', 'bell_pepper')}</span><span class="tile-copy"><strong>Restore the pepper strip</strong><small>8 washers • 2 lit hours, 1 dark</small></span></button>
       </div>`;
   }
   return {
@@ -1786,22 +1914,9 @@ export function renderShop(app, tab = 'seeds') {
     title: 'Shop',
     tabs,
     content,
-    footer: `<span class="fact-stamp">${ci('misc', 'coin')}${s.inventory.washers} washers • ${s.plots.filter((p) => p.unlocked).length}/8 squares open</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+    footer: `<span class="fact-stamp">${ci('misc', 'coin')}${s.inventory.washers} washers • ${s.plots.filter((p) => p.unlocked).length}/8 squares</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
     shopTab: tab,
   };
-}
-
-function materialNote(id) {
-  return {
-    rope: 'Two twisted reeds.', brace: 'Joint for walls, bridges and piers.',
-    glass: 'Roof pane, nursery wall or lift dial.', lens: 'Inspection-grade lens or pressure glass.',
-    filter: 'Cress and gravel; extends a low-risk water route.', pump: 'Two braces, lens and filter in one spare unit.',
-    wick: 'Two fibres for a night-light or guest loft.', cloth: 'Decorative or repair cloth with a warm edge.',
-    roof_ornament: 'Roof ornament.', sand: 'Two clean sand make one glass with heat.',
-    salt_chip: 'Glass plus a salt chip makes a pressure lens.', gravel: 'A filter begins with gravel and cress.',
-    scrap: 'Two scrap plus a rope makes a milled brace.', clay: 'Fired flap for a heat station.',
-    hot_stone: 'Keeps a shared roast at the table.', air_bladder: 'Reusable loaner companion for deep pressure work.',
-  }[id] || '';
 }
 
 export function renderFrontier(app) {
@@ -1821,7 +1936,7 @@ export function renderFrontier(app) {
   }).join('');
   const visited = Object.keys(s.frontier.cells || {}).length;
   const grammars = s.frontier.grammarsSeen || [];
-  const moveButtons = dirs.map((d) => `<button class="btn btn-small" data-frontier-move="${d}" ${open.includes(d) ? '' : 'disabled'}>Walk ${d[0].toUpperCase() + d.slice(1)}${open.includes(d) ? '' : ' • closed'}</button>`).join('');
+  const moveButtons = dirs.map((d) => `<button class="btn btn-small" data-frontier-move="${d}" ${open.includes(d) ? '' : 'disabled'}>${d[0].toUpperCase() + d.slice(1)}${open.includes(d) ? '' : ' • shut'}</button>`).join('');
   return {
     kicker: `FRONTIER • CELL ${cursor.cx}, ${cursor.cz} • RING ${cell.ring ?? 0}`,
     title: 'Frontier survey',
@@ -1831,26 +1946,26 @@ export function renderFrontier(app) {
         <svg viewBox="-2 -2 54 54" role="img" aria-label="Generated frontier cell schematic">
           <g fill="none" stroke="#59695e" stroke-width=".25" opacity=".3">${grid}</g>
           ${corridors}${nodes}
-          <text x="25" y="3.2" text-anchor="middle" font-size="1.75" fill="#27334c">N ↑  •  0.625 m samples  •  50 m cell edge</text>
+          <text x="25" y="3.2" text-anchor="middle" font-size="1.9" fill="#27334c">N ↑  •  50 m</text>
         </svg>
       </div>
       <aside class="map-detail">
         <span class="map-tag">${esc(cell.grammar?.id || 'frontier')} • ${esc(cell.grammar?.arrangement || 'maintenance gallery')}</span>
         <h3>${esc(cell.biome?.name || cell.biome?.id || 'Unnamed frontier')}</h3>
-        <p><strong>${esc(ROOM_BLURB[cell.grammar?.id] || 'An unmapped fragment beyond the authored belt.')}</strong></p>
+        <p><strong>${esc(ROOM_BLURB[cell.grammar?.id] || 'Unmapped fragment.')}</strong></p>
         <div class="stamp-row">
-          <span class="fact-stamp">${open.length} matching ports</span>
-          <span class="fact-stamp">${cell.fallback ? 'maintenance fallback' : 'primary layout'}</span>
-          <span class="fact-stamp">${cell.validation?.ok === false ? 'validation failed' : 'validated'}</span>
-          <span class="fact-stamp">${visited} cells surveyed</span>
+          <span class="fact-stamp">${open.length} ports</span>
+          <span class="fact-stamp">${cell.fallback ? 'fallback' : 'primary'}</span>
+          <span class="fact-stamp">${cell.validation?.ok === false ? 'invalid' : 'valid'}</span>
+          <span class="fact-stamp">${visited} surveyed</span>
           <span class="fact-stamp">${grammars.length}/9 grammars</span>
         </div>
         <div class="seed-grid" style="margin-top:14px">${moveButtons}</div>
-        <button class="btn btn-primary" data-frontier-return style="margin-top:12px">Return to the last dry anchor</button>
-        <p class="field-note" style="margin-top:10px">Seed ${s.seed} • v${cell.version}. Return is free.</p>
+        <button class="btn btn-primary" data-frontier-return style="margin-top:12px">Return to dry anchor</button>
+        <p class="field-note" style="margin-top:10px">Seed ${s.seed} • v${cell.version}</p>
       </aside>
     </div>`,
-    footer: `<span class="fact-stamp">frontier generation v${cell.version} • best ring ${s.frontier.bestRing}/8</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+    footer: `<span class="fact-stamp">v${cell.version} • best ring ${s.frontier.bestRing}/8</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }
 
@@ -1874,17 +1989,58 @@ export function renderSmallStories(app) {
     const done = s.smallStories.done.includes(story.id);
     return `<article class="plan-card plan-art-card ${done ? 'selected' : ''}">
       <span class="plan-art">${ci('misc', 'spark')}</span>
-      <span class="panel-kicker">${esc(story.place).toUpperCase()} • ${done ? 'DONE' : 'AVAILABLE'}</span>
-      <h4>${esc(story.name)}</h4><p>${esc(story.line)}</p>
+      <span class="panel-kicker">${esc(story.place).toUpperCase()} • ${done ? 'DONE' : 'OPEN'}</span>
+      <h4>${esc(story.name)}</h4>
       ${done ? `<span class="tag">${pen('confirm')} ${esc(story.result)}</span>` : `<button class="btn btn-small" data-small-story="${story.id}">${esc(story.action)}</button>`}
-      ${story.id === 'unnamed_fruit' && !done ? '<input id="small-nickname" class="nickname-input" type="text" maxlength="30" placeholder="Local nickname">' : ''}
+      ${story.id === 'unnamed_fruit' && !done ? '<input id="small-nickname" class="nickname-input" type="text" maxlength="30" placeholder="Nickname">' : ''}
     </article>`;
   }).join('');
   return {
     kicker: `SMALL DETOURS • ${s.smallStories.done.length}/8 DONE`,
     title: 'Small detours',
     tabs: '',
-    content: `<div class="notice">${ci('misc', 'spark', 'ui-icon ci notice-ic')}<span>Optional side moments. Eight per seed.</span></div><div class="plan-grid">${cards}</div>`,
-    footer: `<span class="fact-stamp">Nickname: ${esc(s.smallStories.nicknames.at(-1)?.name || 'none yet')}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+    content: `<div class="plan-grid">${cards}</div>`,
+    footer: `<span class="fact-stamp">Nickname: ${esc(s.smallStories.nicknames.at(-1)?.name || 'none')}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+  };
+}
+
+// ---------- Catch tray: the dry drawer's keepsakes as icon tiles ----------
+// Shared contract: the movement agent returns { panel: 'catch_tray' } from
+// drawer_open and routes openSpecialPanel('catch_tray') here. The panel shows
+// what the drawer granted (glazed_key, chalk, loan_cloth, spoon) as icon
+// tiles with tiny labels only - no paragraph listing. Unknown ids fall back to
+// the generic 'item:_' parcel icon and a humanised label.
+const TRAY_ITEMS = ['seeds', 'spoon', 'chalk', 'loan_cloth', 'glazed_key'];
+const TRAY_LABELS = { glazed_key: 'Glazed key', chalk: 'Chalk', loan_cloth: 'Loan cloth', spoon: 'Spoon', seeds: 'Seeds' };
+
+function trayLabel(id) {
+  const key = String(id || '').trim();
+  if (TRAY_LABELS[key]) return TRAY_LABELS[key];
+  const words = key.replaceAll('_', ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : 'Keepsake';
+}
+
+export function renderCatchTrayPanel(state) {
+  const items = state?.inventory?.items || {};
+  const seeds = state?.inventory?.seeds || {};
+  const countOf = (id) => (id === 'seeds' ? (Number(seeds.pocket_bean) || 0) : (Number(items[id]) || 0));
+  const held = TRAY_ITEMS.filter((id) => countOf(id) > 0);
+  const shown = held.length ? held : TRAY_ITEMS;
+  const tiles = shown.map((id) => {
+    const n = countOf(id);
+    const art = id === 'seeds' ? ci('crop', 'pocket_bean') : ci('item', id);
+    return `<div class="tray-tile${n ? '' : ' is-missing'}" role="listitem" title="${esc(trayLabel(id))}">
+      <span class="tray-art">${art}${n > 1 ? `<b class="tray-count">×${n}</b>` : ''}</span>
+      <span class="tray-label">${esc(trayLabel(id))}</span>
+    </div>`;
+  }).join('');
+  return {
+    kicker: 'THE DRY DRAWER',
+    title: 'Catch tray',
+    tabs: '',
+    content: `<div class="tray-panel">
+      <div class="tray-grid" role="list" aria-label="Catch tray contents">${tiles}</div>
+    </div>`,
+    footer: `<span class="fact-stamp">${held.length} of ${TRAY_ITEMS.length} found</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }

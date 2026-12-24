@@ -27,7 +27,10 @@ export class Shell {
       'opening-guide', 'opening-progress', 'opening-icon', 'opening-kicker', 'opening-title', 'opening-hint',
       'opening-why',
       'goal-bubble', 'goal-bubble-icon',
+      'rest-transition', 'rest-kicker', 'rest-title',
     ]) this.el[id] = $(id);
+    this._resting = null;
+    this._cueTimers = {};
     // The guide card's little "why" line (a handwritten line between the
     // title and the control hint). The static HTML may not carry it yet, so
     // make it once here and let the guide-card update fill it.
@@ -209,6 +212,87 @@ export class Shell {
 
   setFade(on) { this.el.fade.classList.toggle('show', Boolean(on)); }
 
+  // Cue a control so it reads as alive rather than a dead icon. `name` is
+  // 'inspect' or 'evade' (also accepts 'use', 'tool', 'build', 'map',
+  // 'journal', 'pause' or a raw element id). `on` may be true (stays cued),
+  // false (clears), or a number of milliseconds to clear itself.
+  pulseControl(name, on = true) {
+    const map = {
+      inspect: 'btn-inspect', evade: 'btn-evade', use: 'btn-use', tool: 'btn-tool',
+      build: 'btn-build', map: 'btn-map', journal: 'btn-journal', pause: 'btn-pause',
+    };
+    const el = this.el[map[name] || name] || document.getElementById(map[name] || name);
+    if (!el) return false;
+    this._cueTimers = this._cueTimers || {};
+    clearTimeout(this._cueTimers[name]);
+    if (on === false) {
+      el.classList.remove('is-cued');
+      return false;
+    }
+    el.classList.add('is-cued');
+    if (typeof on === 'number' && Number.isFinite(on)) {
+      this._cueTimers[name] = setTimeout(() => el.classList.remove('is-cued'), Math.max(200, on));
+    }
+    return true;
+  }
+
+  // Full-screen rest transition. Darkens the whole screen, sets a sun behind
+  // the hills with stars and a moon, awaits runMid() (the sleep/save work)
+  // while it is dark, then raises a dawn sun and fades back to the game.
+  // Reduced motion still darkens and still runs runMid(), just as a short
+  // fade. The overlay is torn down in finally, so a throwing runMid never
+  // leaves it stuck. Returns whatever runMid() returns (awaited).
+  async restTransition(runMid) {
+    if (this._resting) return this._resting;
+    const el = this.el['rest-transition'];
+    const mid = typeof runMid === 'function' ? runMid : () => undefined;
+    const state = this.app?.state;
+    const reduced = Boolean(
+      state?.settings?.reducedMotion
+      || document.body.classList.contains('reduced-motion')
+      || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches),
+    );
+    if (!el) return mid();
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    this._resting = (async () => {
+      const kicker = this.el['rest-kicker'];
+      const title = this.el['rest-title'];
+      el.hidden = false;
+      el.classList.remove('is-out');
+      el.classList.toggle('is-reduced', reduced);
+      el.dataset.phase = reduced ? 'fade' : 'dusk';
+      el.setAttribute('aria-hidden', 'false');
+      el.setAttribute('aria-busy', 'true');
+      if (kicker) kicker.textContent = 'THE DAY SETTLES';
+      if (title) title.textContent = 'Resting until morning';
+      void el.offsetWidth;
+      el.classList.add('is-on');
+      try {
+        if (reduced) {
+          await wait(60);
+          return await mid();
+        }
+        await wait(1050);
+        const result = await mid();
+        el.dataset.phase = 'dawn';
+        if (kicker) kicker.textContent = 'A NEW MORNING';
+        if (title) title.textContent = 'Waking at six';
+        await wait(1200);
+        return result;
+      } finally {
+        el.classList.add('is-out');
+        await wait(reduced ? 90 : 400);
+        el.hidden = true;
+        el.classList.remove('is-on', 'is-out', 'is-reduced');
+        el.setAttribute('aria-hidden', 'true');
+        el.removeAttribute('aria-busy');
+        delete el.dataset.phase;
+        this._resting = null;
+      }
+    })();
+    return this._resting;
+  }
+
   bindStick(handlers) {
     const el = this.el['touch-stick'];
     const knob = this.el['stick-knob'];
@@ -278,6 +362,15 @@ export class Shell {
       petals.push(`<i class="${cls}"></i>`);
     }
     this.el['health-petals'].innerHTML = petals.join('');
+    // Health petals only appear once enemies or hazards can bite: Wild and
+    // One-Way journeys, or any journey where health is already below full.
+    // Hidden petals keep their footprint (visibility, not display) so the
+    // energy and hunger meters never jump sideways on Hearth or Wanderer.
+    const showHealth = state.mode === 'wild' || state.mode === 'oneWay' || hp < 6;
+    const petalsEl = this.el['health-petals'];
+    petalsEl.classList.toggle('is-off', !showHealth);
+    petalsEl.setAttribute('aria-hidden', showHealth ? 'false' : 'true');
+    petalsEl.setAttribute('aria-label', `Health ${Math.max(0, Math.round(hp))} of 6`);
     this.el['energy-fill'].style.width = `${Math.max(0, Math.min(100, state.player.energy))}%`;
     this.el['hunger-fill'].style.width = `${Math.max(0, Math.min(100, state.player.hunger))}%`;
     this.el['water-charge'].textContent = state.player.water;
@@ -300,6 +393,10 @@ export class Shell {
       this.el[key]?.classList?.toggle('is-idle', idleAction);
       if (this.el[key]) this.el[key].dataset.idle = idleAction ? 'true' : 'false';
     }
+    // Inspect (C) invites a gentle pulse whenever something nearby can be
+    // inspected; Evade (Space) is cued by the movement agent through
+    // pulseControl('evade') when a hazard is live.
+    this.el['btn-inspect']?.classList?.toggle('is-ready', !idleAction);
     // Guided opening: one goal, one icon, one short line; features arrive one
     // at a time (see sim/opening.js). After it the usual lead chip returns.
     const coarse = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth <= 800;

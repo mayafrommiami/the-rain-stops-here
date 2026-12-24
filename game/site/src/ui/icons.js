@@ -195,6 +195,13 @@ const CI = {
   'material:seed': `<path d="M7 5.4h10v13.2c0 .8-.6 1.4-1.4 1.4H8.4c-.8 0-1.4-.6-1.4-1.4z" fill="#f2d79a"/><path d="M12 16.8v-4.2" stroke="#3d7a63" stroke-width="1.6"/><path d="M12 13.8c-1.8 0-3-1-3.4-2.8 1.8 0 3 1 3.4 2.8zM12 12.6c.2-1.6 1.2-2.6 3-2.8-.2 1.6-1.2 2.6-3 2.8z" fill="#6aa85a"/>`,
   'material:_': `<path d="M9.4 4.6h5.2l3 4.2-2.6 10.6h-6L6.4 8.8z" fill="#fbf4e6"/><path d="M6.4 8.8h11.2" stroke="#b0a8c0"/>`,
 
+  // --- catch tray keepsakes (items granted by the dry drawer) ---------------
+  'item:glazed_key': `<path d="M5.2 14.6c1.6-2.8 5-3.6 8-2.2" fill="none"/><path d="M4.4 11.6c.8-3 3.4-5 6.4-5s5 1.8 5.4 4.2c.2 1.8-1 3.2-2.8 3.4l-1.6.2" fill="#6fb7c8"/><path d="M4.6 11.8c1.2-2.6 3.2-4.2 5.8-4.4" stroke="#d8f4fa"/><path d="M15.4 10.6l4.8-1.2" stroke-width="2.2"/><path d="M17.6 10.8l.6 2.4M19.6 10.2l.6 2.4" stroke-width="1.8"/>`,
+  'item:chalk': `<path d="M6.4 16.6L16.8 5.6l2.8 2.6L9.4 19.4z" fill="#fffaf0"/><path d="M6.4 16.6l3 2.8-2 .8-1.8-1.8z" fill="#e8ddc8"/><path d="M15.8 7.4l2.6 2.4" stroke="#c8b8a0"/><path d="M4.6 20.4c.8.6 1.8.6 2.6 0M8.8 21.4c.6.4 1.4.4 2 0M17.2 3.6l1.2-1.4" stroke-width="1.4"/>`,
+  'item:loan_cloth': `<path d="M5 8.6c2.4-1.2 4.6-1.2 7 0s4.6 1.2 7 0v5.2c-2.4 1.2-4.6 1.2-7 0s-4.6-1.2-7 0z" fill="#e58aa4"/><path d="M5 13.8c2.4-1.2 4.6-1.2 7 0s4.6 1.2 7 0v4.6c-2.4 1.2-4.6 1.2-7 0s-4.6-1.2-7 0z" fill="#c96a86"/><path d="M9.6 10.6h4.6v2.6H9.6z" fill="#fff3d8"/><path d="M12 13.2v2.2" stroke="#6a3a4a"/>`,
+  'item:spoon': `<path d="M6.2 19.8c1.8-3.4 4.6-7.2 8-10.4" stroke-width="2.6" stroke="#b98652"/><ellipse cx="15.8" cy="7.4" rx="4.2" ry="3.4" transform="rotate(-36 15.8 7.4)" fill="#d9a86a"/><path d="M14 8.8c1.2-.8 2.4-1.8 3.2-3" stroke="#f6e0b8"/>`,
+  'item:drawer': `<path d="M4.2 11.4h15.6v7.2H4.2z" fill="#c9985a"/><path d="M4.2 11.4l2-4.2h11.6l2 4.2z" fill="#e8c88a"/><path d="M10.4 14.2h3.2" stroke="#6a4a2a" stroke-width="2"/><path d="M6.6 19.4h10.8" stroke="#8a6238"/>`,
+
   // --- story threads --------------------------------------------------------
   'thread:I': `<path d="M6 21.4V4" stroke-width="2.2"/><path d="M6.4 4.8l11.6 2.6-3.4 2.8 3.6 2.8-11.8-.8z" fill="#e2574a"/>`,
   'thread:II': `<path d="M3.8 11.4L12 4.2l8.2 7.2" stroke-width="2"/><path d="M5.8 10.4v9.2h12.4v-9.2z" fill="#7fc0bc"/><path d="M10 19.6v-4.8h4v4.8z" fill="#2a5a66"/>`,

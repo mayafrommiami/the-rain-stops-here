@@ -281,18 +281,28 @@ export function planWalkPath(world, start, goal, state, options = {}) {
 export default planWalkPath;
 
 // The Last Platform is one 43 m tile (local x -19..24, world x + layout.x at the
-// station origin) that loops in x. Walking off either end of the platform band
-// wraps to the other end; an open connector road at the crossing exits instead.
+// station origin) that loops in x. The platform band is a closed loop at BOTH
+// ends: walking off either end always wraps to the exact mirrored spot at the
+// other end, on the same level, whether or not the Ward/Canopy roads are open.
+// Roads out of the station are travel-gate/map routes, never walked off the
+// platform ends (an old canExit exception let Purl walk into the Ward arch or
+// off past the greenhouse into the next district).
 export const STATION_LOOP = Object.freeze({
   minX: -19.0, maxX: 24.0, minZ: -0.8, maxZ: 6.05, period: 43.0,
 });
+// Walk rects are checked with a 5 cm body pad, so a move can sit a hair
+// outside the nominal band while still walkable. The seam tolerates that lip
+// (and lands back inside it on the far side), so no corner of the band can be
+// used to slip past the wrap and get pinned against an invisible wall.
+const STATION_LOOP_PAD = 0.06;
 
 /**
  * Pure loop-crossing check for the station tile.
  *   prev/next: world positions before and after a step
  *   options.layoutX / layoutZ: the station region origin (default 0, 0)
- *   options.canExit(x, z): true when an open connector road covers the crossing
  *   options.walkable(x, z): true when the wrapped landing spot is free
+ * options.canExit is accepted for old callers but ignored: the station band
+ * wraps unconditionally, independent of open connectors.
  * Returns { x, dx } for a wrapping move, or null for an ordinary move.
  */
 export function stationLoopWrap(prevX, prevZ, nextX, nextZ, options = {}) {
@@ -302,14 +312,13 @@ export function stationLoopWrap(prevX, prevZ, nextX, nextZ, options = {}) {
   const px = prevX - layoutX, pz = prevZ - layoutZ;
   const nx = nextX - layoutX, nz = nextZ - layoutZ;
   if (!Number.isFinite(px) || !Number.isFinite(pz) || !Number.isFinite(nx) || !Number.isFinite(nz)) return null;
-  if (pz < band.minZ - 0.02 || pz > band.maxZ + 0.02) return null;
-  if (nz < band.minZ || nz > band.maxZ) return null;
+  if (pz < band.minZ - STATION_LOOP_PAD || pz > band.maxZ + STATION_LOOP_PAD) return null;
+  if (nz < band.minZ - STATION_LOOP_PAD || nz > band.maxZ + STATION_LOOP_PAD) return null;
   let wrapped = null;
-  if (px <= band.maxX && nx > band.maxX) wrapped = nx - band.period;
-  else if (px >= band.minX && nx < band.minX) wrapped = nx + band.period;
-  if (wrapped === null || wrapped < band.minX || wrapped > band.maxX) return null;
+  if (px <= band.maxX + STATION_LOOP_PAD && nx > band.maxX) wrapped = nx - band.period;
+  else if (px >= band.minX - STATION_LOOP_PAD && nx < band.minX) wrapped = nx + band.period;
+  if (wrapped === null || wrapped < band.minX - STATION_LOOP_PAD || wrapped > band.maxX + STATION_LOOP_PAD) return null;
   try {
-    if (typeof options.canExit === 'function' && options.canExit(nextX, nextZ) === true) return null;
     const x = layoutX + wrapped;
     if (typeof options.walkable === 'function' && options.walkable(x, nextZ) !== true) return null;
     return { x, dx: x - nextX };
@@ -319,9 +328,9 @@ export function stationLoopWrap(prevX, prevZ, nextX, nextZ, options = {}) {
 }
 
 // Click-to-move across the seam. A click that lands in the last EDGE metres of
-// the platform (and not on an open connector road) walks Purl to that end,
-// over the edge and on to the mirrored spot at the other end: the same
-// distance in from the far edge as the click was from the near one.
+// the platform walks Purl to that end, over the edge and on to the mirrored
+// spot at the other end: the same distance in from the far edge as the click
+// was from the near one. The seam wraps unconditionally at both ends.
 export const STATION_LOOP_EDGE = 2.2;
 export const STATION_LOOP_INSET = 0.15;
 export const STATION_LOOP_PORTAL = 0.25;
@@ -333,7 +342,8 @@ export const STATION_LOOP_MAX_RANGE = 60;
  *   options.wrap(prevX, prevZ, nextX, nextZ): the world's stationLoopWrap
  *     wrapper (returns { x, dx } or null); when omitted, world.wrapStationMove
  *     is used if present, else stationLoopWrap is emulated from
- *     options.canExit and world.isWalkable
+ *     world.isWalkable. The seam wraps unconditionally at both ends; open
+ *     connectors never turn an edge click into an exit.
  *   options.edge / inset / portal: threshold and seam geometry overrides
  * Returns { ok, loop, path, goal, portalIndex, wrapDx, dir, reason }.
  *
@@ -382,11 +392,10 @@ export function planStationLoop(world, start, click, state, options = {}) {
     : typeof world.wrapStationMove === 'function'
       ? (ax, az, bx, bz) => { try { return world.wrapStationMove(layoutX + ax, layoutZ + az, layoutX + bx, layoutZ + bz, state); } catch { return null; } }
       : (ax, az, bx, bz) => stationLoopWrap(layoutX + ax, layoutZ + az, layoutX + bx, layoutZ + bz, {
-        layoutX, layoutZ, band, canExit: options.canExit,
+        layoutX, layoutZ, band,
         walkable: (wx, wz) => { try { return world.isWalkable(wx, wz, state) === true; } catch { return false; } },
       });
-  // The crossing itself must wrap: no open connector road past the edge and a
-  // free landing spot.
+  // The crossing itself must wrap and land on a free spot on the far side.
   if (!wrapAt(seamX - dir * 0.01, z, seamX + dir * 0.02, z)) return fail('no-wrap');
   // Every spot a crossing step could land on (the overshoot is at most PORTAL)
   // has to be walkable, as does the portal waypoint's shifted position.

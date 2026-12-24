@@ -40,6 +40,7 @@
 // simulation flags, so saves, tests and the UI agree without extra plumbing.
 // ─────────────────────────────────────────────────────────────────────────────
 import { SIGNAL_MINUTE } from '../content/world.js';
+import { STATION_INSPECT_SPOTS, inspectSpotFor } from '../content/anchors.js';
 
 // Station anchor positions (region-local = world; the station layout is 0,0).
 // Used by the pure completion rules and as a fallback for the world bubble.
@@ -115,13 +116,13 @@ export const OPENING_STAGE_DEFS = Object.freeze([
   },
   {
     id: 'plant', title: 'Plant a seed', target: 'beds', icon: ['crop', 'pocket_bean'],
-    why: 'Four bare squares, ready to sow.',
-    hint: 'The starter squares • press E', hintTouch: 'Tap a bare square',
+    why: 'Pick a numbered square and sow it.',
+    hint: 'A numbered square • press E', hintTouch: 'Tap a numbered square',
     done: (s) => (s.farm?.starterPlanted || 0) >= 1,
   },
   {
     id: 'water', title: 'Water the seed', target: 'beds', icon: ['misc', 'drop'],
-    why: 'A drink helps it grow.',
+    why: 'One drink a day is enough.',
     hint: 'The planted square • press E', hintTouch: 'Tap the square again',
     done: (s) => (s.farm?.rowsWatered || 0) >= 1,
   },
@@ -157,10 +158,11 @@ export const OPENING_INDEX = Object.freeze(Object.fromEntries(OPENING_STAGE_IDS.
 
 // Small celebration lines for the moments a feature is handed over.
 export const OPENING_UNLOCKS = Object.freeze({
-  pour: 'Watering can unlocked',
+  cup: 'E acts, C inspects. Try both by the station sign.',
+  pour: 'Watering can unlocked. Q switches tools.',
   flag: 'Signal answered. Time to turn in.',
   rest: 'Morning! The station has chores.',
-  board: 'Map and journal unlocked',
+  board: 'Map and journal unlocked. M or E at the board.',
   heat: 'First day done. Ward and Canopy are open!',
 });
 
@@ -227,8 +229,12 @@ export function openingFeature(state, feature) {
       return stage >= at('cup');
     case 'tools':
     case 'wheel':
-    case 'inspect':
       return stage >= at('flag');
+    case 'inspect':
+      // C arrives with the first cup, not with the watering can: the station
+      // has ordinary things to look at closely from the very first walk, and
+      // the opening's own landmarks (name sign, clock, track seam) teach it.
+      return stage >= at('cup');
     case 'evade':
       return stage >= at('board');
     case 'journal':
@@ -323,6 +329,105 @@ export function openingGoal(state, options = {}) {
  * the player acted out of order). Returns the beat ids that just completed.
  * Keeps the legacy `state.onboarding.step` in step for old callers/tests.
  */
+// ---------------------------------------------------------------------------
+// Organic Inspect (C) moments: landmarks around the Last Platform that Purl
+// can look at closely. C near an unfound spot reveals a short finding and
+// records it once in state.oneShots; the Inspect button pulses while one is in
+// reach. Pure helpers so the rule is testable without the DOM.
+
+export const INSPECT_ONCE_PREFIX = 'inspect:';
+
+export function inspectSpotNear(state, x, z, pad = 0) {
+  if (!state || state.player?.region !== 'station') return null;
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  let best = null, bestD = Infinity;
+  for (const spot of STATION_INSPECT_SPOTS) {
+    if (state.oneShots?.[INSPECT_ONCE_PREFIX + spot.id]) continue;
+    const d = Math.hypot(x - spot.x, z - spot.z);
+    if (d <= spot.radius + pad && d < bestD) { best = spot; bestD = d; }
+  }
+  return best;
+}
+
+export function inspectSpotFound(state, id) {
+  return Boolean(state?.oneShots?.[INSPECT_ONCE_PREFIX + id]);
+}
+
+export function inspectFoundCount(state) {
+  return STATION_INSPECT_SPOTS.reduce((n, spot) => n + (inspectSpotFound(state, spot.id) ? 1 : 0), 0);
+}
+
+export function markInspectSpotFound(state, id) {
+  if (!state || !inspectSpotFor(id)) return false;
+  state.oneShots ||= {};
+  const key = INSPECT_ONCE_PREFIX + id;
+  if (state.oneShots[key]) return false;
+  state.oneShots[key] = true;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// The windblown seed-pod: an optional Space-dodge moment on the Last Platform.
+// A pod tumbles along the clear track-side lane every so often; when it is
+// about to reach Purl's lane and position, the Evade button pulses and a soft
+// rumble cues it (once in a while, never blocking). A Space sidestep while it
+// is live wins a small keepsake the first time and a clean dodge after that;
+// standing still only bumps Purl's boots. Pure helpers for tests.
+
+export const EVADE_MOMENT = Object.freeze({
+  laneZ: 0.15,        // the clear lane along the track side of the platform
+  startX: -12.0, endX: 16.0,
+  speed: 4.1,         // metres per second: about 6.8 s to cross
+  nearX: 1.9,         // live window ahead of Purl
+  nearZ: 1.15,        // how far off the lane still counts as in its path
+  firstDelay: 12,     // seconds of station play after Evade unlocks
+  interval: 30,       // seconds between pods
+  retry: 8,           // delay after a pod ends early (panel, leaving the station)
+});
+const POD_TUTORIAL = 'evade:seedpod-tutorial';
+const POD_GIFT = 'evade:seedpod-gift';
+
+export function canOfferEvadeMoment(state) {
+  if (!state || state.player?.region !== 'station') return false;
+  return openingFeature(state, 'evade');
+}
+
+// Where the pod is relative to Purl: 'none' (no pod), 'clear' (Purl is out of
+// its lane), 'coming' (same lane, still approaching), 'live' (Space right now
+// sidesteps it) or 'passed' (it has rolled by a standing Purl).
+export function seedPodAtPlayer(pod, playerX, playerZ, moment = EVADE_MOMENT) {
+  if (!pod) return 'none';
+  if (Math.abs(moment.laneZ - playerZ) > moment.nearZ) return 'clear';
+  const dx = pod.x - playerX;
+  if (dx < -moment.nearX) return 'coming';
+  if (dx <= 0.85) return 'live';
+  return 'passed';
+}
+
+export function seedPodXAt(t, moment = EVADE_MOMENT) {
+  return moment.startX + moment.speed * t;
+}
+
+export function seedPodTutorialSeen(state) {
+  return Boolean(state?.oneShots?.[POD_TUTORIAL]);
+}
+
+export function markSeedPodTutorial(state) {
+  if (!state) return;
+  state.oneShots ||= {};
+  state.oneShots[POD_TUTORIAL] = true;
+}
+
+export function seedPodGiftGiven(state) {
+  return Boolean(state?.oneShots?.[POD_GIFT]);
+}
+
+export function markSeedPodGift(state) {
+  if (!state) return;
+  state.oneShots ||= {};
+  state.oneShots[POD_GIFT] = true;
+}
+
 export function advanceOpening(state) {
   const o = ensureOpening(state);
   const from = o.stage;

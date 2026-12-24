@@ -11,9 +11,17 @@ import {
 import { dressRegion } from './region-life.js';
 import { enlivenCreatures } from './creature-life.js';
 import { populateCompany } from './company.js';
+import { inDragonPond, dressStationWilds, WILD_TREES, STARTER_SQUARES } from './world-wilds.js';
 
 const TAU = Math.PI * 2;
 const QUALITY_SCALE = Object.freeze({ low: 0.44, medium: 0.7, high: 1, ultra: 1.18 });
+// The Last Platform loop tile: world x -19..24, 43 m wide, repeated either
+// side of the seam by OpenWorld.buildStationLoopEcho. Wide ground, embankment
+// and wild pieces in the station must stay inside one tile width so the echo
+// repeats them exactly; anything wider produced overlapping coplanar copies
+// that z-fought and made the track-side and cemetery ground look like it was
+// shifting underfoot as the camera moved.
+const TILE = Object.freeze({ minX: -19, maxX: 24, width: 43, centerX: 2.5 });
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -549,20 +557,35 @@ function addArch(ctx, x, y, z, w, h, o = {}) {
   return g;
 }
 
+// A brick canopy pillar: plinth, shaft, brass band, moss ring and a stepped
+// stone capital capped by a low brass drum. Every cap piece is strictly wider
+// than the piece below it and the drum is only 0.1 m tall, so the brass ribs
+// that spring from the top seat cleanly in the drum instead of poking through
+// the old 0.55 m brass stub and its stone slab (the "antlers through the
+// pillar top" glitch). Returns the group; g.userData.topY is the local height
+// of the brass drum's top face.
 function addPillar(ctx, x, z, h, o = {}) {
   const parent = o.parent ?? ctx.root;
-  const mat = o.material ?? ctx.materials.brick;
+  const m = ctx.materials;
+  const mat = o.material ?? m.brick;
   const g = ctx.group('Pillar', x, o.y ?? 0, z, parent);
   // The canopy pillars carry explicit rect obstacles in open-world.js so
   // their colliders hug the 0.96 m base exactly; opt out of the padded
   // auto-collider (which was 1.24 m wide and wedged against the bench).
   const nb = o.noBlocker !== false;
-  ctx.box(0.72, h, 0.72, mat, 0, h / 2, 0, { parent: g, noBlocker: nb });
-  ctx.box(0.96, 0.25, 0.96, mat, 0, 0.125, 0, { parent: g, noBlocker: nb });
-  ctx.box(0.94, 0.20, 0.94, ctx.materials.stoneDark, 0, h - 0.1, 0, { parent: g, noBlocker: nb });
-  ctx.box(0.82, 0.10, 0.82, ctx.materials.brass, 0, h * 0.55, 0, { parent: g, noBlocker: nb });
-  ctx.torus(0.48, 0.07, ctx.materials.moss, 0, 0.42, 0, { parent: g, rot: [Math.PI / 2, 0, 0], noBlocker: nb });
-  if (o.height !== false) ctx.cyl(0.15, 0.21, 0.55, ctx.materials.brass, 0, h + 0.27, 0, { parent: g, seg: 7, noBlocker: nb });
+  ctx.box(0.98, 0.26, 0.98, mat, 0, 0.13, 0, { parent: g, noBlocker: nb });
+  ctx.box(0.72, h, 0.72, mat, 0, 0.26 + h / 2, 0, { parent: g, noBlocker: nb });
+  ctx.box(0.79, 0.09, 0.79, m.brass, 0, 0.26 + h * 0.52, 0, { parent: g, noBlocker: nb });
+  ctx.torus(0.48, 0.07, m.moss, 0, 0.44, 0, { parent: g, rot: [Math.PI / 2, 0, 0], noBlocker: nb });
+  const top = 0.26 + h;
+  // Stepped capital: necking, abacus, brass drum. Each tier overlaps the one
+  // below by a few centimetres so no seam can open or z-fight.
+  ctx.box(0.80, 0.12, 0.80, m.stonePale, 0, top + 0.04, 0, { parent: g, noBlocker: nb });
+  ctx.box(0.96, 0.14, 0.96, m.stoneDark, 0, top + 0.15, 0, { parent: g, noBlocker: nb });
+  ctx.box(0.86, 0.05, 0.86, m.brass, 0, top + 0.235, 0, { parent: g, noBlocker: nb });
+  ctx.cyl(0.24, 0.31, 0.11, m.brass, 0, top + 0.30, 0, { parent: g, seg: 12, noBlocker: nb });
+  ctx.torus(0.29, 0.035, m.brass, 0, top + 0.255, 0, { parent: g, rot: [Math.PI / 2, 0, 0], seg: 14, noBlocker: nb });
+  g.userData.topY = top + 0.355;
   return g;
 }
 
@@ -847,8 +870,9 @@ function addHills(ctx, palette, o = {}) {
   const colors = palette.map((hex) => new THREE.MeshStandardMaterial({
     color: hex, roughness: 1, flatShading: true,
   }));
+  const x0 = o.x0 ?? -30, x1 = o.x1 ?? 30;
   for (let i = 0; i < count; i++) {
-    const x = -30 + (i / (count - 1)) * 60 + (ctx.rand() - 0.5) * 2;
+    const x = count > 1 ? x0 + (i / (count - 1)) * (x1 - x0) + (ctx.rand() - 0.5) * 2 : (x0 + x1) / 2;
     const z = (o.z ?? -13) - ctx.rand() * (o.depth ?? 7);
     const r = (o.radius ?? 4.6) * (0.7 + ctx.rand() * 0.65);
     const h = (o.height ?? 6.0) * (0.55 + ctx.rand() * 0.75);
@@ -934,90 +958,179 @@ function addCup(ctx, x, y, z) {
   return g;
 }
 
+// Woven banner cloth: vertical ticking stripes, cross-weave and a faded top.
+function makeBannerClothTexture(base, stripe, accent) {
+  return stationCanvas(64, 64, (g, W, H) => {
+    g.fillStyle = base; g.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 16) {
+      g.fillStyle = stripe; g.fillRect(x + 4, 0, 7, H);
+      g.fillStyle = accent; g.fillRect(x + 4, 0, 1.8, H);
+    }
+    for (let y = 0; y < H; y += 3) { g.fillStyle = 'rgba(20,14,24,0.10)'; g.fillRect(0, y, W, 1); }
+    g.fillStyle = 'rgba(255,240,220,0.12)'; g.fillRect(0, 0, W, 3);
+    g.fillStyle = 'rgba(18,12,20,0.16)'; g.fillRect(0, H - 5, W, 5);
+  }, { repeat: [1, 1], anisotropy: 4 });
+}
+
 function addBrokenCanopy(ctx, o = {}) {
+  const m = ctx.materials;
   const g = ctx.group('Broken botanical canopy', 0, o.y ?? 0.46, 0);
-  // Four massive pillars and far-curving tiered ribs.
+  const TRUSS_Y = 6.05, TRUSS_Z = 1.2, TRUSS_BOTTOM = TRUSS_Y - 0.14;
+  const EAVE_Y = 5.82, EAVE_Z = 3.86;
+  // Four massive brick pillars with clean stepped capitals; the brass ribs
+  // spring from the centre of each capital drum and curve up to the underside
+  // of the timber truss, ending in bolted brass collars. They stay below the
+  // roof line the whole way instead of piercing the panels or floating as
+  // antlers over the pillar caps.
   const pillars = [[-16, 0.4], [-7.5, 2.6], [3.5, 2.4], [15, 1.0]];
+  const pillarTops = [];
   for (const [x, z] of pillars) {
-    addPillar(ctx, x, z, 4.7, { parent: g });
+    const pillar = addPillar(ctx, x, z, 4.16, { parent: g });
+    const topY = pillar.userData.topY;
+    pillarTops.push([x, topY, z]);
     for (const s of [-1, 1]) {
-      ctx.tube([[x, 4.8, z], [x + s * 0.8, 5.7, z - 0.4], [x + s * 2.0, 6.2, z - 0.8]], 0.12, ctx.materials.brass, { parent: g, segments: 12 });
+      const ex = Math.max(-15.9, Math.min(15.8, x + s * 1.55));
+      if (Math.abs(ex - x) < 0.9) continue;                 // end pillars carry one inward rib
+      const dx = ex - x, dz = TRUSS_Z - z;
+      ctx.tube([
+        [x + s * 0.04, topY - 0.05, z],
+        [x + dx * 0.14, topY + 0.4, z + dz * 0.14],
+        [x + dx * 0.5, topY + 0.84, z + dz * 0.52],
+        [x + dx * 0.85, TRUSS_BOTTOM - 0.17, z + dz * 0.88],
+        [ex, TRUSS_BOTTOM - 0.06, TRUSS_Z],
+      ], 0.08, m.brass, { parent: g, segments: 22, radial: 7 });
+      // Brass saddle collar wrapping the truss at each rib landing.
+      ctx.box(0.26, 0.18, 0.36, m.brass, ex, TRUSS_BOTTOM + 0.07, TRUSS_Z, { parent: g });
+      ctx.sphere(0.085, m.brass, ex, TRUSS_BOTTOM - 0.07, TRUSS_Z, { parent: g, seg: 8 });
     }
   }
-  // Long main truss, deliberately asymmetric.
-  ctx.box(34, 0.28, 0.27, ctx.materials.woodDark, -0.5, 6.05, 1.2, { parent: g, rot: [0, 0, -0.025] });
-  ctx.box(30, 0.2, 0.20, ctx.materials.iron, 0.5, 5.65, -0.25, { parent: g, rot: [0, 0, 0.022] });
-  for (let i = 0; i < 14; i++) {
-    const x = -16 + i * 2.3;
-    ctx.tube([[x, 5.2, 0.6], [x + 1.1, 6.03, 1.0], [x + 2.1, 5.2, 0.4]], 0.065, ctx.materials.brass, { parent: g, segments: 8, radial: 5 });
+  // Long main timber truss (level, so every rib collar seats on it exactly).
+  ctx.box(34, 0.28, 0.27, m.woodDark, -0.5, TRUSS_Y, TRUSS_Z, { parent: g });
+  // Secondary iron tie-beam slung under the truss on brass web struts.
+  ctx.box(30.4, 0.15, 0.18, m.iron, 0.5, 5.56, 0.5, { parent: g });
+  for (let i = 0; i < 12; i++) {
+    const x = -14.7 + i * 2.6;
+    ctx.tube([[x, 5.63, 0.5], [x + 0.6, 5.72, 0.84], [x + 1.2, TRUSS_BOTTOM + 0.03, TRUSS_Z - 0.03]], 0.05, m.brass, { parent: g, segments: 8, radial: 5 });
   }
-  // Broad torn roof planes alternate coral and blue with exposed gaps.
-  const roofA = new THREE.MeshStandardMaterial({ color: 0x794957, roughness: 0.88, side: THREE.DoubleSide });
-  const roofB = new THREE.MeshStandardMaterial({ color: 0x3f5270, roughness: 0.85, side: THREE.DoubleSide });
+  // Rafters run from the truss down to the eave rail that carries the banners.
+  for (let i = 0; i < 13; i++) {
+    const x = -16.2 + i * 2.52;
+    ctx.beam([x, TRUSS_Y - 0.05, TRUSS_Z + 0.1], [x, EAVE_Y + 0.04, EAVE_Z], 0.055, 0.05, m.woodDark, { parent: g, seg: 6 });
+  }
+  ctx.box(31.8, 0.14, 0.14, m.woodDark, -1.05, EAVE_Y, EAVE_Z, { parent: g });
+  for (const ex of [-16.95, 14.85]) ctx.sphere(0.1, m.brass, ex, EAVE_Y, EAVE_Z, { parent: g, seg: 8 });
+  // Broad torn roof planes alternate rose-coral and blue with exposed gaps
+  // where the rafters show through.
+  const roofA = new THREE.MeshStandardMaterial({ name: 'Canopy rose roof', color: 0x7c4a55, roughness: 0.88, side: THREE.DoubleSide });
+  const roofB = new THREE.MeshStandardMaterial({ name: 'Canopy blue roof', color: 0x3d5374, roughness: 0.85, side: THREE.DoubleSide });
   const panels = [
-    [-13.8, 6.15, 1.0, 5.6, 0.85, roofA, -0.12],
-    [-7.9, 6.22, 0.95, 5.4, 0.64, roofB, 0.04],
-    [-1.5, 6.12, 1.15, 4.6, 0.72, roofA, -0.08],
-    [5.8, 6.22, 1.05, 5.2, 0.50, roofB, 0.07],
-    [11.8, 6.18, 1.0, 4.5, 0.74, roofA, -0.05],
+    [-13.8, 6.16, 1.0, 5.6, 5.6, roofA, -0.03],
+    [-7.9, 6.2, 0.95, 5.4, 5.72, roofB, 0.02],
+    [-1.5, 6.16, 1.1, 4.6, 5.42, roofA, -0.025],
+    [5.8, 6.24, 1.05, 5.2, 5.5, roofB, 0.03],
+    [11.8, 6.2, 1.0, 4.5, 5.62, roofA, -0.02],
   ];
-  const _panelEuler = new THREE.Euler();
-  const _panelCenter = new THREE.Vector3();
-  const _edgeTmp = new THREE.Vector3();
-  panels.forEach(([x, y, z, w, h, mat, rz], panelIdx) => {
+  for (const [x, y, z, w, h, mat, rz] of panels) {
     ctx.plane(w, h, mat, x, y, z, { parent: g, cast: true, rot: [-Math.PI / 2 + 0.09, 0, rz] });
-    // Torn cloth valance: overlapping coral/blue strips rooted along the
-    // panel's own front (south) edge. Each strip is built in the panel's
-    // rotated frame: its top edge tucks under the roof plane, its lip folds
-    // over the eave and ragged triangular teeth hang straight down, with a
-    // ripped-away piece or two so the edge reads as torn fabric, not spikes.
-    _panelEuler.set(-Math.PI / 2 + 0.09, 0, rz);
-    _panelCenter.set(x, y, z);
-    const edgeAt = (u, out) => out.set((u - 0.5) * w, -h / 2, 0).applyEuler(_panelEuler).add(_panelCenter);
-    const cuts = [[0.0, 0.3], [0.265, 0.545], [0.51, 0.79], [0.755, 1.0]];
-    for (let ci = 0; ci < cuts.length; ci += 1) {
-      if ((ci * 3 + panelIdx * 2) % 7 === 4) continue;                 // ripped clean away
-      const [u0, u1] = cuts[ci];
-      const clothMat = (ci + panelIdx) % 2 ? roofB : roofA;
-      const teeth = 3 + ((ci + panelIdx) % 2);
-      const pos = [];
-      const idx = [];
-      for (let r = 0; r < 3; r += 1) {
-        for (let t = 0; t <= teeth; t += 1) {
-          const u = u0 + (u1 - u0) * (t / teeth);
-          const p = edgeAt(u, _edgeTmp);
-          const wave = Math.sin(u * 23 + ci * 1.9 + panelIdx * 2.3) * 0.03;
-          if (r === 0) {
-            // tucked onto the roof surface, a hand's width inside the edge
-            p.y += 0.04; p.z -= 0.075;
-          } else if (r === 1) {
-            // folded over the eave lip
-            p.y += 0.01; p.z += 0.035 + wave * 0.4;
-          } else {
-            // hanging teeth: long points on even columns, short notches between
-            const tip = t % 2 === 0;
-            const jag = (t * 7 + ci * 13 + panelIdx * 5) % 5;
-            const drop = tip ? 0.34 + jag * 0.085 : 0.07 + (jag % 3) * 0.025;
-            p.y -= drop; p.z += 0.06 + drop * 0.05 + wave;
-            if (t === 0) { p.y -= 0.04; p.x -= 0.03; }
-            if (t === teeth) { p.y -= 0.05; p.x += 0.03; }
-          }
-          pos.push(p.x, p.y, p.z);
-        }
-      }
-      for (let r = 0; r < 2; r += 1) {
-        for (let t = 0; t < teeth; t += 1) {
-          const a = r * (teeth + 1) + t, b = a + 1, c = a + teeth + 1, d = c + 1;
-          idx.push(a, c, b, b, c, d);
-        }
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      ctx.mesh(geo, clothMat, 0, 0, 0, { parent: g, cast: false });
+  }
+  // ── Torn hand-sewn cloth banners tied along the eave rail ──
+  // Each banner is a small 3-row mesh: its top hem rides over the rail, the
+  // body folds down the front face and the lower hem is hand-cut ragged, with
+  // notches only in the bottom row so each panel reads as a cloth rectangle
+  // rather than a row of spikes. Colours alternate coral, blue and cream;
+  // a couple of gaps show where the cloth has torn clean away.
+  const coralTex = makeBannerClothTexture('#c9614f', '#e8856a', 'rgba(96,28,22,0.55)');
+  const blueTex = makeBannerClothTexture('#3f6492', '#6d97c4', 'rgba(16,34,62,0.55)');
+  const creamTex = makeBannerClothTexture('#e3cfa6', '#f4e6c8', 'rgba(120,86,48,0.45)');
+  const clothMats = [
+    new THREE.MeshStandardMaterial({ name: 'Canopy coral banner', color: coralTex ? 0xffffff : 0xc9614f, map: coralTex ?? null, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x2b0c08, emissiveIntensity: 0.22 }),
+    new THREE.MeshStandardMaterial({ name: 'Canopy blue banner', color: blueTex ? 0xffffff : 0x3f6492, map: blueTex ?? null, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x0a1626, emissiveIntensity: 0.24 }),
+    new THREE.MeshStandardMaterial({ name: 'Canopy cream banner', color: creamTex ? 0xffffff : 0xe3cfa6, map: creamTex ?? null, roughness: 0.92, side: THREE.DoubleSide, emissive: 0x2a2010, emissiveIntensity: 0.16 }),
+  ];
+  const bannerRuns = [
+    [-16.6, -14.1, 0.72, 0], [-13.95, -11.3, 0.58, 1],
+    [-10.4, -8.3, 0.8, 2], [-8.15, -5.6, 0.64, 0],
+    [-4.6, -2.5, 0.74, 1], [-2.35, 0.45, 0.6, 2],
+    [1.7, 4.15, 0.78, 0], [4.3, 6.85, 0.54, 1], [7.0, 8.95, 0.7, 1],
+    [9.4, 11.65, 0.76, 0], [11.8, 13.95, 0.62, 2],
+  ];
+  bannerRuns.forEach(([x0, x1, drop, mi], bi) => {
+    const span = x1 - x0;
+    const cols = Math.max(4, Math.round(span / 0.3));
+    const folds = [];
+    for (let c = 0; c <= cols; c += 1) {
+      const u = c / cols;
+      folds.push(Math.sin(u * span * 2.7 + bi * 1.9) * 0.05);
+    }
+    const pos = [], uv = [], idx = [];
+    for (let c = 0; c <= cols; c += 1) {
+      const u = c / cols;
+      const x = x0 + span * u;
+      const edgeFray = (c === 0 || c === cols) ? 0.04 : 0;
+      const notch = (c > 0 && c < cols && c % 2 === 1) ? 0.1 + ((c * 5 + bi * 3) % 4) * 0.03 : 0;
+      const ragged = drop * (0.9 + 0.1 * Math.sin(u * 9.5 + bi * 1.3)) - edgeFray;
+      pos.push(x, EAVE_Y + 0.075, EAVE_Z - 0.08);                              // top hem on the rail's crown
+      uv.push(u, 1);
+      pos.push(x, EAVE_Y - 0.085, EAVE_Z + 0.085 + folds[c] * 0.4);            // folded over the front face
+      uv.push(u, 0.9);
+      pos.push(x, EAVE_Y - 0.085 - ragged + notch, EAVE_Z + 0.1 + folds[c] * 1.6); // ragged lower hem
+      uv.push(u, 0);
+    }
+    for (let c = 0; c < cols; c += 1) {
+      const a = c * 3, b = a + 3;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+      idx.push(a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    ctx.mesh(geo, clothMats[mi % 3], 0, 0, 0, { parent: g, cast: false });
+    // Rope ties looping over the eave rail at both ends and the middle.
+    for (const tx of [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1]) {
+      ctx.torus(0.105, 0.022, m.clothCream, tx, EAVE_Y, EAVE_Z, { parent: g, rot: [0, Math.PI / 2, 0], seg: 10, cast: false });
     }
   });
+  // ── Bunting: sagging cords strung between neighbouring pillar capitals,
+  //    hung with small triangular coral, blue and cream pennants that sway
+  //    just above head height along the front of the canopy ──
+  const pennantMats = [clothMats[0], clothMats[1], clothMats[2]];
+  for (let pi = 0; pi < 3; pi += 1) {
+    const [ax, ay, az] = pillarTops[pi];
+    const [bx, by, bz] = pillarTops[pi + 1];
+    const sx = ax, sz = az + 0.26, ex = bx, ez = bz + 0.26;
+    const cord = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const u = i / 12;
+      const sag = Math.sin(u * Math.PI) * (0.55 + pi * 0.06);
+      cord.push([sx + (ex - sx) * u, ay + 0.02 + (by - ay) * u - sag, sz + (ez - sz) * u]);
+    }
+    ctx.tube(cord, 0.028, m.clothCream, { parent: g, segments: 24, radial: 5, cast: false });
+    for (const [kx, ky, kz] of [cord[0], cord[12]]) {
+      ctx.torus(0.11, 0.03, m.clothCream, kx, ky - 0.02, kz, { parent: g, rot: [0, 0, 0], seg: 10, cast: false });
+    }
+    const n = 9;
+    for (let i = 1; i < n; i += 1) {
+      const f = (i / n) * 12;
+      const i0 = Math.floor(f), i1 = Math.min(12, i0 + 1), t = f - i0;
+      const p0 = cord[i0], p1 = cord[i1];
+      const px = p0[0] + (p1[0] - p0[0]) * t, py = p0[1] + (p1[1] - p0[1]) * t, pz = p0[2] + (p1[2] - p0[2]) * t;
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+      const dl = Math.hypot(dx, dy, dz) || 1;
+      const hw = 0.17, drop = 0.34 + ((i + pi) % 3) * 0.04;
+      const nx = dx / dl, ny = dy / dl, nz = dz / dl;
+      const tri = new Float32Array([
+        px - nx * hw, py - ny * hw, pz - nz * hw,
+        px + nx * hw, py + ny * hw, pz + nz * hw,
+        px + Math.sin(i * 1.9 + pi) * 0.06, py - drop, pz + 0.07,
+      ]);
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.BufferAttribute(tri, 3));
+      pg.computeVertexNormals();
+      ctx.mesh(pg, pennantMats[(i + pi) % 3], 0, 0, 0, { parent: g, cast: false, noBlocker: true });
+    }
+  }
   // Stitched glass panels in the east bay.
   for (let i = 0; i < 4; i++) {
     const x = 8.7 + i * 1.45;
@@ -1986,7 +2099,13 @@ function stationCanvas(w, h, draw, o = {}) {
     draw(g, w, h);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = o.anisotropy ?? 4;
+    // 8x anisotropic filtering keeps tiled ground and gravel crisp at the
+    // grazing angles of the high 3/4 play camera instead of shimmering as the
+    // player walks (three.js clamps this to the GPU maximum).
+    tex.anisotropy = o.anisotropy ?? 8;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
     if (o.repeat) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(o.repeat[0], o.repeat[1]); }
     else tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     return tex;
@@ -2134,47 +2253,101 @@ function makeTerraceGroundTexture() {
   });
 }
 
-function makeWildGroundTexture() {
-  // 52 x 7.8 m of dark wild garden floor: canvas top = fence line.
-  return stationCanvas(1024, 160, (g, W, H) => {
-    const rand = mulberry32(7741);
-    g.fillStyle = '#2b3430'; g.fillRect(0, 0, W, H);
-    const blot = (cx, cy, rx, ry, rgb, a) => {
-      g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
-      const rg = g.createRadialGradient(0, 0, 1, 0, 0, rx);
-      rg.addColorStop(0, `rgba(${rgb},${a})`); rg.addColorStop(0.6, `rgba(${rgb},${(a * 0.55).toFixed(3)})`); rg.addColorStop(1, `rgba(${rgb},0)`);
-      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+// A seamless 512 px wild-floor tile: every blot, speck, leaf and pebble is
+// stamped across the wrap edges so the texture repeats without a visible seam
+// (the old 1024 x 160 strip was stretched over one finite plane, which read as
+// a flat painted rectangle ending in a hard straight edge near the cemetery).
+function makeWildFloorTexture(o = {}) {
+  const seed = o.seed ?? 7741;
+  return stationCanvas(512, 512, (g, W, H) => {
+    const rand = mulberry32(seed);
+    const wrap = (fn) => {
+      for (let ox = -W; ox <= W; ox += W) for (let oy = -H; oy <= H; oy += H) fn(ox, oy);
     };
-    const earth = ['34,58,46', '28,46,54', '50,40,36', '60,64,68', '66,80,48', '18,24,26', '44,68,58'];
-    for (let i = 0; i < 110; i += 1) {
+    g.fillStyle = o.base ?? '#2b3430'; g.fillRect(0, 0, W, H);
+    const blot = (cx, cy, rx, ry, rgb, a, rot = 0) => {
+      wrap((ox, oy) => {
+        if (cx + ox + rx < 0 || cx + ox - rx > W || cy + oy + rx < 0 || cy + oy - rx > H) return;
+        g.save(); g.translate(cx + ox, cy + oy); g.rotate(rot); g.scale(1, ry / rx);
+        const rg = g.createRadialGradient(0, 0, 1, 0, 0, rx);
+        rg.addColorStop(0, `rgba(${rgb},${a})`);
+        rg.addColorStop(0.6, `rgba(${rgb},${(a * 0.55).toFixed(3)})`);
+        rg.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+      });
+    };
+    const earth = o.earth ?? ['34,58,46', '28,46,54', '50,40,36', '60,64,68', '66,80,48', '18,24,26', '44,68,58'];
+    const blotCount = o.blots ?? 120;
+    for (let i = 0; i < blotCount; i += 1) {
       const c = earth[Math.floor(rand() * earth.length)];
-      blot(rand() * W, rand() * H, 16 + rand() * 70, 7 + rand() * 26, c, 0.24 + rand() * 0.3);
+      blot(rand() * W, rand() * H, 14 + rand() * 52, 8 + rand() * 24, c, 0.22 + rand() * 0.26, (rand() - 0.5) * 0.9);
     }
-    // A darker trodden line from the gate gap toward the keeper's stones.
-    for (let i = 0; i < 16; i += 1) {
-      const t = i / 15;
-      blot(281 - t * 44 + (rand() - 0.5) * 8, 2 + t * 34, 15 + rand() * 8, 6 + rand() * 3, '62,56,50', 0.34);
+    // Fine moss freckle and grit.
+    for (let i = 0; i < 2200; i += 1) {
+      const x = rand() * W, y = rand() * H, r = 0.7 + rand() * 1.8;
+      g.fillStyle = rand() < 0.48 ? (o.speckLight ?? 'rgba(170,196,164,0.12)') : (o.speckDark ?? 'rgba(8,12,12,0.3)');
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
     }
-    for (let i = 0; i < 2000; i += 1) {
-      g.fillStyle = rand() < 0.5 ? 'rgba(170,196,164,0.12)' : 'rgba(8,12,12,0.3)';
-      g.beginPath(); g.arc(rand() * W, rand() * H, 0.7 + rand() * 1.7, 0, TAU); g.fill();
+    // Faint damp pools.
+    for (let i = 0; i < 10; i += 1) {
+      const px = rand() * W, py = rand() * H, prx = 14 + rand() * 26, pry = 6 + rand() * 9, rot = (rand() - 0.5) * 0.8;
+      wrap((ox, oy) => {
+        g.save(); g.translate(px + ox, py + oy); g.rotate(rot);
+        const pg = g.createRadialGradient(0, 0, 1, 0, 0, prx);
+        pg.addColorStop(0, o.pool ?? 'rgba(104,146,158,0.30)'); pg.addColorStop(1, 'rgba(80,120,136,0)');
+        g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, prx, pry, 0, 0, TAU); g.fill(); g.restore();
+      });
     }
-    for (let i = 0; i < 18; i += 1) {
-      const px = rand() * W, py = rand() * H, prx = 9 + rand() * 18, pry = 3 + rand() * 4.5;
-      g.save(); g.translate(px, py); g.rotate((rand() - 0.5) * 0.5);
-      const pg = g.createRadialGradient(0, 0, 1, 0, 0, prx);
-      pg.addColorStop(0, 'rgba(112,156,166,0.36)'); pg.addColorStop(1, 'rgba(80,120,136,0)');
-      g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, prx, pry, 0, 0, TAU); g.fill(); g.restore();
+    // Fallen leaves and tiny petals, all wrapped.
+    const leafCols = o.leaves ?? ['rgba(150,92,64,0.46)', 'rgba(180,142,86,0.4)', 'rgba(100,118,68,0.46)', 'rgba(86,60,46,0.5)'];
+    for (let i = 0; i < (o.leafCount ?? 190); i += 1) {
+      const lx = rand() * W, ly = rand() * H, rot = rand() * TAU, rx = 2 + rand() * 3.2, ry = 1 + rand() * 1.4;
+      g.fillStyle = leafCols[Math.floor(rand() * leafCols.length)];
+      wrap((ox, oy) => {
+        g.save(); g.translate(lx + ox, ly + oy); g.rotate(rot);
+        g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.fill(); g.restore();
+      });
     }
-    for (let i = 0; i < 220; i += 1) {
-      g.save(); g.translate(rand() * W, rand() * H); g.rotate(rand() * TAU);
-      g.fillStyle = ['rgba(150,92,64,0.46)', 'rgba(180,142,86,0.4)', 'rgba(100,118,68,0.46)', 'rgba(86,60,46,0.5)'][Math.floor(rand() * 4)];
-      g.beginPath(); g.ellipse(0, 0, 1.8 + rand() * 2.4, 0.9 + rand() * 1.1, 0, 0, TAU); g.fill();
-      g.restore();
+    if (Array.isArray(o.petals)) {
+      for (let i = 0; i < 46; i += 1) {
+        const lx = rand() * W, ly = rand() * H, r = 1.6 + rand() * 1.6;
+        g.fillStyle = o.petals[i % o.petals.length];
+        wrap((ox, oy) => { g.beginPath(); g.arc(lx + ox, ly + oy, r, 0, TAU); g.fill(); });
+      }
     }
-    const edge = g.createLinearGradient(0, 0, 0, 20);
-    edge.addColorStop(0, 'rgba(14,18,20,0.55)'); edge.addColorStop(1, 'rgba(14,18,20,0)');
-    g.fillStyle = edge; g.fillRect(0, 0, W, 20);
+  }, { repeat: [1, 1], anisotropy: 8 });
+}
+
+// Seamless meadow turf for the railway embankment: replaces the old 62 x 5.2
+// moss slab whose two-texture smear read as a glitching, sliding green plane.
+function makeMeadowFloorTexture() {
+  return makeWildFloorTexture({
+    seed: 5533,
+    base: '#38543f',
+    earth: ['62,96,58', '48,84,62', '74,104,54', '44,66,52', '82,110,64', '36,54,46', '96,112,66', '58,76,52'],
+    blots: 150,
+    speckLight: 'rgba(178,206,128,0.16)',
+    speckDark: 'rgba(10,20,16,0.28)',
+    pool: 'rgba(96,140,150,0.22)',
+    leaves: ['rgba(168,132,76,0.4)', 'rgba(118,134,72,0.42)', 'rgba(150,92,64,0.4)', 'rgba(190,168,98,0.34)'],
+    leafCount: 120,
+    petals: ['rgba(226,214,238,0.55)', 'rgba(246,224,150,0.5)', 'rgba(214,160,196,0.5)'],
+  });
+}
+
+// Seamless far-forest floor for the north wilds and the base ground plane:
+// deeper, cooler and lower contrast so distance fades into it under the fog.
+function makeForestFloorTexture() {
+  return makeWildFloorTexture({
+    seed: 8821,
+    base: '#232e2c',
+    earth: ['26,44,40', '22,36,44', '40,34,32', '44,50,54', '44,60,44', '14,20,22', '34,52,48', '52,48,40'],
+    blots: 130,
+    speckLight: 'rgba(140,170,152,0.10)',
+    speckDark: 'rgba(6,10,10,0.34)',
+    pool: 'rgba(80,120,136,0.26)',
+    leaves: ['rgba(118,76,56,0.42)', 'rgba(140,112,70,0.36)', 'rgba(78,94,58,0.42)', 'rgba(64,46,38,0.46)'],
+    leafCount: 140,
   });
 }
 
@@ -2497,28 +2670,39 @@ function addRailwayOrganic(ctx) {
   const m = ctx.materials;
   const g = ctx.group('Embankment and railway', 0, 0, 0);
   g.userData.noBlocker = true;
-  ctx.box(62, 0.48, 5.2, m.moss, 0, -0.08, -3.2, { parent: g });
+  // Embankment slab: exactly one loop tile wide (x -19..24) so the echo repeats
+  // it seamlessly. Topped with a seamless meadow tile instead of the old
+  // stretched moss box that shimmered under the rails.
+  const meadowTex = makeMeadowFloorTexture();
+  const meadowMat = meadowTex
+    ? new THREE.MeshStandardMaterial({ name: 'Embankment meadow', map: meadowTex, roughness: 0.96, metalness: 0, color: 0xd8e2cc })
+    : m.moss;
+  if (meadowTex) meadowTex.repeat.set(7.2, 1.0);
+  ctx.box(TILE.width, 0.48, 5.2, meadowMat, TILE.centerX, -0.08, -3.2, { parent: g });
   const halfWidth = (x) => 0.5 + 0.11 * Math.sin(x * 0.63 + 0.4) + 0.075 * Math.sin(x * 1.83 + 1.7) + 0.05 * Math.sin(x * 3.1 + 0.2);
   const centerZ = (x) => -3.1 + 0.075 * Math.sin(x * 0.47 + 0.9) + 0.04 * Math.sin(x * 1.21);
-  // Wavy ballast ribbon.
-  const ballastGeo = new THREE.PlaneGeometry(60.6, 1, 72, 1);
+  // Wavy ballast ribbon, also one tile wide, floating a clear 8 cm over the
+  // meadow with a polygon offset so the two never trade depth samples.
+  const ballastGeo = new THREE.PlaneGeometry(TILE.width, 1, 56, 1);
   {
     const pos = ballastGeo.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
-      const X = pos.getX(i);
+      const X = pos.getX(i) + TILE.centerX;
       const side = Math.sign(pos.getY(i)) || 1;
       pos.setY(i, -(centerZ(X) + side * halfWidth(X)));
     }
     ballastGeo.computeVertexNormals();
   }
   const gravelTex = makeGravelTexture();
+  if (gravelTex) gravelTex.repeat.set(7.1, 1);
   const gravelMat = gravelTex
-    ? new THREE.MeshStandardMaterial({ name: 'Old track ballast', map: gravelTex, roughness: 0.96, metalness: 0.02 })
+    ? new THREE.MeshStandardMaterial({ name: 'Old track ballast', map: gravelTex, roughness: 0.96, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     : m.stoneDark;
-  ctx.mesh(ballastGeo, gravelMat, 0, 0.243, 0, { parent: g, rot: [-Math.PI / 2, 0, 0], cast: false });
+  ctx.mesh(ballastGeo, gravelMat, TILE.centerX, 0.243, 0, { parent: g, rot: [-Math.PI / 2, 0, 0], cast: false });
+  const tileX = (u) => TILE.minX + 0.4 + u * (TILE.width - 0.8);
   // Loose ballast stones along both ragged edges.
   {
-    const n = 84;
+    const n = 68;
     const stoneGeo = new THREE.IcosahedronGeometry(1, 0);
     const stoneMat = new THREE.MeshStandardMaterial({ name: 'Ballast edge stones', color: 0xffffff, roughness: 0.95, flatShading: true });
     const stones = new THREE.InstancedMesh(stoneGeo, stoneMat, n);
@@ -2527,7 +2711,7 @@ function addRailwayOrganic(ctx) {
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
     for (let i = 0; i < n; i += 1) {
-      const x = -29.5 + (i / (n - 1)) * 59 + (ctx.rand() - 0.5) * 0.6;
+      const x = tileX(i / (n - 1)) + (ctx.rand() - 0.5) * 0.5;
       const side = i % 2 ? 1 : -1;
       const z = centerZ(x) + side * (halfWidth(x) + 0.02 + ctx.rand() * 0.2);
       const s = 0.055 + ctx.rand() * 0.095;
@@ -2548,9 +2732,9 @@ function addRailwayOrganic(ctx) {
   const sleeperTones = [m.woodDark, m.wood, (() => { const c = m.woodDark.clone(); c.name = 'Mossy sleeper'; c.color.set(0x8aa07c); return c; })(), (() => { const c = m.wood.clone(); c.name = 'Greyed sleeper'; c.color.set(0xa8a2b4); return c; })()];
   {
     const buckets = [[], [], [], []];
-    let sx = -29.4;
+    let sx = TILE.minX + 0.35;
     let guard = 0;
-    while (sx < 29.9 && guard++ < 120) {
+    while (sx < TILE.maxX - 0.3 && guard++ < 120) {
       const X = sx + (ctx.rand() - 0.5) * 0.14;
       const len = 2.02 + ctx.rand() * 0.48;
       const h = 0.07 + ctx.rand() * 0.035;
@@ -2582,17 +2766,15 @@ function addRailwayOrganic(ctx) {
   }
   // Rails: gently waving, rust-brown, with both far ends lifting and wandering.
   const railMat = new THREE.MeshStandardMaterial({ name: 'Rusty rail iron', color: 0x7c4c3a, roughness: 0.58, metalness: 0.46 });
+  // The rails run exactly one loop tile (x -19..24) with the same waving
+  // height at both ends, so the echo copy picks up where the last one stops
+  // instead of bending apart at the seam.
   const railPath = (zOff, phase) => {
     const pts = [];
-    for (let i = 0; i <= 24; i += 1) {
-      const x = -30.2 + (i / 24) * 60.4;
-      let z = centerZ(x) + zOff + Math.sin(x * 0.21 + phase) * 0.045 + Math.sin(x * 0.07 + phase * 2) * 0.05;
-      let y = 0.354;
-      const bendE = Math.max(0, (x - 22.4) / 7.8);
-      if (bendE > 0) { z += bendE * bendE * (phase > 0 ? 1.2 : 0.4); y += bendE * bendE * 0.17; }
-      const bendW = Math.max(0, (-22.6 - x) / 7.6);
-      if (bendW > 0) { z -= bendW * bendW * (phase > 0 ? 0.25 : 0.8); y += bendW * bendW * 0.09; }
-      pts.push([x, y, z]);
+    for (let i = 0; i <= 26; i += 1) {
+      const x = TILE.minX + (i / 26) * TILE.width;
+      const z = centerZ(x) + zOff + Math.sin(x * 0.21 + phase) * 0.045 + Math.sin(x * 0.07 + phase * 2) * 0.05;
+      pts.push([x, 0.354, z]);
     }
     return pts;
   };
@@ -2600,7 +2782,7 @@ function addRailwayOrganic(ctx) {
   ctx.tube(railPath(-0.72, -0.6), 0.044, railMat, { parent: g, segments: 72, radial: 6, cast: true });
   // A few rust-bright worn caps along the rails catch the sky.
   const crownMat = new THREE.MeshStandardMaterial({ name: 'Rail worn crown', color: 0xb98a6a, roughness: 0.34, metalness: 0.7 });
-  for (const [cx0, len, zOff, phase] of [[-18, 5, 0.72, 1.3], [-3, 6, 0.72, 1.3], [11, 5, 0.72, 1.3], [-11, 5, -0.72, -0.6], [6, 6, -0.72, -0.6], [19, 4, -0.72, -0.6]]) {
+  for (const [cx0, len, zOff, phase] of [[-17, 5, 0.72, 1.3], [-3, 6, 0.72, 1.3], [11, 5, 0.72, 1.3], [-11, 5, -0.72, -0.6], [6, 6, -0.72, -0.6], [18, 4, -0.72, -0.6]]) {
     const pts = [];
     for (let i = 0; i <= 4; i += 1) {
       const x = cx0 + (i / 4) * len;
@@ -2609,13 +2791,13 @@ function addRailwayOrganic(ctx) {
     ctx.tube(pts, 0.014, crownMat, { parent: g, segments: 10, radial: 5, cast: false });
   }
   // Weeds and grass between the sleepers, with little moss cushions.
-  ctx.scatterGrass({ minX: -27.5, maxX: 26.5, minZ: -3.78, maxZ: -2.42 }, 150, [m.moss, m.leaf, m.leafGold], {
-    parent: g, y: 0.235, minScale: 0.24, maxScale: 0.62,
+  ctx.scatterGrass({ minX: TILE.minX + 0.8, maxX: TILE.maxX - 0.8, minZ: -3.78, maxZ: -2.42 }, 130, [m.moss, m.leaf, m.leafGold], {
+    parent: g, y: 0.252, minScale: 0.24, maxScale: 0.62,
   });
-  for (let i = 0; i < 16; i += 1) {
-    const x = -27 + ctx.rand() * 54;
+  for (let i = 0; i < 14; i += 1) {
+    const x = TILE.minX + 1 + ctx.rand() * (TILE.width - 2);
     const z = centerZ(x) + (i % 2 ? 1 : -1) * (0.45 + ctx.rand() * 0.25);
-    ctx.sphere(0.16 + ctx.rand() * 0.12, i % 3 ? m.moss : m.leaf, x, 0.25, z, { parent: g, scale: [1.4 + ctx.rand() * 0.5, 0.36, 0.9], seg: 7, cast: false });
+    ctx.sphere(0.16 + ctx.rand() * 0.12, i % 3 ? m.moss : m.leaf, x, 0.255, z, { parent: g, scale: [1.4 + ctx.rand() * 0.5, 0.36, 0.9], seg: 7, cast: false });
   }
   return bent;
 }
@@ -2632,8 +2814,8 @@ function addEmbankmentFringe(ctx) {
   const col = new THREE.Color();
   const clumps = [];
   // Near side: meadow clumps creeping toward the track.
-  for (let i = 0; i < 128; i += 1) {
-    const x = -27.5 + (i / 127) * 55 + (ctx.rand() - 0.5) * 0.8;
+  for (let i = 0; i < 104; i += 1) {
+    const x = TILE.minX + 0.4 + (i / 103) * (TILE.width - 0.8) + (ctx.rand() - 0.5) * 0.5;
     const reach = ctx.rand() * ctx.rand();
     const s = 0.3 + ctx.rand() * 0.42;
     clumps.push({ x, y: 0.15 + s * 0.12, z: -0.56 - reach * 1.12, sx: s * (1.15 + ctx.rand() * 0.9), sy: s * (0.42 + ctx.rand() * 0.34), sz: s * (0.85 + ctx.rand() * 0.7), h: 0.22 + ctx.rand() * 0.07, l: 0.22 + ctx.rand() * 0.1 });
@@ -2648,8 +2830,8 @@ function addEmbankmentFringe(ctx) {
     clumps.push({ x, y: over ? 0.635 + ctx.rand() * 0.03 : 0.585 + ctx.rand() * 0.02, z, sx: s * (1.25 + ctx.rand() * 0.9), sy: s * (0.3 + ctx.rand() * 0.22), sz: s * (0.8 + ctx.rand() * 0.65), h: 0.24 + ctx.rand() * 0.06, l: 0.23 + ctx.rand() * 0.09 });
   }
   // Far bank: low dark clumps plus a few low bushes that break the skyline.
-  for (let i = 0; i < 136; i += 1) {
-    const x = -28 + (i / 135) * 56 + (ctx.rand() - 0.5) * 0.9;
+  for (let i = 0; i < 110; i += 1) {
+    const x = TILE.minX + 0.4 + (i / 109) * (TILE.width - 0.8) + (ctx.rand() - 0.5) * 0.5;
     const bush = ctx.rand() < 0.15;
     const reach = ctx.rand();
     const z = -5.62 - reach * (bush ? 1.25 : 1.05);
@@ -2676,13 +2858,13 @@ function addEmbankmentFringe(ctx) {
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   g.add(inst);
   // Blades: meadow fringe, kerb spill-over, and far-bank reeds.
-  ctx.scatterGrass({ minX: -26, maxX: 26, minZ: -1.5, maxZ: -0.95 }, 120, [m.moss, m.leaf, m.leafGold], {
+  ctx.scatterGrass({ minX: TILE.minX + 0.6, maxX: TILE.maxX - 0.6, minZ: -1.5, maxZ: -0.95 }, 120, [m.moss, m.leaf, m.leafGold], {
     parent: g, y: 0.18, minScale: 0.32, maxScale: 0.86,
   });
-  ctx.scatterGrass({ minX: -20, maxX: 23.8, minZ: -1.06, maxZ: -0.6 }, 170, [m.moss, m.leaf, m.leafGold], {
+  ctx.scatterGrass({ minX: TILE.minX + 0.6, maxX: TILE.maxX - 0.6, minZ: -1.06, maxZ: -0.6 }, 170, [m.moss, m.leaf, m.leafGold], {
     parent: g, y: 0.5, minScale: 0.24, maxScale: 0.62, exclude: (x) => Math.abs(x - 0.2) < 0.4 || Math.abs(x + 1.6) < 0.5,
   });
-  ctx.scatterGrass({ minX: -28, maxX: 28, minZ: -6.55, maxZ: -5.55 }, 240, [m.moss, m.leaf, m.leafGold], {
+  ctx.scatterGrass({ minX: TILE.minX + 0.5, maxX: TILE.maxX - 0.5, minZ: -6.55, maxZ: -5.55 }, 190, [m.moss, m.leaf, m.leafGold], {
     parent: g, y: 0.12, minScale: 0.6, maxScale: 1.3,
   });
   return g;
@@ -2756,7 +2938,9 @@ function dressTreeBase(ctx, x, z, s, gy, seed = 0) {
 // two low glowing corner beads, so the four squares read as one garden bed.
 function addStarterBedDecor(ctx, beds) {
   const m = ctx.materials;
-  const g = ctx.group('Starter beds sign', -1.66, 0, 2.1, beds);
+  // Set a little west of the beds so the sign board clears bed 3's front rim
+  // from the default camera instead of covering its lower-left corner.
+  const g = ctx.group('Starter beds sign', -2.35, 0, 2.15, beds);
   const signTex = makeBedSignTexture();
   for (const sx of [-0.42, 0.42]) {
     ctx.cyl(0.035, 0.05, 0.9, m.woodDark, sx, 0.45, 0, { parent: g, seg: 6, rot: [0.04, 0, sx * 0.03] });
@@ -2867,33 +3051,44 @@ function addWildBeyondFence(ctx) {
   const m = ctx.materials;
   const g = ctx.group('Wild garden beyond the fence', 0, 0, 0);
   g.userData.noBlocker = true;
-  const wildTex = makeWildGroundTexture();
+  // South wild floor: one loop tile wide (x -19..24) and 23 m deep (z 11.5..34.5)
+  // with a seamless repeating floor tile, so the loop echo carries it on to
+  // x -62..67 and no straight edge or level seam is ever in view from the
+  // cemetery, terrace or platform. A negative polygon offset keeps it cleanly
+  // in front of the far base plane it lies over.
+  const wildTex = makeWildFloorTexture();
+  if (wildTex) wildTex.repeat.set(5.4, 2.9);
   const wildMat = wildTex
-    ? new THREE.MeshStandardMaterial({ name: 'Wild garden ground', map: wildTex, roughness: 0.97, metalness: 0 })
-    : new THREE.MeshStandardMaterial({ color: 0x2e3a36, roughness: 0.97 });
-  ctx.plane(52, 7.8, wildMat, 0, -0.08, 15.5, { parent: g, rot: [-Math.PI / 2, 0, 0], cast: false, receive: true });
+    ? new THREE.MeshStandardMaterial({ name: 'Wild garden ground', map: wildTex, roughness: 0.97, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+    : new THREE.MeshStandardMaterial({ color: 0x2e3a36, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  ctx.plane(TILE.width, 23, wildMat, TILE.centerX, -0.075, 23.0, { parent: g, rot: [-Math.PI / 2, 0, 0], cast: false, receive: true, noBlocker: true });
   const gateClear = (x, z) => (x > -12.5 && x < -10.95 && z < 12.85) || (x > 2.2 && x < 3.86 && z < 12.85);
   const approachClear = (x, z) => z < 13.3 && x > -14.4 && x < -10.85;
   const inPlot = (x, z) => x > -16.7 && x < -11.4 && z > 12.95 && z < 14.5;
+  // The dragon pond (built in world-wilds.js) keeps its water, banks and reeds clear.
+  const inPond = (x, z, pad = 0.25) => inDragonPond(x, z, pad);
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
-  // ── Tall meadow grass in loose clumps ──
+  // ── Tall meadow grass in loose clumps: dense by the fence, looser and
+  //    taller toward the back where it closes the horizon under the fog ──
   {
     const blade = new THREE.ConeGeometry(0.05, 1, 4);
     blade.translate(0, 0.5, 0);
     const mat = new THREE.MeshStandardMaterial({ name: 'Wild tall grass', color: 0xffffff, roughness: 0.92, flatShading: true });
-    const n = 340;
+    const n = 620;
     const inst = new THREE.InstancedMesh(blade, mat, n);
     inst.castShadow = false; inst.receiveShadow = false;
     inst.userData.noBlocker = true;
     let placed = 0, guard = 0;
     while (placed < n && guard++ < n * 14) {
-      const cx0 = -22.5 + ctx.rand() * 43.5, cz0 = 12.02 + ctx.rand() * 4.3;
-      const x = cx0 + (ctx.rand() - 0.5) * 1.4, z = cz0 + (ctx.rand() - 0.5) * 1.05;
+      const far = placed > n * 0.56;
+      const x = TILE.minX + 0.5 + ctx.rand() * (TILE.width - 1.0);
+      const z = far ? 17.0 + ctx.rand() * 17.0 : 12.02 + ctx.rand() * 5.0;
       if (gateClear(x, z) || approachClear(x, z)) continue;
       if (inPlot(x, z) && ctx.rand() < 0.86) continue;
-      const h = 0.34 + ctx.rand() * 0.85, w = 0.62 + ctx.rand() * 0.72;
-      dummy.position.set(x, -0.078, z);
+      if (inPond(x, z)) continue;
+      const h = (far ? 0.6 : 0.34) + ctx.rand() * (far ? 1.15 : 0.85), w = 0.62 + ctx.rand() * 0.72;
+      dummy.position.set(x, -0.072, z);
       dummy.rotation.set((ctx.rand() - 0.5) * 0.32, ctx.rand() * TAU, (ctx.rand() - 0.5) * 0.32);
       dummy.scale.set(w, h, w);
       dummy.updateMatrix();
@@ -2912,19 +3107,21 @@ function addWildBeyondFence(ctx) {
     const reed = new THREE.ConeGeometry(0.026, 1, 3);
     reed.translate(0, 0.5, 0);
     const mat = new THREE.MeshStandardMaterial({ name: 'Wild reeds', color: 0xffffff, roughness: 0.9, flatShading: true });
-    const n = 130;
+    const n = 210;
     const inst = new THREE.InstancedMesh(reed, mat, n);
     inst.castShadow = false; inst.receiveShadow = false;
     inst.userData.noBlocker = true;
     let placed = 0, guard = 0;
     while (placed < n && guard++ < n * 14) {
-      const fenceRow = ctx.rand() < 0.36;
-      const x = fenceRow ? -23 + ctx.rand() * 45 : -21 + ctx.rand() * 41;
-      const z = fenceRow ? 12.02 + ctx.rand() * 0.34 : 13.3 + ctx.rand() * 2.9;
+      const fenceRow = ctx.rand() < 0.34;
+      const far = !fenceRow && ctx.rand() < 0.4;
+      const x = TILE.minX + 0.5 + ctx.rand() * (TILE.width - 1.0);
+      const z = fenceRow ? 12.02 + ctx.rand() * 0.34 : far ? 17.5 + ctx.rand() * 14.5 : 13.3 + ctx.rand() * 3.6;
       if (gateClear(x, z) || approachClear(x, z)) continue;
       if (inPlot(x, z) && ctx.rand() < 0.8) continue;
-      const h = fenceRow ? 0.7 + ctx.rand() * 0.6 : 1.0 + ctx.rand() * 0.85;
-      dummy.position.set(x, -0.08, z);
+      if (inPond(x, z)) continue;
+      const h = fenceRow ? 0.7 + ctx.rand() * 0.6 : far ? 1.1 + ctx.rand() * 1.1 : 1.0 + ctx.rand() * 0.85;
+      dummy.position.set(x, -0.072, z);
       dummy.rotation.set((ctx.rand() - 0.5) * 0.22, ctx.rand() * TAU, (ctx.rand() - 0.5) * 0.22);
       dummy.scale.set(1.0, h, 1.0);
       dummy.updateMatrix();
@@ -2943,16 +3140,18 @@ function addWildBeyondFence(ctx) {
   {
     const geo = new THREE.IcosahedronGeometry(1, 1);
     const mat = new THREE.MeshStandardMaterial({ name: 'Wild thickets', color: 0xffffff, roughness: 0.95, flatShading: true });
-    const n = 30;
+    const n = 96;
     const inst = new THREE.InstancedMesh(geo, mat, n);
     inst.castShadow = false; inst.receiveShadow = true;
     inst.userData.noBlocker = true;
     let placed = 0, guard = 0;
     while (placed < n && guard++ < n * 12) {
-      const x = -24 + ctx.rand() * 47, z = 14.0 + ctx.rand() * 3.0;
-      if (gateClear(x, z) || approachClear(x, z) || inPlot(x, z)) continue;
-      const s = 0.26 + ctx.rand() * 0.3;
-      dummy.position.set(x, -0.07 + s * 0.42, z);
+      const deep = placed > n * 0.45;
+      const x = TILE.minX + 0.7 + ctx.rand() * (TILE.width - 1.4);
+      const z = deep ? 17.0 + ctx.rand() * 16.5 : 14.0 + ctx.rand() * 3.2;
+      if (gateClear(x, z) || approachClear(x, z) || inPlot(x, z) || inPond(x, z, 0.6)) continue;
+      const s = deep ? 0.42 + ctx.rand() * 0.62 : 0.26 + ctx.rand() * 0.3;
+      dummy.position.set(x, -0.068 + s * 0.42, z);
       dummy.rotation.set(0, ctx.rand() * TAU, 0);
       dummy.scale.set(s * (1.2 + ctx.rand() * 0.8), s * (0.6 + ctx.rand() * 0.3), s * (0.95 + ctx.rand() * 0.5));
       dummy.updateMatrix();
@@ -2978,9 +3177,9 @@ function addWildBeyondFence(ctx) {
       }
     }
   };
-  for (const [bx, bz, bs] of [[-18.8, 12.9, 1.0], [-15.5, 15.2, 1.1], [-9.0, 13.05, 0.95], [-3.6, 14.3, 1.05], [0.9, 13.6, 0.9], [6.3, 13.15, 1.0], [10.7, 13.95, 1.05], [14.6, 12.9, 0.95], [17.7, 13.8, 1.1], [-21.6, 13.5, 1.0]]) brambleAt(bx, bz, bs);
+  for (const [bx, bz, bs] of [[-18.4, 12.9, 1.0], [-13.2, 15.6, 1.1], [-9.0, 13.05, 0.95], [-3.6, 14.3, 1.05], [0.9, 13.6, 0.9], [6.3, 13.15, 1.0], [10.7, 13.95, 1.05], [14.6, 12.9, 0.95], [17.7, 13.8, 1.1], [-18.5, 15.9, 1.1], [-11.9, 21.6, 1.25], [20.6, 19.4, 1.2], [3.2, 20.2, 1.15]]) brambleAt(bx, bz, bs);
   // ── Ferns and wildflowers tucked around the fence and mounds ──
-  const fernSpots = [[-17.5, 12.4, 'fern'], [-14.9, 12.35, 'reed'], [-10.2, 12.5, 'fern'], [-8.3, 12.75, 'bell'], [-5.9, 13.1, 'fern'], [-1.2, 12.6, 'reed'], [1.4, 13.2, 'fern'], [4.9, 12.55, 'fern'], [7.6, 12.4, 'reed'], [9.6, 12.7, 'fern'], [12.8, 12.5, 'bell'], [15.4, 13.1, 'fern'], [18.6, 12.6, 'reed'], [-19.8, 14.6, 'fern'], [-4.6, 15.2, 'reed'], [8.9, 15.1, 'fern'], [13.2, 15.4, 'bell'], [2.0, 15.6, 'fern'], [-11.0, 15.4, 'reed'], [-17.4, 15.5, 'fern']];
+  const fernSpots = [[-17.5, 12.4, 'fern'], [-14.9, 12.35, 'reed'], [-10.2, 12.5, 'fern'], [-8.3, 12.75, 'bell'], [-5.9, 13.1, 'fern'], [-1.2, 12.6, 'reed'], [1.4, 13.2, 'fern'], [4.9, 12.55, 'fern'], [7.6, 12.4, 'reed'], [9.6, 12.7, 'fern'], [12.8, 12.5, 'bell'], [15.4, 13.1, 'fern'], [18.6, 12.6, 'reed'], [-18.8, 14.6, 'fern'], [-4.6, 15.2, 'reed'], [8.9, 15.1, 'fern'], [13.2, 15.4, 'bell'], [2.0, 15.6, 'fern'], [-12.6, 16.6, 'reed'], [-17.4, 15.5, 'fern'], [-13.4, 19.4, 'fern'], [-18.4, 21.9, 'bell'], [-8.2, 18.6, 'fern'], [-2.4, 19.2, 'reed'], [4.2, 18.1, 'fern'], [9.6, 20.6, 'bell'], [15.6, 18.8, 'fern'], [21.4, 17.4, 'reed'], [-15.8, 24.4, 'fern'], [-5.2, 25.2, 'reed'], [6.8, 24.6, 'fern'], [17.2, 24.2, 'bell'], [1.2, 28.4, 'fern'], [-10.8, 29.2, 'fern'], [12.4, 29.6, 'reed']];
   for (let i = 0; i < fernSpots.length; i += 1) {
     const [fx, fz, k] = fernSpots[i];
     ctx.plant(fx, -0.07, fz, k, { parent: g, growth: 0.72 + (i % 4) * 0.1, scale: 0.78 + (i % 3) * 0.14, seed: 50 + i });
@@ -2988,7 +3187,7 @@ function addWildBeyondFence(ctx) {
   // ── Toadstools: cream and red caps, a few glowing teal ones ──
   const capGlow = new THREE.MeshStandardMaterial({ name: 'Glow toadstool cap', color: 0x9fe6d4, emissive: 0x38bfa8, emissiveIntensity: 0.9, roughness: 0.5 });
   const capRed = new THREE.MeshStandardMaterial({ name: 'Toadstool cap', color: 0xc65a40, roughness: 0.6, emissive: 0x3a1208, emissiveIntensity: 0.25 });
-  const toadSpots = [[-17.3, 12.55, 1], [-12.9, 14.85, 0], [-10.4, 14.1, 1], [-7.8, 14.05, 0], [-5.4, 12.7, 1], [-0.6, 13.15, 0], [4.5, 14.2, 1], [7.9, 12.75, 0], [12.4, 13.25, 1], [16.2, 14.7, 0], [19.4, 13.1, 1], [-20.6, 14.7, 0], [1.4, 15.3, 1], [9.4, 15.0, 0], [-3.2, 15.4, 1], [-16.9, 15.6, 0]];
+  const toadSpots = [[-17.3, 12.55, 1], [-12.9, 14.85, 0], [-10.4, 14.1, 1], [-7.8, 14.05, 0], [-5.4, 12.7, 1], [-0.6, 13.15, 0], [4.5, 14.2, 1], [7.9, 12.75, 0], [12.4, 13.25, 1], [16.2, 14.7, 0], [19.4, 13.1, 1], [-18.6, 14.7, 0], [1.4, 15.3, 1], [9.4, 15.0, 0], [-3.2, 15.4, 1], [-16.9, 15.6, 0], [-7.2, 21.4, 1], [11.6, 22.6, 0], [20.2, 22.2, 1], [-1.2, 24.4, 0], [15.4, 27.2, 1]];
   for (let ti = 0; ti < toadSpots.length; ti += 1) {
     const [tx, tz, glow] = toadSpots[ti];
     const k = 2 + ((ti * 7) % 3);
@@ -3001,7 +3200,7 @@ function addWildBeyondFence(ctx) {
     ctx.sphere(0.12, m.moss, tx, -0.062, tz, { parent: g, scale: [1.25, 0.22, 0.9], seg: 7, cast: false });
   }
   // ── Burrows with peeking weasels ──
-  for (const [wx, wz, wyaw, wseed] of [[-7.4, 13.65, 0.25, 1], [5.5, 14.5, -0.25, 2], [11.3, 13.45, 0.3, 3], [16.9, 14.65, -0.35, 4], [-18.7, 14.35, 0.4, 5]]) {
+  for (const [wx, wz, wyaw, wseed] of [[-7.4, 13.65, 0.25, 1], [5.5, 14.5, -0.25, 2], [11.3, 13.45, 0.3, 3], [16.9, 14.65, -0.35, 4], [-18.4, 14.35, 0.4, 5], [-4.6, 23.7, 0.1, 6], [13.4, 21.2, -0.3, 7], [21.2, 25.8, 0.5, 8]]) {
     addWeaselBurrow(ctx, g, wx, wz, wyaw, wseed);
   }
   // ── Firefly and midge swarms hovering over the long grass ──
@@ -3009,19 +3208,32 @@ function addWildBeyondFence(ctx) {
   ctx.fountainMotes(22, { x: 8.6, y: 0.3, z: 14.0, radiusX: 2.4, radiusZ: 1.2, height: 1.5, color: 0xa8ecff, size: 0.055, opacity: 0.85 });
   ctx.fountainMotes(20, { x: -15.0, y: 0.4, z: 14.9, radiusX: 2.2, radiusZ: 1.2, height: 1.4, color: 0xffe08a, size: 0.06, opacity: 0.9 });
   ctx.fountainMotes(16, { x: 16.2, y: 0.35, z: 14.3, radiusX: 2.0, radiusZ: 1.1, height: 1.3, color: 0xd8f29a, size: 0.055, opacity: 0.85 });
-  // ── Wild trees leaning over the fence line, with planted bases ──
-  for (const [tx, tz, style, sc, sil, sd] of [[-19.8, 15.0, 'round', 1.05, 'gnarled', 41], [7.7, 15.8, 'round', 1.12, 'tall', 42], [16.2, 15.7, 'gold', 0.95, 'weeping', 43], [-10.4, 16.0, 'round', 0.95, 'weeping', 44]]) {
-    ctx.tree(tx, tz, { style, scale: sc, y: -0.07, silhouette: sil, seed: sd });
-    dressTreeBase(ctx, tx, tz, sc, -0.075, sd);
-  }
+  ctx.fountainMotes(30, { x: 4.0, y: 0.6, z: 22.8, radiusX: 8.0, radiusZ: 4.2, height: 2.4, color: 0xd8f29a, size: 0.065, opacity: 0.9 });
+  ctx.fountainMotes(24, { x: -10.0, y: 0.5, z: 24.5, radiusX: 5.0, radiusZ: 3.0, height: 2.0, color: 0xa8ecff, size: 0.06, opacity: 0.85 });
   return g;
 }
 
 function stationBlock(ctx) {
   const m = ctx.materials;
   // Deep ground and distant mass establish three planes before detail.
-  worldGridPlane(ctx, m.ground, 72, 52, 0, -0.09, 0);
-  addHills(ctx, [0x3d4c5e, 0x4c5c67, 0x586b6d, 0x6c706a], { z: -18, depth: 8, height: 8.5, radius: 5.4, count: 12 });
+  // The base floor is exactly one loop tile wide (x -19..24) and 80 m deep,
+  // so the loop echo repeats it into the distance without overlapping copies
+  // (the old 72 m plane overlapped its own echo and z-fought under the whole
+  // platform, track and cemetery). A seamless dark forest-floor tile keeps the
+  // far ground from reading as one flat brown sheet.
+  {
+    const farTex = makeForestFloorTexture();
+    if (farTex) farTex.repeat.set(4.3, 8);
+    const farMat = farTex
+      ? new THREE.MeshStandardMaterial({ name: 'Far forest floor', map: farTex, roughness: 0.98, metalness: 0, color: 0xc9d2c8 })
+      : m.ground;
+    ctx.plane(TILE.width, 80, farMat, TILE.centerX, -0.09, 0, { rot: [-Math.PI / 2, 0, 0], cast: false, receive: true });
+  }
+  // Layered hill silhouettes: a near folded ridge behind the cutting, a taller
+  // fog-softened range behind it, and a low southern bank to close the horizon
+  // beyond the wilds.
+  addHills(ctx, [0x2f4058, 0x394c63, 0x435870, 0x4e6376], { z: -19, depth: 5, height: 8.5, radius: 5.2, count: 11, x0: -21, x1: 26 });
+  addHills(ctx, [0x293a52, 0x31445c, 0x3a4f68, 0x445a70], { z: -30, depth: 7, height: 14.5, radius: 8.0, count: 12, x0: -24, x1: 29 });
   addWaterfall(ctx, -8, -21.5, 8.5, { width: 1.4 });
   addWaterfall(ctx, 10, -22.5, 7.2, { width: 1.0 });
   // Far balcony and the architectural rim of the cutting.
@@ -3161,43 +3373,102 @@ function stationBlock(ctx) {
   const beds = ctx.group('Starter garden beds', 7.85, 0.56, 4.05);
   beds.userData.noBlocker = true;
   ctx.box(4.18, 0.40, 3.64, m.brick, 0, 0.2, 0, { parent: beds, cast: false });
-  const tilledMat = new THREE.MeshStandardMaterial({ color: 0xd39a6d, roughness: 0.95 });
-  const furrowMat = new THREE.MeshStandardMaterial({ color: 0xa87150, roughness: 0.97 });
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false });
+  // Painted number tiles are shared between the rim stakes and the small round
+  // number badges on each square's front edging.
+  const numberTiles = [1, 2, 3, 4].map((n) => makeNumberTileTexture(n));
+  const numberMat = (num) => (numberTiles[num - 1]
+    ? new THREE.MeshStandardMaterial({ name: `Starter bed number ${num}`, map: numberTiles[num - 1], roughness: 0.55, metalness: 0.02, emissive: 0xffb65a, emissiveMap: numberTiles[num - 1], emissiveIntensity: 0.28 })
+    : null);
+  // Four squares that share a footprint but each read as their own little
+  // plot: distinct soil tint, furrow pattern, accent colour, seed glyph, crop
+  // pair and a numbered brass badge on the front edging. Purely visual; the
+  // live tiles and plot sockets drawn by game-render.js are untouched.
   for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
+    const num = 1 + ix + iz * 2;                                 // 1 NW, 2 NE, 3 SW, 4 SE
+    const spec = STARTER_SQUARES[num - 1];
     const bx = -0.94 + ix * 1.88;
     const bz = -0.83 + iz * 1.66;
-    // pale stone edging around the square (proud of the soil by 2 cm)
+    const tilledMat = new THREE.MeshStandardMaterial({ name: `Starter soil ${num}`, color: spec.soil, roughness: 0.95 });
+    const furrowMat = new THREE.MeshStandardMaterial({ name: `Starter furrow ${num}`, color: spec.furrow, roughness: 0.97 });
+    const accentMat = new THREE.MeshStandardMaterial({ name: `Starter accent ${num}`, color: spec.accent, roughness: 0.6, metalness: 0.15, emissive: spec.accent, emissiveIntensity: 0.16 });
+    const accentGlow = new THREE.MeshBasicMaterial({ color: spec.accent, transparent: true, opacity: 0.9, depthWrite: false });
+    // pale stone edging around the square (proud of the soil by 2 cm) with an
+    // accent-tinted corner cap and front trim per square
     for (const sx of [-1, 1]) {
       ctx.box(0.10, 0.12, 1.46, m.stonePale, bx + sx * 0.75, 0.48, bz, { parent: beds, cast: false });
       ctx.box(1.40, 0.12, 0.10, m.stonePale, bx, 0.48, bz + sx * 0.68, { parent: beds, cast: false });
+      for (const sz2 of [-1, 1]) {
+        ctx.box(0.17, 0.13, 0.17, accentMat, bx + sx * 0.75, 0.495, bz + sz2 * 0.68, { parent: beds, cast: false });
+      }
     }
-    // light, freshly turned soil with three soft furrows: top at local 0.545,
-    // just above the renderer's 0.51 soil tile so the dark squares are gone
-    ctx.box(1.40, 0.08, 1.26, tilledMat, bx, 0.505, bz, { parent: beds, cast: false });
-    for (const fx of [-0.42, 0, 0.42]) ctx.box(0.12, 0.024, 1.16, furrowMat, bx + fx, 0.548, bz, { parent: beds, cast: false });
-    // warm sprout-here ring, glowing seed, and two low wooden seed markers
-    ctx.torus(0.34, 0.032, ringMat, bx, 0.562, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
-    ctx.torus(0.2, 0.014, ringMat, bx, 0.563, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
-    ctx.sphere(0.055, m.glow, bx, 0.58, bz, { parent: beds, seg: 8, cast: false });
+    ctx.box(0.62, 0.035, 0.05, accentMat, bx, 0.553, bz + 0.692, { parent: beds, cast: false });
+    // freshly turned soil, top at local 0.545 just above the live soil tile
+    ctx.box(1.42, 0.08, 1.28, tilledMat, bx, 0.505, bz, { parent: beds, cast: false });
+    // Furrow patterns: rows / criss-cross lattice / concentric ring / mound.
+    if (spec.pattern === 'rows') {
+      for (const fx of [-0.42, 0, 0.42]) ctx.box(0.11, 0.026, 1.16, furrowMat, bx + fx, 0.548, bz, { parent: beds, cast: false });
+    } else if (spec.pattern === 'criss') {
+      for (const fx of [-0.34, 0.34]) ctx.box(0.09, 0.026, 1.14, furrowMat, bx + fx, 0.548, bz, { parent: beds, cast: false });
+      for (const fz of [-0.32, 0.32]) ctx.box(1.16, 0.026, 0.09, furrowMat, bx, 0.55, bz + fz, { parent: beds, cast: false });
+    } else if (spec.pattern === 'ring') {
+      ctx.torus(0.44, 0.05, furrowMat, bx, 0.542, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 20, cast: false });
+      ctx.torus(0.25, 0.042, furrowMat, bx, 0.548, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 16, cast: false });
+      for (let sp = 0; sp < 4; sp += 1) {
+        const sa = sp * (Math.PI / 2) + 0.4;
+        ctx.box(0.26, 0.024, 0.07, furrowMat, bx + Math.cos(sa) * 0.52, 0.545, bz + Math.sin(sa) * 0.56, { parent: beds, rot: [0, -sa, 0], cast: false });
+      }
+    } else {
+      ctx.sphere(0.34, tilledMat, bx, 0.535, bz, { parent: beds, scale: [1.25, 0.26, 1.0], seg: 10, cast: false });
+      for (const d of [-1, 1]) ctx.box(0.72, 0.026, 0.085, furrowMat, bx, 0.55, bz + d * 0.42, { parent: beds, rot: [0, d * 0.42, 0], cast: false });
+      for (const d of [-1, 1]) ctx.box(0.085, 0.026, 0.72, furrowMat, bx + d * 0.46, 0.55, bz, { parent: beds, rot: [0, d * 0.42, 0], cast: false });
+    }
+    // sprout-here ring in this square's own accent colour, glow seed, glyph
+    ctx.torus(0.34, 0.032, accentGlow, bx, 0.562, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
+    ctx.torus(0.21, 0.014, accentGlow, bx, 0.563, bz, { parent: beds, rot: [Math.PI / 2, 0, 0], cast: false });
+    ctx.sphere(0.05, m.glow, bx, 0.58, bz, { parent: beds, seg: 8, cast: false });
+    if (spec.glyph === 'beans') {
+      for (let k = 0; k < 3; k += 1) {
+        const ga = k * 2.1 + 0.5;
+        ctx.sphere(0.042, m.leafGold, bx + Math.cos(ga) * 0.13, 0.552, bz + Math.sin(ga) * 0.13, { parent: beds, scale: [1.35, 0.7, 0.95], rot: [0, ga, 0], seg: 7, cast: false });
+      }
+    } else if (spec.glyph === 'pebbles') {
+      for (let k = 0; k < 6; k += 1) {
+        const ga = k * (TAU / 6) + 0.2;
+        ctx.ico(0.04, k % 2 ? accentMat : m.ceramic, bx + Math.cos(ga) * 0.25, 0.555, bz + Math.sin(ga) * 0.25, { parent: beds, scale: [1.1, 0.62, 0.9], rot: [0, ga, 0], detail: 0, cast: false });
+      }
+    } else if (spec.glyph === 'leaf') {
+      for (const s of [-1, 1]) ctx.leaf(bx + s * 0.04, 0.548, bz + 0.16, accentMat, 0.42, [-Math.PI / 2 + 0.12, 0.9 + s * 0.6, s * 0.5], beds);
+    } else {
+      for (let k = 0; k < 5; k += 1) {
+        const ga = k * (TAU / 5) + 0.3;
+        ctx.sphere(0.05, accentMat, bx + Math.cos(ga) * 0.11, 0.555, bz + Math.sin(ga) * 0.11, { parent: beds, scale: [1.1, 0.5, 0.84], rot: [0, -ga, 0], seg: 7, cast: false });
+      }
+    }
+    // two low wooden seed markers
     for (const [mx, mz] of [[-0.52, 0.34], [0.5, -0.32]]) {
       ctx.cyl(0.02, 0.028, 0.2, m.woodDark, bx + mx, 0.64, bz + mz, { parent: beds, seg: 6 });
       ctx.box(0.14, 0.1, 0.028, m.wood, bx + mx, 0.77, bz + mz, { parent: beds, rot: [0, 0.4, 0], cast: false });
-      ctx.sphere(0.022, m.brass, bx + mx - 0.028, 0.77, bz + mz + 0.012, { parent: beds, seg: 6, cast: false });
+      ctx.sphere(0.022, accentMat, bx + mx - 0.028, 0.77, bz + mz + 0.012, { parent: beds, seg: 6, cast: false });
     }
-    ctx.plant(bx - 0.28, 0.545, bz, 'bean', { parent: beds, growth: 0.5 });
-    ctx.plant(bx + 0.3, 0.545, bz + 0.12, 'bean', { parent: beds, growth: 0.4 });
+    // each square's own young crops (decorative, non-blocking)
+    ctx.plant(bx - 0.28, 0.545, bz, spec.crops[0], { parent: beds, growth: 0.5, seed: 20 + num });
+    ctx.plant(bx + 0.3, 0.545, bz + 0.12, spec.crops[1], { parent: beds, growth: 0.4, seed: 40 + num });
+    // round numbered brass badge standing on the front edging, facing the camera
+    ctx.cyl(0.118, 0.118, 0.035, m.brass, bx, 0.565, bz + 0.755, { parent: beds, rot: [Math.PI / 2, 0, 0], seg: 16, cast: false });
+    const badgeMat = numberMat(num);
+    if (badgeMat) ctx.plane(0.2, 0.2, badgeMat, bx, 0.565, bz + 0.775, { parent: beds, cast: false, receive: false });
+    else ctx.sphere(0.05, accentMat, bx, 0.565, bz + 0.775, { parent: beds, seg: 8, cast: false });
   }
   // Numbered corner stakes 1-4 on the bed rim, each with a painted tile that
   // faces the platform camera (+z). 1/2 on the north row, 3/4 on the south.
   for (const [sx, sz, num] of [[-1, -1, 1], [1, -1, 2], [-1, 1, 3], [1, 1, 4]]) {
     const px = sx * 1.88, pz = sz * 1.58;
+    const spec = STARTER_SQUARES[num - 1];
     ctx.cyl(0.04, 0.055, 0.72, m.woodDark, px, 0.8, pz, { parent: beds, seg: 7, rot: [0, 0, -sx * 0.04] });
-    ctx.box(0.43, 0.43, 0.055, m.wood, px, 1.24, pz, { parent: beds, rot: [0, 0, -sx * 0.04 + 0.05] });
+    ctx.box(0.43, 0.43, 0.055, new THREE.MeshStandardMaterial({ name: `Starter stake rim ${num}`, color: spec.accent, roughness: 0.62 }), px, 1.24, pz, { parent: beds, rot: [0, 0, -sx * 0.04 + 0.05] });
     ctx.sphere(0.05, m.brass, px, 1.5, pz, { parent: beds, seg: 8 });
-    const tile = makeNumberTileTexture(num);
-    if (tile) {
-      const tileMat = new THREE.MeshStandardMaterial({ name: `Starter bed number ${num}`, map: tile, roughness: 0.55, metalness: 0.02, emissive: 0xffb65a, emissiveMap: tile, emissiveIntensity: 0.28 });
+    const tileMat = numberMat(num);
+    if (tileMat) {
       ctx.plane(0.37, 0.37, tileMat, px, 1.24, pz + 0.034, { parent: beds, rot: [0, 0, -sx * 0.04 + 0.05], cast: false, receive: false });
     } else {
       ctx.box(0.24, 0.24, 0.02, m.ceramic, px, 1.24, pz + 0.038, { parent: beds, cast: false });
@@ -3541,6 +3812,35 @@ function stationBlock(ctx) {
   addBrokenFence(ctx, -19.3, 18.4, 11.88, { gaps: [[-12.5, -11.15], [2.4, 3.65]] });
   addKeeperCemetery(ctx, -13.55, 12.75);
   addWildBeyondFence(ctx);
+  // North bank beyond the cutting: one loop tile wide (x -19..24) and 28 m
+  // deep, meeting the far kerb of the embankment with a seamless forest floor
+  // so the view across the tracks is as rich as the south side and runs on
+  // into the hills under the fog.
+  {
+    const northTex = makeForestFloorTexture();
+    if (northTex) northTex.repeat.set(5.4, 3.6);
+    const northMat = northTex
+      ? new THREE.MeshStandardMaterial({ name: 'North wild floor', map: northTex, roughness: 0.97, metalness: 0, color: 0xdfe8da, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+      : new THREE.MeshStandardMaterial({ color: 0x24302c, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    ctx.plane(TILE.width, 28.2, northMat, TILE.centerX, -0.082, -20.05, { rot: [-Math.PI / 2, 0, 0], cast: false, receive: true });
+  }
+  // Wild trees on both banks (south garden and north wilds), each with its own
+  // silhouette, leaf tone, scale and planted base garden.
+  for (const [tx, tz, style, sc, sil, sd, ty] of WILD_TREES) {
+    ctx.tree(tx, tz, { style, scale: sc, y: ty, silhouette: sil, seed: sd });
+    dressTreeBase(ctx, tx, tz, sc, ty > 0 ? ty - 0.005 : -0.075, sd);
+  }
+  // Roots, fungi, the dragon pond with its mini dragons and snakes, the bog
+  // dragon and the north glider, plus the north bank's grass, reeds, boulders,
+  // logs, pools and critters.
+  dressStationWilds(ctx);
+  {
+    const northProps = ctx.group('North wild burrows', 0, 0, 0);
+    northProps.userData.noBlocker = true;
+    for (const [wx, wz, wyaw, wseed] of [[-12.6, -8.0, 0.2, 11], [2.6, -8.4, -0.3, 12], [10.8, -7.9, 0.35, 13], [18.2, -9.4, -0.2, 14]]) {
+      addWeaselBurrow(ctx, northProps, wx, wz, wyaw, wseed);
+    }
+  }
   addBrokenCanopy(ctx);
   // A passing Sailback lives far across the cutting; its animate hook is exposed
   // so the opening sequence can cross the platform shadow.

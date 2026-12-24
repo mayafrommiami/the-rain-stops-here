@@ -15,23 +15,23 @@ export const SEASONS = ['Mist', 'Surge', 'Ember', 'Glass'];
 export const MODES = {
   hearth: {
     name: 'Hearth', aggression: 0.22, damage: 0.4, drops: 1.45, hunger: 0.45,
-    warningLead: 1.7, loss: 0, fatal: false, blurb: 'A patient valley. Curious predators; storms ask you to move.',
+    warningLead: 1.7, loss: 0, fatal: false, blurb: 'A patient valley.',
   },
   wanderer: {
     name: 'Wanderer', aggression: 1, damage: 1, drops: 1, hunger: 1,
-    warningLead: 1, loss: 0.2, fatal: false, blurb: 'The intended journey. Honest danger, generous recovery.',
+    warningLead: 1, loss: 0.2, fatal: false, blurb: 'The intended journey.',
   },
   wild: {
     name: 'Wild', aggression: 1.38, damage: 1.4, drops: 0.8, hunger: 1.35,
-    warningLead: 0.9, loss: 0.35, fatal: false, blurb: 'Barely any shelter, bolder animals, smaller margins. Rescue stays.',
+    warningLead: 0.9, loss: 0.35, fatal: false, blurb: 'Bolder animals, smaller margins.',
   },
   custom: {
     name: 'Custom', aggression: 1, damage: 1, drops: 1, hunger: 1,
-    warningLead: 1, loss: 0.2, fatal: false, blurb: 'Tune risk, time, losses and assists.',
+    warningLead: 1, loss: 0.2, fatal: false, blurb: 'Tune risk, time and loss.',
   },
   oneWay: {
     name: 'One-Way Ticket', aggression: 1.7, damage: 1.8, drops: 0.7, hunger: 1.6,
-    warningLead: 1, loss: 0.4, fatal: true, blurb: 'One life. No respawn or rewind. Comfort options stay open.',
+    warningLead: 1, loss: 0.4, fatal: true, blurb: 'One life. No rewind.',
   },
 };
 
@@ -517,7 +517,7 @@ export const STORY_THREADS = {
   V: {
     id: 'V', name: 'The Last Departure', color: '#5f66a8',
     scenes: [
-      { id: 'V1', title: 'The light is late', region: 'station', anchor: 'kitchenLamp', hint: 'Compare the kitchen lantern with the far bank.' },
+      { id: 'V1', title: 'The light is late', region: 'station', anchor: 'kitchenLamp', hint: 'The kitchen lantern blinks out of step. Compare it with the far bank.' },
       { id: 'V2', title: 'Return postage', region: 'station', anchor: 'calibration', hint: 'Align both gauges. Carry the vane to the Invariant.' },
       { id: 'V3', title: 'A place in the shade', region: 'engine', anchor: 'oru', hint: 'Teach Oru a pattern, or watch quietly.' },
       { id: 'V4', title: 'A chair across the river', region: 'engine', anchor: 'chair', hint: 'Set the envelope at the far gallery.' },

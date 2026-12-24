@@ -153,11 +153,29 @@ test('the station tile loops: stepping off either end wraps to the other end', (
   assert.equal(stationLoopWrap(-25, 2.0, -25.1, 2.0, { walkable: open }), null);
   assert.equal(stationLoopWrap(30, 2.0, 30.1, 2.0, { walkable: open }), null);
 
-  // An open connector road at the crossing is a real exit, not the seam.
-  assert.equal(stationLoopWrap(23.98, 4.2, 24.02, 4.2, { walkable: open, canExit: (x, z) => z > 2 && z < 6.3 && x > 24 }), null);
-  assert.equal(stationLoopWrap(-18.98, 2.0, -19.02, 2.0, { walkable: open, canExit: (x, z) => x < -19 && z > -0.1 && z < 4.1 }), null);
-  // ...and the same edge loops when that connector is closed.
+  // Open connector roads at the crossing are NOT an exit: the band wraps
+  // unconditionally at both ends, independent of Ward/Canopy being open.
+  const eastWardOpen = stationLoopWrap(23.98, 4.2, 24.02, 4.2, { walkable: open, canExit: (x, z) => z > 2 && z < 6.3 && x > 24 });
+  assert.ok(eastWardOpen, 'east edge wraps even with the Hand-Tow Span open');
+  assert.ok(Math.abs(eastWardOpen.x - (-18.98)) < 1e-9);
+  assert.ok(Math.abs(eastWardOpen.dx - (-43)) < 1e-9);
+  const westWardOpen = stationLoopWrap(-18.98, 2.0, -19.02, 2.0, { walkable: open, canExit: (x, z) => x < -19 && z > -0.1 && z < 4.1 });
+  assert.ok(westWardOpen, 'west arch edge wraps even with the Ward Viaduct open');
+  assert.ok(Math.abs(westWardOpen.x - 23.98) < 1e-9);
+  assert.ok(Math.abs(westWardOpen.dx - 43) < 1e-9);
+  // ...and the same edges still loop when those connectors are closed.
   assert.ok(stationLoopWrap(23.98, 4.2, 24.02, 4.2, { walkable: open, canExit: free }));
+  assert.ok(stationLoopWrap(-18.98, 2.0, -19.02, 2.0, { walkable: open, canExit: free }));
+  // The wrap mirrors the exact position: same z, same overshoot, same level.
+  const mirrored = stationLoopWrap(-18.99, 5.8, -19.03, 5.8, { walkable: open });
+  assert.ok(mirrored && Math.abs(mirrored.x - 23.97) < 1e-9 && Math.abs(mirrored.dx - 43) < 1e-9);
+
+  // The 5 cm walk-rect lip past either edge still wraps instead of pinning
+  // Purl against an invisible wall at the corner of the band.
+  const lipEast = stationLoopWrap(24.04, 4.5, 24.08, 4.5, { walkable: open });
+  assert.ok(lipEast && Math.abs(lipEast.x - (-18.92)) < 1e-9);
+  const lipWest = stationLoopWrap(-19.04, 3.0, -19.08, 3.0, { walkable: open });
+  assert.ok(lipWest && Math.abs(lipWest.x - 23.92) < 1e-9);
 
   // A blocked landing spot falls back to an ordinary (blocked) move.
   assert.equal(stationLoopWrap(23.98, 2.0, 24.02, 2.0, { walkable: free }), null);
@@ -172,21 +190,21 @@ test('the station tile loops: stepping off either end wraps to the other end', (
 // route to the seam, over the edge and on to the mirrored spot at the far end.
 
 // A fake station tile: local x -19..24, z -0.5..5.5, with optional rectangular
-// obstacles and an optional open connector road past an edge.
-function makeLoopWorld({ walls = [], canExit = null } = {}) {
+// obstacles. With beyondEdge the ground past either end is walkable too (an
+// open connector swath); the seam must still loop instead of letting a click
+// walk out along that road.
+function makeLoopWorld({ walls = [], beyondEdge = false } = {}) {
   const band = STATION_LOOP;
   const world = {
     isWalkable(x, z) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-      if (x < band.minX || x > band.maxX || z < -0.5 || z > 5.5) return false;
+      if (z < -0.5 || z > 5.5) return false;
+      if (x < band.minX || x > band.maxX) return beyondEdge;
       for (const w of walls) if (x >= w.minX && x <= w.maxX && z >= w.minZ && z <= w.maxZ) return false;
       return true;
     },
     wrapStationMove(prevX, prevZ, nextX, nextZ) {
-      return stationLoopWrap(prevX, prevZ, nextX, nextZ, {
-        walkable: (x, z) => world.isWalkable(x, z),
-        canExit: canExit || undefined,
-      });
+      return stationLoopWrap(prevX, prevZ, nextX, nextZ, { walkable: (x, z) => world.isWalkable(x, z) });
     },
   };
   return world;
@@ -278,7 +296,7 @@ test('loop click west: mirrors east, and the threshold is exactly the edge zone'
   assert.equal(planStationLoop(world, start, { x: 10, z: 2.8 }, {}).reason, 'inside');
 });
 
-test('loop clicks from far away work; clicks off the band, or on an open exit, do not', () => {
+test('loop clicks from far away work; clicks off the band do not, and open connectors still loop', () => {
   const world = makeLoopWorld();
   // 41 m away: beyond the ordinary 26 m click range, the loop still plans.
   const far = planStationLoop(world, { x: -16, z: 2.8 }, { x: 23.6, z: 2.8 }, {});
@@ -293,10 +311,23 @@ test('loop clicks from far away work; clicks off the band, or on an open exit, d
   // Off the platform band (the garden terrace is not part of the loop).
   assert.equal(planStationLoop(world, { x: 16, z: 2.8 }, { x: 23.6, z: 7.2 }, {}).reason, 'outside-band');
   assert.equal(planStationLoop(world, { x: 16, z: 8.0 }, { x: 23.6, z: 2.8 }, {}).reason, 'outside-band');
-  // An open connector road past the edge is a real exit, not the loop.
-  const exitEast = makeLoopWorld({ canExit: (x, z) => x > STATION_LOOP.maxX && z > 3.5 && z < 5.2 });
-  assert.equal(planStationLoop(exitEast, { x: 16, z: 4.3 }, { x: 23.6, z: 4.3 }, {}).reason, 'no-wrap');
-  assert.equal(planStationLoop(exitEast, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {}).ok, true, 'the same edge loops away from the exit');
+  // An open connector swath past the edge is still the loop, not an exit:
+  // the edge click walks over the seam and lands mirrored on the far side.
+  const openEdge = makeLoopWorld({ beyondEdge: true });
+  const exitPlan = planStationLoop(openEdge, { x: 16, z: 4.3 }, { x: 23.6, z: 4.3 }, {});
+  assert.equal(exitPlan.ok, true);
+  assert.equal(exitPlan.loop, true);
+  assert.equal(exitPlan.dir, 1);
+  assert.deepEqual(exitPlan.goal, { x: -18.6, z: 4.3 });
+  const exitRun = walkLoopPlan(openEdge, { x: 16, z: 4.3 }, exitPlan);
+  assert.equal(exitRun.wrapped, true);
+  assert.ok(exitRun.seen.every((p) => p.x >= STATION_LOOP.minX - 0.01 && p.x <= STATION_LOOP.maxX + 0.26), 'the route never leaves the tile');
+  // The west arch edge behaves the same with Ward open.
+  const westPlan = planStationLoop(openEdge, { x: -10, z: 2.0 }, { x: -18.5, z: 2.0 }, {});
+  assert.equal(westPlan.ok, true);
+  assert.equal(westPlan.dir, -1);
+  assert.deepEqual(westPlan.goal, { x: 23.5, z: 2.0 });
+  assert.equal(walkLoopPlan(openEdge, { x: -10, z: 2.0 }, westPlan).wrapped, true);
   // A blocked landing spot refuses the loop (the click falls back to a plain walk).
   const blockedLanding = makeLoopWorld({ walls: [{ minX: -18.99, maxX: -18.7, minZ: 1, maxZ: 4 }] });
   const refused = planStationLoop(blockedLanding, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {});
@@ -331,6 +362,120 @@ test('loop routes detour around a middle obstacle and snap a blocked landing-sid
   // Bad input.
   assert.equal(planStationLoop(null, { x: 0, z: 0 }, { x: 23.6, z: 0 }, {}).ok, false);
   assert.equal(planStationLoop(world, { x: NaN, z: 0 }, { x: 23.6, z: 0 }, {}).ok, false);
+});
+
+// ---------------------------------------------------------------------------
+// The real station walk rules (OpenWorld.prototype): with Ward, Canopy and the
+// Lantern Pack open, walking cannot leave the Last Platform. The platform band
+// loops at both ends; station connector swaths are travel-gate / map routes.
+
+async function realStationWorld() {
+  const { OpenWorld } = await import('../site/src/render/open-world.js');
+  const world = Object.create(OpenWorld.prototype);
+  world.lastState = null;
+  world.safeSpawns = {};
+  world.localLinks = [];
+  world.obstacles = [];
+  world.rectObstacles = [];
+  world.solidRects = [];
+  world.decorBlockers = [];
+  // Mirrors the station connectors in OpenWorld's CONNECTION_DEFS (all open),
+  // plus one inter-district road that must keep working.
+  world.connections = [
+    { id: 'station-ward', a: 'station', b: 'ward', width: 4.8, open: true, points: [[-15.2, 2.0], [-19.0, 2.0], [-45.0, 2.3], [-73.0, 2.5], [-77.0, 2.5]] },
+    { id: 'station-canopy', a: 'station', b: 'canopy', width: 4.8, open: true, points: [[16.0, 4.5], [20.2, 4.5], [47.0, 2.6], [74.1, 2.5], [78.5, 2.5]] },
+    { id: 'station-northIce', a: 'station', b: 'northIce', width: 4.2, open: true, points: [[-15.0, 8.0], [-15.0, 11.35], [-15.0, -32.0], [-15.0, -76.3], [-15.0, -80.0]] },
+    { id: 'canopy-lungworks', a: 'canopy', b: 'lungworks', width: 4.4, open: true, points: [[88.0, 6.3], [88.0, 44.0], [88.0, 79.15]] },
+  ];
+  return world;
+}
+const ALL_STATION_OPEN = { world: { unlocked: ['station', 'ward', 'canopy', 'lungworks', 'northIce'] } };
+
+test('real station walk rules: open district connectors cannot be walked off the platform', async () => {
+  const world = await realStationWorld();
+  const state = ALL_STATION_OPEN;
+  // A free spot on the platform is walkable; the connector swaths past the
+  // platform ends are not, even though those roads are open.
+  assert.equal(world.isWalkable(0, 2.5, state), true);
+  assert.equal(world.isWalkable(23.9, 4.5, state), true);
+  assert.equal(world.isWalkable(-18.9, 2.0, state), true);
+  assert.equal(world.isWalkable(24.3, 4.5, state), false, 'east of the seam (Hand-Tow Span) is not walkable');
+  assert.equal(world.isWalkable(30, 2.6, state), false, 'the Hand-Tow Span is not a walking exit');
+  assert.equal(world.isWalkable(-19.5, 2.0, state), false, 'the Ward arch side is not walkable');
+  assert.equal(world.isWalkable(-30, 2.3, state), false, 'the Ward Viaduct is not a walking exit');
+  assert.equal(world.isWalkable(-15, 20, state), false, 'the Lantern Ice Road past the yard is not walkable');
+  assert.equal(world.isWalkable(-15, 10.5, state), true, 'the terrace itself stays walkable');
+  // The terrace corner beside the greenhouse used to be swallowed by the
+  // Hand-Tow swath; past the greenhouse is now blocked at the terrace edge.
+  assert.equal(world.isWalkable(18.4, 6.5, state), true);
+  assert.equal(world.isWalkable(18.7, 6.5, state), false, 'no slipping past the greenhouse onto the span');
+  assert.equal(world.isWalkable(20.5, 6.4, state), false);
+  // The HUD never labels the platform edge as a corridor between districts.
+  assert.equal(world.nearestConnectionLabel(23.9, 4.5), null);
+  assert.equal(world.nearestConnectionLabel(-18.9, 2.0), null);
+  // Connectors between the other districts still behave as walkable roads.
+  assert.equal(world.isWalkable(88, 40, { world: { unlocked: ['canopy', 'lungworks'] } }), true);
+
+  // The seam wraps unconditionally at both ends, whatever is unlocked.
+  for (const openState of [ALL_STATION_OPEN, { world: { unlocked: ['station'] } }]) {
+    const east = world.wrapStationMove(23.98, 4.5, 24.02, 4.5, openState);
+    assert.ok(east && Math.abs(east.x - (-18.98)) < 1e-9 && Math.abs(east.dx + 43) < 1e-9);
+    const west = world.wrapStationMove(-18.98, 2.0, -19.02, 2.0, openState);
+    assert.ok(west && Math.abs(west.x - 23.98) < 1e-9 && Math.abs(west.dx - 43) < 1e-9);
+  }
+  // resolveStep lands mirrored on the same level and the region never changes.
+  const step = resolveStep(world, { x: 23.98, z: 4.5 }, { x: 24.02, z: 4.5 }, state);
+  assert.equal(step.wrapped, true);
+  assert.equal(step.wrapDx, -43);
+  assert.ok(Math.abs(step.x - (-18.98)) < 1e-9 && step.z === 4.5);
+  assert.equal(world.regionAt(step.x, step.z), 'station');
+});
+
+test('real station walk rules: held-key walks loop at both ends in several lanes and never enter Ward or Canopy', async () => {
+  const world = await realStationWorld();
+  const state = ALL_STATION_OPEN;
+  const walk = (x, z, dir, steps = 120, dist = 0.07) => {
+    const pos = { x, z };
+    let wraps = 0;
+    const regions = new Set([world.regionAt(x, z)]);
+    for (let i = 0; i < steps; i += 1) {
+      const step = resolveStep(world, pos, { x: pos.x + dir * dist, z: pos.z }, state);
+      if (step.wrapped) wraps += 1;
+      pos.x = step.x; pos.z = step.z;
+      regions.add(world.regionAt(pos.x, pos.z));
+      assert.ok(step.x >= STATION_LOOP.minX - 0.2 && step.x <= STATION_LOOP.maxX + 0.2, `stays on the tile at ${step.x}`);
+    }
+    return { pos, wraps, regions: [...regions] };
+  };
+  // East lanes: through the east arch and the lane past the greenhouse.
+  for (const z of [-0.4, 1.2, 2.6, 4.5, 5.8]) {
+    const run = walk(20, z, 1, 100);
+    assert.ok(run.wraps >= 1, `east wrap in lane z=${z}`);
+    assert.ok(Math.abs(run.pos.z - z) < 1e-9, 'same z lane after the loop');
+    assert.ok(run.pos.x < 20, 'lands on the west side');
+    assert.deepEqual(run.regions.filter(Boolean), ['station'], `east lane z=${z} never leaves station`);
+  }
+  // West lanes: into the west arch from the platform.
+  for (const z of [-0.4, 0.6, 2.0, 3.4, 5.8]) {
+    const run = walk(-15, z, -1, 100);
+    assert.ok(run.wraps >= 1, `west wrap in lane z=${z}`);
+    assert.ok(Math.abs(run.pos.z - z) < 1e-9, 'same z lane after the loop');
+    assert.ok(run.pos.x > -15, 'lands on the east side');
+    assert.deepEqual(run.regions.filter(Boolean), ['station'], `west lane z=${z} never leaves station`);
+  }
+  // A long west walk loops more than once and keeps the region on station.
+  const cross = walk(-10, 5.8, -1, 820);
+  assert.ok(cross.wraps >= 2, 'keeps looping on a long walk');
+  assert.deepEqual(cross.regions.filter(Boolean), ['station']);
+  // A diagonal push into the north-east corner wraps in-band and never pins
+  // outside the walkable tile.
+  const corner = { x: 23.8, z: 5.9 };
+  for (let i = 0; i < 90; i += 1) {
+    const step = resolveStep(world, corner, { x: corner.x + 0.05, z: corner.z + 0.04 }, state);
+    corner.x = step.x; corner.z = step.z;
+    assert.equal(world.isWalkable(corner.x, corner.z, state), true);
+    assert.equal(world.regionAt(corner.x, corner.z), 'station');
+  }
 });
 
 // ---------------------------------------------------------------------------

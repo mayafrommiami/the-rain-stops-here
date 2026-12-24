@@ -10,6 +10,7 @@ import { buildSrt, cleanExportFolderNames } from '../site/src/sim/film-model.js'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const reuse = args.includes('--reuse-webm');
+const setupOnly = args.includes('--setup-only');
 const chrome = process.env.LOCAL_BROWSER || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ffmpeg = process.env.FFMPEG_PATH || '/opt/homebrew/bin/ffmpeg';
 const ffprobe = process.env.FFPROBE_PATH || '/opt/homebrew/bin/ffprobe';
@@ -73,7 +74,8 @@ if (!reuse || !existsSync(webmPath)) {
     // refuses while the keeper is away from the flag, and skipping this leaves
     // story I on "The salute" so bench_delay, cast_examine and the summit
     // checks all fail later with "Still needed: The closed gate".
-    c({ type: 'interact', anchor: 'flag', choice: 'salute_observe' });
+    const firstSignal = c({ type: 'interact', anchor: 'flag', choice: 'salute_observe' });
+    if (!firstSignal.ok) throw new Error(`first signal: ${firstSignal.reason}`);
     for (const cmd of [
       { type: 'interact', anchor: 'gutter', choice: 'gutter_clear' },
       { type: 'interact', anchor: 'drawer', choice: 'drawer_open' },
@@ -133,7 +135,10 @@ if (!reuse || !existsSync(webmPath)) {
     c({ type: 'interact', anchor: 'lens', choice: 'practice_lens' });
     c({ type: 'interact', anchor: 'chair', choice: 'gallery_lens' });
     submitPanel(s, 'model_open', { policy: 'sky' });
-    if (s.calendar.signalPending) c({ type: 'resolve_signal', action: 'observe' });
+    if (s.calendar.signalPending) {
+      const laterSignal = c({ type: 'resolve_signal', action: 'observe' });
+      if (!laterSignal.ok) throw new Error(`later signal: ${laterSignal.reason}`);
+    }
     for (const payload of [
       { action: 'service', service: 'seasonal' },
       { action: 'clearance', service: 'seasonal' },
@@ -169,6 +174,20 @@ if (!reuse || !existsSync(webmPath)) {
   }));
   await writeFile(resolve(workDir, 'thumbnail.dataurl'), previewPaths.thumbnail);
   await writeFile(resolve(workDir, 'poster.dataurl'), previewPaths.poster);
+
+  if (setupOnly) {
+    if (errors.length) throw new Error(errors.join('\n'));
+    await browser.close();
+    browser = null;
+    server.kill('SIGTERM');
+    server = null;
+    console.log(JSON.stringify({
+      ok: true, setupOnly: true, editId: edit.id, workDir,
+      editFile: resolve(workDir, 'Edit.private.json'),
+      thumbnailBytes: previewPaths.thumbnail.length, posterBytes: previewPaths.poster.length,
+    }, null, 2));
+    process.exit(0);
+  }
 
   if (!reuse) {
     const downloadPromise = page.waitForEvent('download', { timeout: 420000 });

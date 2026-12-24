@@ -2137,7 +2137,15 @@ const TREE_SHAPES = {
   broad: { trunk: [1.1, 1.5], thick: 0.23, forkY: 0.8, boughs: 4, bough: [1.12, 1.72], rise: [0.4, 0.72], blob: [0.58, 0.3, 0.5], spread: [0.95, 0.46], lean: 0.2, roots: 6, droop: 2 },
   tall: { trunk: [2.1, 2.75], thick: 0.16, forkY: 0.86, boughs: 3, bough: [0.58, 0.95], rise: [0.75, 1.25], blob: [0.4, 0.4, 0.38], spread: [0.4, 0.5], lean: 0.08, roots: 4, droop: 0 },
   weeping: { trunk: [1.85, 2.3], thick: 0.17, forkY: 0.9, boughs: 3, bough: [0.78, 1.12], rise: [0.5, 0.85], blob: [0.42, 0.3, 0.4], spread: [0.6, 0.36], lean: 0.32, roots: 5, droop: 8 },
-  gnarled: { trunk: [1.25, 1.75], thick: 0.25, forkY: 0.72, boughs: 4, bough: [0.95, 1.5], rise: [0.5, 0.9], blob: [0.54, 0.34, 0.46], spread: [0.85, 0.52], lean: 0.4, roots: 7, droop: 2 },
+  gnarled: { trunk: [1.25, 1.75], thick: 0.25, forkY: 0.72, boughs: 4, bough: [0.95, 1.5], rise: [0.5, 0.9], blob: [0.54, 0.34, 0.46], spread: [0.85, 0.52], lean: 0.4, roots: 7, droop: 2, gnarl: 0.5 },
+  // Wide, flat-topped parasol crown on a stout bough.
+  umbrella: { trunk: [2.0, 2.7], thick: 0.21, forkY: 0.86, boughs: 5, bough: [1.4, 2.05], rise: [0.2, 0.46], blob: [0.64, 0.24, 0.6], spread: [1.1, 0.28], lean: 0.18, roots: 5, droop: 1 },
+  // Narrow poplar-like spire: short boughs stacked into a tall column.
+  column: { trunk: [2.5, 3.2], thick: 0.15, forkY: 0.36, boughs: 5, bough: [0.4, 0.68], rise: [0.85, 1.35], blob: [0.34, 0.54, 0.34], spread: [0.24, 0.52], lean: 0.05, roots: 3, droop: 0 },
+  // Twin-trunk coppice: two stems fork from one root plate, each with its own crown.
+  twin: { trunk: [1.5, 2.0], thick: 0.2, forkY: 0.84, boughs: 3, bough: [0.85, 1.3], rise: [0.55, 0.9], blob: [0.5, 0.34, 0.44], spread: [0.72, 0.5], lean: 0.35, roots: 7, droop: 1, twin: true },
+  // Crooked orchard tree: a kinked, heavily leaning trunk with low fat boughs.
+  crooked: { trunk: [1.3, 1.9], thick: 0.23, forkY: 0.78, boughs: 4, bough: [0.95, 1.45], rise: [0.45, 0.85], blob: [0.5, 0.32, 0.44], spread: [0.88, 0.46], lean: 0.62, roots: 7, droop: 2, gnarl: 0.9 },
 };
 
 export function createTree(opts = {}) {
@@ -2150,21 +2158,35 @@ export function createTree(opts = {}) {
   const rand = mulberry32(seed);
   const root = new THREE.Group();
   const trunkMat = style === 'violet' ? m.violet : style === 'gold' ? m.woodDark : m.woodDark;
-  const leafMats = style === 'violet' ? [m.leafViolet, m.leaf] : style === 'gold' ? [m.leafGold, m.leaf] : [m.leaf, m.leafGold];
+  // Leaf palettes per tint: deep jade, sunlit gold-green, amber, violet and the
+  // classic mixed green. They all reuse the shared painterly materials, so the
+  // extra variety costs no new textures.
+  const leafMats = style === 'violet' ? [m.leafViolet, m.leaf]
+    : style === 'gold' ? [m.leafGold, m.leaf]
+      : style === 'deep' ? [m.leaf, m.leafViolet]
+        : style === 'amber' ? [m.leafGold, m.leafViolet]
+          : style === 'jade' ? [m.leaf, m.leaf]
+            : [m.leaf, m.leafGold];
   const trunkH = (shape.trunk[0] + rand() * (shape.trunk[1] - shape.trunk[0])) * scale;
   const leafGeo = createLeafGeometry();
   const crownBlobGeo = new THREE.IcosahedronGeometry(1, 1);
-  // Forking, leaning trunk: every tree bends its own way.
+  const crowns = [];
+  // Forking, leaning trunk: every tree bends its own way, and crooked / gnarled
+  // shapes add a kinked elbow so no two trunks trace the same curve.
   const fork = addGroup(root);
   const lean = (opts.lean ?? 1) * shape.lean * trunkH * 0.55;
   const lx = (rand() - 0.5) * 2 * lean;
   const lz = (rand() - 0.5) * 1.6 * lean;
-  const midX = lx * 0.34 + (rand() - 0.5) * 0.14 * scale;
-  const midZ = lz * 0.34 + (rand() - 0.5) * 0.12 * scale;
-  tubeFromPoints([
-    [0, -0.05 * scale, 0], [midX * 0.55, trunkH * 0.32, midZ * 0.55],
-    [midX + lx * 0.34, trunkH * 0.68, midZ + lz * 0.34], [lx, trunkH, lz],
-  ], shape.thick * scale, trunkMat, fork, 16, 7);
+  const gnarl = shape.gnarl ?? 0.15;
+  const midX = lx * 0.34 + (rand() - 0.5) * 0.14 * scale + (rand() - 0.5) * gnarl * 0.34 * scale;
+  const midZ = lz * 0.34 + (rand() - 0.5) * 0.12 * scale + (rand() - 0.5) * gnarl * 0.3 * scale;
+  const elbowX = midX + lx * 0.34 + (rand() - 0.5) * gnarl * 0.26 * scale;
+  const elbowZ = midZ + lz * 0.34 + (rand() - 0.5) * gnarl * 0.22 * scale;
+  const trunkPts = [
+    [0, -0.05 * scale, 0], [midX * 0.55, trunkH * 0.3, midZ * 0.55],
+    [elbowX, trunkH * 0.66, elbowZ], [lx, trunkH, lz],
+  ];
+  tubeFromPoints(trunkPts, shape.thick * scale, trunkMat, fork, 16, 7);
   // Buttress flare at the foot and exposed roots that arch out and grip the
   // soil (visual only: they sit on the ground around the trunk).
   const flare = addMesh(fork, new THREE.CylinderGeometry(shape.thick * 0.85 * scale, shape.thick * 2.05 * scale, 0.4 * scale, 8), trunkMat, 0, 0.14 * scale, 0);
@@ -2173,84 +2195,124 @@ export function createTree(opts = {}) {
   // upright trunk should ever become an implicit collider.
   flare.userData.noBlocker = true;
   if (opts.roots !== false) {
+    // Root styles: some trees spread long snake-like surface roots that lift
+    // in an arch and dip again, others dig in shorter with knuckled knees.
+    const arching = silhouette === 'gnarled' || silhouette === 'crooked' || silhouette === 'twin' || rand() < 0.3;
     const rootCount = Math.max(3, shape.roots + (rand() < 0.4 ? 1 : 0));
+    const rootBase = rand() * TAU;
     for (let r = 0; r < rootCount; r++) {
-      const a = r * TAU / rootCount + (rand() - 0.5) * 0.7;
-      const reach = (0.5 + rand() * 0.45) * scale;
+      const a = rootBase + r * TAU / rootCount + (rand() - 0.5) * 0.6;
+      const long = arching && r % 3 === 0;
+      const reach = (long ? 1.0 + rand() * 0.55 : 0.62 + rand() * 0.55) * scale;
       const ca = Math.cos(a), sa = Math.sin(a);
-      const bend = (rand() - 0.5) * 0.55;
+      const bend = (rand() - 0.5) * 0.75;
+      const thick = (0.062 + rand() * 0.036) * scale * (long ? 1.25 : 1);
+      const lift = (long ? 0.2 + rand() * 0.12 : 0.1 + rand() * 0.05) * scale;
       const rootMesh = tubeFromPoints([
-        [ca * 0.09 * scale, 0.28 * scale, sa * 0.09 * scale],
-        [ca * reach * 0.45 - sa * bend * 0.22, 0.12 * scale + rand() * 0.03, sa * reach * 0.45 + ca * bend * 0.22],
-        [ca * reach * 0.8 - sa * bend * 0.34, 0.045 * scale, sa * reach * 0.8 + ca * bend * 0.34],
+        [ca * 0.1 * scale, 0.3 * scale, sa * 0.1 * scale],
+        [ca * reach * 0.3 - sa * bend * 0.26, lift + 0.06 * scale, sa * reach * 0.3 + ca * bend * 0.26],
+        [ca * reach * 0.56 + sa * bend * 0.14, 0.05 * scale, sa * reach * 0.56 - ca * bend * 0.14],
+        [ca * reach * 0.8 - sa * bend * 0.32, lift * 0.72, sa * reach * 0.8 + ca * bend * 0.32],
         [ca * reach, -0.03 * scale, sa * reach],
-      ], (0.058 + rand() * 0.03) * scale, trunkMat, fork, 10, 6);
+      ], thick, trunkMat, fork, 12, 6);
       rootMesh.userData.noBlocker = true;
+      if (arching && r % 2 === 0) {
+        // A knuckled knee where the root surfaces.
+        const kn = addMesh(fork, new THREE.IcosahedronGeometry(thick * 1.7, 0), trunkMat,
+          ca * reach * 0.56 + sa * bend * 0.14, 0.05 * scale, sa * reach * 0.56 - ca * bend * 0.14);
+        kn.scale.set(1.3, 0.8, 1.1);
+        kn.rotation.y = a;
+        kn.userData.noBlocker = true;
+      }
     }
   }
-  const crown = new THREE.Group();
-  crown.position.set(lx, trunkH * shape.forkY, lz);
   // The canopy (boughs, blobs, hanging strands) never becomes a collider;
   // before this, high branches cast invisible head-height blockers far wider
   // than the trunk and fenced off lanes near edge trees.
-  crown.userData.noBlocker = true;
-  root.add(crown);
-  const boughR = 0.09 * scale * (shape.thick / 0.18);
-  for (let b = 0; b < shape.boughs; b++) {
-    const a = b * TAU / shape.boughs + rand() * 0.7;
-    const len = (shape.bough[0] + rand() * (shape.bough[1] - shape.bough[0])) * scale;
-    const rise = (shape.rise[0] + rand() * (shape.rise[1] - shape.rise[0])) * scale;
-    const start = [0, 0, 0];
-    const end = [Math.cos(a) * len, rise, Math.sin(a) * len];
-    tubeFromPoints([start, [end[0] * 0.58, end[1] * 0.75, end[2] * 0.58], end], boughR, trunkMat, crown, 10, 6);
-    for (let c = 0; c < 3; c++) {
-      const cl = new THREE.Group();
-      cl.position.set(
-        end[0] + (rand() - 0.5) * shape.spread[0] * scale,
-        end[1] + (rand() - 0.5) * shape.spread[1] * scale,
-        end[2] + (rand() - 0.5) * shape.spread[0] * scale,
-      );
-      const blob = new THREE.Mesh(crownBlobGeo, leafMats[(c + b) % leafMats.length]);
-      const bs = 0.84 + rand() * 0.34;
-      blob.scale.set(shape.blob[0] * bs * scale, shape.blob[1] * bs * scale, shape.blob[2] * bs * scale);
-      blob.rotation.set(rand() * 0.5, rand() * TAU, rand() * 0.4);
-      blob.castShadow = true;
-      blob.receiveShadow = true;
-      cl.add(blob);
-      // Layered broadleaf star, pointed and visibly authored.
-      for (let l = 0; l < 2; l++) {
-        const leaf = new THREE.Mesh(leafGeo, leafMats[(c + l + b) % leafMats.length]);
-        leaf.scale.setScalar((0.74 + rand() * 0.42) * scale * (silhouette === 'tall' ? 0.86 : 1));
-        leaf.rotation.set((rand() - 0.5) * 1.05, rand() * TAU, (rand() - 0.5) * 0.9 + l * 1.7);
-        leaf.castShadow = true;
-        cl.add(leaf);
+  const growCrown = (cx, cy, cz, boughBias = 0, countScale = 1) => {
+    const crown = new THREE.Group();
+    crown.position.set(cx, cy, cz);
+    crown.userData.noBlocker = true;
+    root.add(crown);
+    crowns.push(crown);
+    const boughR = 0.09 * scale * (shape.thick / 0.18);
+    const boughs = Math.max(2, Math.round(shape.boughs * countScale));
+    for (let b = 0; b < boughs; b++) {
+      const a = b * TAU / boughs + rand() * 0.7 + boughBias;
+      const len = (shape.bough[0] + rand() * (shape.bough[1] - shape.bough[0])) * scale;
+      const rise = (shape.rise[0] + rand() * (shape.rise[1] - shape.rise[0])) * scale;
+      const start = [0, 0, 0];
+      const end = [Math.cos(a) * len, rise, Math.sin(a) * len];
+      tubeFromPoints([start, [end[0] * 0.58, end[1] * 0.75, end[2] * 0.58 + (rand() - 0.5) * 0.12 * scale], end], boughR, trunkMat, crown, 10, 6);
+      const clusters = 2 + ((b + boughBias * 10) % 3 < 1 ? 1 : 0) + (b % 2);
+      for (let c = 0; c < clusters; c++) {
+        const cl = new THREE.Group();
+        cl.position.set(
+          end[0] + (rand() - 0.5) * shape.spread[0] * scale,
+          end[1] + (rand() - 0.5) * shape.spread[1] * scale,
+          end[2] + (rand() - 0.5) * shape.spread[0] * scale,
+        );
+        const blob = new THREE.Mesh(crownBlobGeo, leafMats[(c + b) % leafMats.length]);
+        const bs = 0.8 + rand() * 0.42;
+        blob.scale.set(shape.blob[0] * bs * scale, shape.blob[1] * bs * scale, shape.blob[2] * bs * scale);
+        blob.rotation.set(rand() * 0.5, rand() * TAU, rand() * 0.4);
+        blob.castShadow = true;
+        blob.receiveShadow = true;
+        cl.add(blob);
+        // Layered broadleaf star, pointed and visibly authored.
+        for (let l = 0; l < 2; l++) {
+          const leaf = new THREE.Mesh(leafGeo, leafMats[(c + l + b) % leafMats.length]);
+          leaf.scale.setScalar((0.74 + rand() * 0.42) * scale * (silhouette === 'tall' || silhouette === 'column' ? 0.86 : 1));
+          leaf.rotation.set((rand() - 0.5) * 1.05, rand() * TAU, (rand() - 0.5) * 0.9 + l * 1.7);
+          leaf.castShadow = true;
+          cl.add(leaf);
+        }
+        crown.add(cl);
       }
-      crown.add(cl);
-    }
-    // Weeping / gnarled crowns trail thin shoots hung with leaves.
-    for (let d = 0; d < shape.droop; d++) {
-      const drop = (0.5 + rand() * 0.75) * scale;
-      const dx = end[0] + (rand() - 0.5) * 0.9 * scale, dz = end[2] + (rand() - 0.5) * 0.9 * scale;
-      const topY = end[1] - 0.04 * scale;
-      tubeFromPoints([
-        [dx, topY, dz],
-        [dx + (rand() - 0.5) * 0.16 * scale, topY - drop * 0.5, dz + (rand() - 0.5) * 0.16 * scale],
-        [dx + (rand() - 0.5) * 0.22 * scale, topY - drop, dz + (rand() - 0.5) * 0.22 * scale],
-      ], 0.02 * scale, trunkMat, crown, 8, 4);
-      for (let k = 0; k < 2; k++) {
-        const leaf = new THREE.Mesh(leafGeo, leafMats[(d + k + b) % leafMats.length]);
-        leaf.scale.setScalar((0.42 + rand() * 0.24) * scale);
-        leaf.position.set(dx + (rand() - 0.5) * 0.12 * scale, topY - drop * (0.35 + k * 0.4), dz + (rand() - 0.5) * 0.12 * scale);
-        leaf.rotation.set(Math.PI - 0.3 + rand() * 0.5, rand() * TAU, (rand() - 0.5) * 0.6);
-        leaf.castShadow = false;
-        crown.add(leaf);
+      // Weeping / gnarled crowns trail thin shoots hung with leaves.
+      for (let d = 0; d < shape.droop; d++) {
+        const drop = (0.5 + rand() * 0.75) * scale;
+        const dx = end[0] + (rand() - 0.5) * 0.9 * scale, dz = end[2] + (rand() - 0.5) * 0.9 * scale;
+        const topY = end[1] - 0.04 * scale;
+        tubeFromPoints([
+          [dx, topY, dz],
+          [dx + (rand() - 0.5) * 0.16 * scale, topY - drop * 0.5, dz + (rand() - 0.5) * 0.16 * scale],
+          [dx + (rand() - 0.5) * 0.22 * scale, topY - drop, dz + (rand() - 0.5) * 0.22 * scale],
+        ], 0.02 * scale, trunkMat, crown, 8, 4);
+        for (let k = 0; k < 2; k++) {
+          const leaf = new THREE.Mesh(leafGeo, leafMats[(d + k + b) % leafMats.length]);
+          leaf.scale.setScalar((0.42 + rand() * 0.24) * scale);
+          leaf.position.set(dx + (rand() - 0.5) * 0.12 * scale, topY - drop * (0.35 + k * 0.4), dz + (rand() - 0.5) * 0.12 * scale);
+          leaf.rotation.set(Math.PI - 0.3 + rand() * 0.5, rand() * TAU, (rand() - 0.5) * 0.6);
+          leaf.castShadow = false;
+          crown.add(leaf);
+        }
       }
     }
+    return crown;
+  };
+  growCrown(lx, trunkH * shape.forkY, lz);
+  // Twin-trunk coppice: a second, thinner stem leans the opposite way out of
+  // the same root plate and carries its own smaller crown.
+  if (shape.twin) {
+    const side = rand() < 0.5 ? -1 : 1;
+    const t2h = trunkH * (0.74 + rand() * 0.16);
+    const lx2 = -side * (0.55 + rand() * 0.35) * trunkH * 0.42;
+    const lz2 = side * (rand() - 0.5) * 0.5 * trunkH * 0.3;
+    tubeFromPoints([
+      [0, -0.04 * scale, 0], [lx2 * 0.25, t2h * 0.34, lz2 * 0.25],
+      [lx2 * 0.66 + side * 0.1 * scale, t2h * 0.68, lz2 * 0.66], [lx2, t2h, lz2],
+    ], shape.thick * 0.82 * scale, trunkMat, fork, 14, 7);
+    const flare2 = addMesh(fork, new THREE.CylinderGeometry(shape.thick * 0.72 * scale, shape.thick * 1.5 * scale, 0.34 * scale, 8), trunkMat, lx2 * 0.04, 0.12 * scale, lz2 * 0.04);
+    flare2.userData.noBlocker = true;
+    growCrown(lx2, t2h * (shape.forkY + 0.02), lz2, 1.3, 0.75);
   }
   root.userData.animate = (t) => {
-    crown.rotation.z = Math.sin(t * 0.55 + seed) * 0.018;
-    crown.children.forEach((c, i) => {
-      if (i % 4 === 0) c.rotation.y = Math.sin(t * 0.72 + i + seed) * 0.038;
+    crowns.forEach((crown, ci) => {
+      crown.rotation.z = Math.sin(t * 0.55 + seed + ci * 1.7) * 0.018;
+      crown.children.forEach((c, i) => {
+        if (i % 4 === 0) c.rotation.y = Math.sin(t * 0.72 + i + seed) * 0.038;
+      });
     });
   };
   root.userData.kind = 'tree';

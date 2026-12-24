@@ -197,7 +197,7 @@ export function availableInteractions(state, region, anchor) {
       if (state.story.I.cursor === 2) add('bench_open', 'Set up the two-contact test', state.clues.drawings.some((d) => d === 'negative' || d === 'rubbing') ? 'One pole, one distant socket, one delay.' : 'Bring a Salt negative or mine rubbing first.', state.clues.drawings.some((d) => d === 'negative' || d === 'rubbing'), 'Find the drawing in Salt or Lungworks.');
       else add('bench_inspect', 'Inspect the teaching bench', 'Two footprints, a taut cord, a pawl drawer.');
     } else if (a === 'kitchenLamp') {
-      if (!s.blinkCompared) add('lamp_compare', 'Compare lantern and far bank', 'Open and close the pieced shutter three times.');
+      if (!s.blinkCompared) add('lamp_compare', 'Compare the kitchen lantern with the far bank', 'Close the pieced kitchen shutter and watch the far-bank light answer.');
       else if (!onceDone(state, 'station:far-bank')) add('lamp_inspect', 'Look at the far bank', 'One light returns without a reflection.');
       else add('lamp_inspect_quiet', 'Inspect the kitchen lantern', 'The shutter is closed. The far bank keeps its one light.');
     } else if (a === 'calibration') {
@@ -216,7 +216,7 @@ export function availableInteractions(state, region, anchor) {
     } else if (a === 'ferry' || a === 'wardGate' || a === 'canopyGate') {
       add('open_map', 'Open the travel map', 'Choose an unlocked district.');
     } else if (a === 'beds') {
-      add('beds_inspect', 'Inspect starter squares', 'Furrows are cut. Pick a seed, then press E.');
+      add('beds_inspect', 'Inspect starter squares', 'Four numbered squares. Pick one, plant, water once a day.');
     } else if (a === 'ward') {
       add('open_map', 'Open the travel map');
     }
@@ -783,10 +783,16 @@ function handleInteract(state, anchor, choice, payload, context) {
         addItem(state, 'loan_cloth', 1);
         state.inventory.items.loan_cloth = Math.max(1, state.inventory.items.loan_cloth || 1);
         addItem(state, 'spoon', 1);
+        // A small paper packet of pocket-bean seeds was tucked in with the
+        // keepsakes; the catch tray shows it as a seeds tile.
+        state.inventory.seeds ||= {};
+        state.inventory.seeds.pocket_bean = (state.inventory.seeds.pocket_bean || 0) + 2;
         const ev = emit(state, 'drawer_opened', {});
+        // The tray opens as an illustrated panel (items shown as icons, not a
+        // text list). The items above are granted exactly as before; closing
+        // the panel is all the player has to do.
         return finishResult(state, true, [ev], {
-          dialogue: { speaker: null, text: 'Inside: seeds, a spoon, chalk, a loan cloth and a glazed key.' },
-          openPanel: 'seeds',
+          panel: 'catch_tray',
           inventoryNotice: 'Next: fit the brass nut on the kettle stove.',
         });
       }
@@ -914,7 +920,7 @@ function handleInteract(state, anchor, choice, payload, context) {
     if (choice === 'shop_open') return { ok: true, openPanel: 'shop', events: [] };
     if (choice === 'frontier_open') return { ok: true, openPanel: 'frontier', events: [] };
     if (choice === 'small_stories_open') return { ok: true, openPanel: 'small_stories', events: [] };
-    if (choice === 'beds_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Four furrowed squares. Pick a seed, then press E.' } });
+    if (choice === 'beds_inspect') return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Four numbered squares. Each differs a little. Pick one, plant a seed, then water it once a day.' } });
   }
 
   // Drowned Ward
@@ -1885,6 +1891,11 @@ function openInteractionPanel(state, anchor, panel, options) {
 // Panel submission receives the same ordinary command channel. Each payload
 // is validated in the owning system before a fact is committed.
 export function submitPanel(state, panel, payload = {}, context = {}) {
+  if (panel === 'catch_tray') {
+    // Informational panel: drawer_open already granted the keepsakes, so a
+    // submit (or the Close button) only needs to close it cleanly.
+    return { ok: true, events: [] };
+  }
   if (panel === 'kettle_meal') {
     if (!state.station.kettleHeated) return { ok: false, reason: 'Heat the kettle first.' };
     if (state.station.mealCount === 0 || !state.film.ledger.some((e) => e.type === 'first_kettle_bowl')) {

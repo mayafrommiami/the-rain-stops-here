@@ -11,9 +11,9 @@ function esc(value) {
 
 function clearanceText(state) {
   const s = state.engine;
-  if (s.inspectionClear === true) return 'Route passes. Retest if you change it.';
-  if (s.inspectionClear === false) return 'Route blocked. Repair the span, gate or ferry.';
-  return 'Test this service and water choice against the high water.';
+  if (s.inspectionClear === true) return 'Passes. Retest if changed.';
+  if (s.inspectionClear === false) return 'Blocked. Repair span, gate or ferry.';
+  return 'Test service and water.';
 }
 
 function companyBlock(state, st) {
@@ -22,7 +22,7 @@ function companyBlock(state, st) {
       ? `<span class="lantern-dot is-lit" style="--lc:${g.color}" title="lantern lit" aria-hidden="true"></span>`
       : '<span class="lantern-dot is-dark" title="lantern dark" aria-hidden="true"></span>';
     const status = st.after
-      ? (st.morning.find((m) => m.id === g.id)?.done ? 'Visited.' : 'Morning visit open.')
+      ? (st.morning.find((m) => m.id === g.id)?.done ? 'Visited' : 'Visit open')
       : g.came ? (g.lit ? 'Here, lit' : 'Here, dark') : 'Away';
     return `<div class="route-item company-row">${lantern}<div><strong>${esc(g.name)} • ${esc(g.role)}</strong><span class="company-state">${esc(status)}</span></div></div>`;
   }).join('');
@@ -31,7 +31,7 @@ function companyBlock(state, st) {
     const rounds = st.morning.map((m) => `<div class="progress-item ${m.done ? 'done' : ''}"><span class="num">${m.done ? '✓' : '·'}</span><span>${esc(m.name)}</span><small>${m.done ? 'walked' : 'open'}</small></div>`).join('');
     const s = eveningSummaryLines(state);
     return `<section class="journal-section">
-      <h3>The morning after <small>${st.morningCount}/${st.morningTotal} rounds</small></h3>
+      <h3>Morning after <small>${st.morningCount}/${st.morningTotal}</small></h3>
       <p class="field-note">${esc(s.eveningLine)}</p>
       <div class="progress-list">${rounds}</div>
     </section>`;
@@ -39,17 +39,17 @@ function companyBlock(state, st) {
 
   const words = EVENING_WORDS.map((w) => `<button class="seed-btn ${st.words === w.id ? 'selected' : ''}" data-summit="words:${w.id}" ${st.begun ? '' : 'disabled'}><strong>${esc(w.label)}</strong>${st.words === w.id ? 'Chosen' : ''}</button>`).join('');
   return `<section class="journal-section">
-    <h3>The Company <small>${st.guestCount}/${st.guestTotal} guests • ${st.lanternCount}/4 lanterns</small></h3>
+    <h3>Company <small>${st.guestCount}/${st.guestTotal} guests • ${st.lanternCount}/4 lanterns</small></h3>
     <div class="route-list">${rows}</div>
     ${st.begun
       ? `<div class="seed-grid" style="margin-top:8px">
           <button class="seed-btn" data-summit="gaze"><strong>Look at who came</strong></button>
-          <button class="seed-btn" data-summit="lanterns" ${st.canLight ? '' : 'disabled'}><strong>Light the lanterns</strong>${st.canLight ? '' : 'None left'}</button>
-          <button class="seed-btn ${st.teaShared ? 'selected' : ''}" data-summit="tea" ${st.canTea ? '' : 'disabled'}><strong>Share tea</strong>${st.teaShared ? 'Done' : st.canTea ? '' : 'Needs Sallow and caddy'}</button>
+          <button class="seed-btn" data-summit="lanterns" ${st.canLight ? '' : 'disabled'}><strong>Light lanterns</strong>${st.canLight ? '' : 'None left'}</button>
+          <button class="seed-btn ${st.teaShared ? 'selected' : ''}" data-summit="tea" ${st.canTea ? '' : 'disabled'}><strong>Share tea</strong>${st.teaShared ? 'Done' : st.canTea ? '' : 'Needs Sallow + caddy'}</button>
         </div>
-        <p class="field-note" style="margin-top:8px">What the flag will say</p>
+        <p class="field-note" style="margin-top:8px">Flag words</p>
         <div class="seed-grid">${words}</div>`
-      : `<p class="field-note" style="margin-top:6px">Guests are optional. Find them with Inspect (C).</p>`}
+      : '<p class="field-note" style="margin-top:6px">Guests are optional.</p>'}
   </section>`;
 }
 
@@ -61,11 +61,11 @@ export function renderLastEveningPanel(app) {
   const witnessOptions = [
     `<button class="seed-btn ${s.engine.witness === 'none' ? 'selected' : ''}" data-summit="witness:none"><strong>No far witness</strong></button>`,
     `<button class="seed-btn ${s.engine.witness === 'oru' ? 'selected' : ''}" data-summit="witness:oru"><strong>Oru</strong>Needs practice</button>`,
-    `<button class="seed-btn ${s.engine.witness === 'graduate' ? 'selected' : ''}" data-summit="witness:graduate"><strong>Far inspector</strong>Needs two graduates</button>`,
+    `<button class="seed-btn ${s.engine.witness === 'graduate' ? 'selected' : ''}" data-summit="witness:graduate"><strong>Far inspector</strong>2 graduates</button>`,
   ].join('');
   const serviceOptions = [
     ['elevated', 'Elevated service', 'Permanent raised span.'],
-    ['seasonal', 'Seasonal service', 'Gate in a clear interval.'],
+    ['seasonal', 'Seasonal service', 'Clear interval.'],
     ['ferry', 'Ferry only', 'No train; ferry runs.'],
   ].map(([id, n, d]) => `<button class="seed-btn ${s.engine.service === id ? 'selected' : ''}" data-summit="service:${id}"><strong>${n}</strong>${d}</button>`).join('');
   const waterOptions = [
@@ -87,12 +87,12 @@ export function renderLastEveningPanel(app) {
 
   const missing = c.invitation.missing || [];
   let notice;
-  if (st.after) notice = `Evening written. Morning: ${st.morningCount}/${st.morningTotal} rounds.`;
+  if (st.after) notice = `Evening written. Morning rounds: ${st.morningCount}/${st.morningTotal}.`;
   else if (!c.invitation.ready) {
     const head = missing.slice(0, 3).join(', ');
-    notice = `Not ready yet: ${esc(head)}${missing.length > 3 ? `, and ${missing.length - 3} more` : ''}.`;
+    notice = `Not ready: ${esc(head)}${missing.length > 3 ? `, +${missing.length - 3}` : ''}`;
   } else {
-    notice = `All five threads meet here.${c.pending.length ? ` First: ${esc(c.pending.join('; '))}.` : ''}${st.begun ? ' Flag waiting at the Last Platform.' : ''}`;
+    notice = c.pending.length ? `Next: ${esc(c.pending.join('; '))}` : 'Five threads meet here.';
   }
 
   const beginButton = st.begun || st.after
@@ -106,20 +106,20 @@ export function renderLastEveningPanel(app) {
     content: `<div class="notice">${notice}</div>
       <div class="journal-grid two-equal">
         <section class="journal-section">
-          <h3>1 • Track &amp; habitat</h3>
+          <h3>Track</h3>
           <p class="field-note">${esc(clearance)}</p>
           <div class="seed-grid">${serviceOptions}</div>
-          <button class="btn btn-small" data-summit="clearance" style="margin-top:10px">Test high-water clearance</button>
-          <div class="stamp-row" style="margin-top:10px"><span class="fact-stamp">${s.engine.inspectionClear === true ? 'route passes' : s.engine.inspectionClear === false ? 'route blocked' : 'not tested yet'}</span></div>
+          <button class="btn btn-small" data-summit="clearance" style="margin-top:10px">Test clearance</button>
+          <div class="stamp-row" style="margin-top:10px"><span class="fact-stamp">${s.engine.inspectionClear === true ? 'route passes' : s.engine.inspectionClear === false ? 'route blocked' : 'untested'}</span></div>
         </section>
         <section class="journal-section">
-          <h3>2 • Far witness</h3>
+          <h3>Witness</h3>
           <div class="seed-grid">${witnessOptions}</div>
         </section>
         <section class="journal-section">
-          <h3>3 • Water</h3>
+          <h3>Water</h3>
           <div class="seed-grid">${waterOptions}</div>
-          <button class="btn btn-small" data-panel-action="open-model" style="margin-top:10px">Open water model</button>
+          <button class="btn btn-small" data-panel-action="open-model" style="margin-top:10px">Water model</button>
         </section>
         <section class="journal-section">
           <h3>Checklist</h3>
@@ -128,6 +128,6 @@ export function renderLastEveningPanel(app) {
         </section>
         ${companyBlock(s, st)}
       </div>`,
-    footer: `<span class="fact-stamp">${st.after ? 'the morning after' : c.readyToBegin ? (st.begun ? 'the flag is waiting' : 'all answers set') : 'open items remain'}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+    footer: `<span class="fact-stamp">${st.after ? 'the morning after' : c.readyToBegin ? (st.begun ? 'flag waiting' : 'all answers set') : 'open items remain'}</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
   };
 }

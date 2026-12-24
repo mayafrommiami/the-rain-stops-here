@@ -36,7 +36,7 @@
     <section id="title-screen" class="title-screen" hidden>
       <div class="title-copy">
         <h1>The Rain<br><em>Stops Here</em></h1>
-        <p class="title-lede">Every evening at <span class="lede-time">6:12</span>, a small creature raises a red flag for a train that has not arrived in three hundred years.</p>
+        <p class="title-lede">Every evening at <span class="lede-time">6:12</span>, a small creature flags a train that never comes.</p>
         <div class="title-actions">
           <div class="title-actions-row title-actions-main">
             <button id="btn-continue" class="btn btn-primary" hidden>Continue journey</button>
@@ -48,7 +48,7 @@
           </div>
         </div>
         <div class="title-foot">
-          <span>Offline • local saves • no account</span>
+          <span>Offline • local saves</span>
           <button id="btn-memorials" class="link-btn">Memorials</button>
         </div>
       </div>
@@ -128,13 +128,13 @@
         <button id="btn-tool" data-qa="wheel" class="action-btn small" aria-label="Change tool (Q)">
           <span id="tool-glyph" class="icon-slot" data-icon="can"></span><small id="tool-name">Can</small><kbd>Q</kbd>
         </button>
-        <button id="btn-inspect" class="action-btn small" aria-label="Inspect or show actions (C)">
+        <button id="btn-inspect" class="action-btn small" data-tip="Look closer · C" title="Inspect things nearby (C)" aria-label="Inspect or show actions (C)">
           <span class="icon-slot" data-icon="inspect"></span><small>Inspect</small><kbd>C</kbd>
         </button>
         <button id="btn-use" data-qa="pour" class="action-btn primary" aria-label="Use tool or nearby object (E)">
           <span id="use-glyph" class="icon-slot" data-icon="spark"></span><small id="use-label">Use</small><kbd>E</kbd>
         </button>
-        <button id="btn-evade" class="action-btn small" aria-label="Evade (Space)">
+        <button id="btn-evade" class="action-btn small" data-tip="Dodge danger · Space" title="Evade (Space)" aria-label="Evade (Space)">
           <span class="icon-slot" data-icon="evade"></span><small>Evade</small><kbd>Space</kbd>
         </button>
       </div>
@@ -202,6 +202,21 @@
       <aside id="film-side" class="film-side" hidden></aside>
     </section>
 
+    <div id="rest-transition" class="rest-transition" hidden aria-hidden="true" role="status" aria-live="polite" aria-label="Resting until morning">
+      <div class="rest-sky" aria-hidden="true">
+        <span class="rest-phase rest-dusk"></span>
+        <span class="rest-phase rest-dawn"></span>
+        <span class="rest-stars"></span>
+        <span class="rest-moon"></span>
+        <span class="rest-sun"></span>
+        <span class="rest-hill rest-hill-back"></span>
+        <span class="rest-hill rest-hill-front"></span>
+      </div>
+      <div class="rest-copy">
+        <span class="rest-kicker" id="rest-kicker">THE DAY SETTLES</span>
+        <strong class="rest-title" id="rest-title">Resting until morning</strong>
+      </div>
+    </div>
     <div id="fade" class="fade" aria-hidden="true"></div>
     <div id="boot-error" class="boot-error" hidden role="alert"></div>
   </main>

@@ -509,14 +509,14 @@ export class OpenWorld {
   }
 
   // Wrap a station move that steps off either end of the 43 m platform tile.
-  // Returns null when the move is not a loop crossing (including walking out
-  // along an open connector road such as the Ward viaduct or Canopy span).
+  // The platform band is a closed loop: both ends wrap unconditionally, on the
+  // same level, independent of open connector roads (see STATION_LOOP). Roads
+  // out of the station are travel-gate / map routes, never walked off an end.
   wrapStationMove(prevX, prevZ, nextX, nextZ, state) {
     const layout = WORLD_LAYOUT.station;
     return stationLoopWrap(prevX, prevZ, nextX, nextZ, {
       layoutX: layout.x,
       layoutZ: layout.z,
-      canExit: (x, z) => Boolean(this.connectionAt(x, z, state)),
       walkable: (x, z) => this.isWalkable(x, z, state),
     });
   }
@@ -1071,26 +1071,28 @@ export class OpenWorld {
     this.accessSignature = sig;
     for (const conn of this.connections) {
       conn.open = unlocked.includes(conn.a) && unlocked.includes(conn.b);
-      if (conn.gate) conn.gate.visible = !conn.open;
-      if (conn.mesh) conn.mesh.visible = conn.open;
-      if (conn.centerLine) conn.centerLine.visible = conn.open;
-      for (const child of conn.lights || []) child.visible = conn.open;
-      for (const child of conn.columns || []) child.visible = conn.open;
-      for (const child of conn.trees || []) child.visible = conn.open;
+      // Station roads (Ward Viaduct, Hand-Tow Span, Lantern Ice Road) are no
+      // longer walked: the platform ends loop on the same level and districts
+      // are reached by the travel map / gates. Keep their geometry hidden so
+      // the old bridge decks and arches do not draw over the loop platform or
+      // its echo at the seams.
+      const stationRoad = conn.a === 'station' || conn.b === 'station';
+      const showRoad = conn.open && !stationRoad;
+      if (conn.gate) conn.gate.visible = !showRoad;
+      if (conn.mesh) conn.mesh.visible = showRoad;
+      if (conn.centerLine) conn.centerLine.visible = showRoad;
+      for (const child of conn.lights || []) child.visible = showRoad;
+      for (const child of conn.columns || []) child.visible = showRoad;
+      for (const child of conn.trees || []) child.visible = showRoad;
       if (conn.group) conn.group.userData.open = conn.open;
     }
-    // The east echo platform would sit over the open Hand-Tow Span road (the
-    // road is a ribbon at y ~0.44, below the platform top 0.56), so it is only
-    // shown while that road is closed. The west echo stays: the Ward viaduct
-    // rides above the deck.
-    if (this.stationEchoEast) {
-      const canopy = this.connections.find((conn) => conn.id === 'station-canopy');
-      this.stationEchoEast.visible = !(canopy && canopy.open);
-    }
-    if (this.stationEchoWest) {
-      const ward = this.connections.find((conn) => conn.id === 'station-ward');
-      this.stationEchoWest.visible = !(ward && ward.open);
-    }
+    // Both platform ends now wrap unconditionally on the same level, so the
+    // loop scenery must stay on at both seams even after the Ward viaduct or
+    // Hand-Tow Span is unlocked. Walking those roads is no longer possible;
+    // they are travel-map routes, so the echo platform covers the old road
+    // ribbon cleanly instead of opening a pop in the loop.
+    if (this.stationEchoEast) this.stationEchoEast.visible = true;
+    if (this.stationEchoWest) this.stationEchoWest.visible = true;
     for (const [id, region] of this.regions) {
       const open = unlocked.includes(id);
       region.group.visible = true;
@@ -1192,8 +1194,11 @@ export class OpenWorld {
     const unlocked = state?.world?.unlocked || ['station'];
     // The authored connector center swath always owns its approach apron,
     // even where it overlaps a decorative collider at a district entrance.
+    // Station connectors are excluded: they are travel-gate / map routes, and
+    // their swaths overlap the platform ends and the garden terrace, so letting
+    // them through here would walk Purl off the loop tile into Ward or Canopy.
     for (const conn of this.connections) {
-      if (!conn.open) continue;
+      if (!conn.open || conn.a === 'station' || conn.b === 'station') continue;
       const m = polylineMetrics(conn.points, x, z);
       if (m.dist <= conn.width / 2 - 0.38) return true;
     }
@@ -1213,7 +1218,7 @@ export class OpenWorld {
       return unlocked.includes(reg);
     }
     for (const conn of this.connections) {
-      if (!conn.open) continue;
+      if (!conn.open || conn.a === 'station' || conn.b === 'station') continue;
       const m = polylineMetrics(conn.points, x, z);
       if (m.dist <= conn.width / 2 - 0.34) return true;
     }
@@ -1243,6 +1248,10 @@ export class OpenWorld {
   nearestConnectionLabel(x, z) {
     for (const conn of [...this.localLinks, ...this.connections]) {
       if (!conn.internal && !conn.open) continue;
+      // Station roads are travel gates, not walked corridors: the platform
+      // loops at both ends, so the HUD never claims Purl is between districts
+      // while she walks the platform band.
+      if (conn.a === 'station' || conn.b === 'station') continue;
       const m = polylineMetrics(conn.points, x, z);
       if (m.dist <= conn.width / 2 + 0.1) return conn.label || conn.id;
     }

@@ -37,15 +37,19 @@ import * as THREE from 'three';
 import {
   OPENING_INDEX, OPENING_UNLOCKS, openingGoal, openingFeature, openingJournalTab, openingDone,
   openingStage, ensureOpening, advanceOpening, doneOpeningState, nearFlag,
+  inspectSpotNear, inspectFoundCount, markInspectSpotFound,
+  EVADE_MOMENT, canOfferEvadeMoment, seedPodAtPlayer, seedPodXAt,
+  seedPodTutorialSeen, markSeedPodTutorial, seedPodGiftGiven, markSeedPodGift,
 } from './sim/opening.js';
 import {
   renderJournal, renderMap, renderWheel, renderBuild, renderNewJourney, renderMemorials,
   renderSettings, renderTitleSettings, renderCreditPanel, renderBenchPanel, renderGaugePanel,
   renderCastPanel, renderSupperPanel, renderTunerPanel, renderModelPanel, renderOruPulsePanel, renderShelterNamePanel,
-  renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc,
+  renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc, renderCatchTrayPanel,
 } from './ui/panels.js';
 import { generateValidatedCell } from './sim/frontier.js';
 import { planWalkPath, planStationLoop, resolveStep } from './sim/walk-path.js';
+import { STATION_INSPECT_SPOTS } from './content/anchors.js';
 
 const params = new URLSearchParams(location.search);
 const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -128,6 +132,16 @@ class RainApp {
     // Side of the obstacle a held key is currently sliding around (see
     // resolveStep's slideHint): { sign, dx, dz } for the heading that chose it.
     this.slideHint = null;
+    // One-time hints the first time Purl reaches either looping end of the
+    // Last Platform (the west arch / east end past the greenhouse), the
+    // kitchen lantern, an inspect spot, or an evade moment.
+    this.stationLoopCueShown = false;
+    this.lampLeadShown = false;
+    this.inspectCueKey = null;
+    this.inspectHintShown = new Set();
+    this.seedPod = null;
+    this.evadeCooldown = EVADE_MOMENT.firstDelay;
+    this.resting = false;
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
     this.stickBound = false;
@@ -458,6 +472,13 @@ class RainApp {
     ensureOpening(state);
     ensureWaterState(state);
     this._openingLastStage = -1;
+    this.stationLoopCueShown = false;
+    this.lampLeadShown = false;
+    this.inspectCueKey = null;
+    this.inspectHintShown = new Set();
+    this.seedPod = null;
+    this.evadeCooldown = EVADE_MOMENT.firstDelay;
+    this.resting = false;
     this.view = 'play';
     this.ui.hideTitle();
     this.ui.showHUD(true);
@@ -689,7 +710,7 @@ class RainApp {
         const input = this.stepTitleAmble(realDt);
         this.renderer.update(this.visualTime, realDt, this.previewState, input);
       } else if (this.view === 'play') {
-        const paused = Boolean(this.panelKind || this.ui.isDialogueOpen() || this.signalPromptOpen);
+        const paused = Boolean(this.panelKind || this.ui.isDialogueOpen() || this.signalPromptOpen || this.resting);
         if (!paused) {
           this.stepPlay(realDt);
           this.saveHeartbeat(realDt);
@@ -853,6 +874,10 @@ class RainApp {
       } else {
         state.player.corridorLabel = enteredRegion ? null : world.nearestConnectionLabel(state.player.x, state.player.z);
       }
+      this.maybeStationLoopCue();
+      this.maybeLampLead();
+      this.updateInspectCue();
+      this.updateEvadeMoment(dt);
     }
     this.pollGamepad();
     // Tick the single canonical clock, agronomy, weather and story timers.
@@ -898,6 +923,25 @@ class RainApp {
     return !this.state || openingFeature(this.state, feature);
   }
 
+  // The Last Platform is a closed loop: both ends wrap to the exact mirrored
+  // spot on the other side, whichever districts are open. Say so once, in one
+  // short line, the first time Purl walks up to either end.
+  maybeStationLoopCue() {
+    const state = this.state;
+    if (!state || this.stationLoopCueShown || state.player.region !== 'station') return;
+    const { x, z } = state.player;
+    const band = { minX: -19, maxX: 24, minZ: -0.8, maxZ: 6.05 };
+    if (z < band.minZ - 0.05 || z > band.maxZ + 0.05) return;
+    const west = x <= band.minX + 1.6;
+    const east = x >= band.maxX - 1.6;
+    if (!west && !east) return;
+    this.stationLoopCueShown = true;
+    // Direction-neutral on purpose: after a wrap Purl is suddenly at the
+    // other arch, and the same toast is still on screen. Saying "west" or
+    // "east" here went stale the moment the seam crossed.
+    this.ui.toast('Platform end. Keep walking to loop around to the other side.', 'info', 3000);
+  }
+
   // Advance the guided opening (see sim/opening.js) and celebrate each beat
   // that just completed. Out-of-order play is caught up here, one beat at a
   // time, with a short chime for the moments that hand a feature over.
@@ -926,11 +970,21 @@ class RainApp {
       ui.setGoalBubble(null);
       return;
     }
+    // The rolling seed-pod borrows the ground ring as its marker while it is
+    // on the tiles (it wins over the distant goal hint, never over a click).
+    const quietRing = Boolean(this.panelKind || ui.isDialogueOpen());
+    if (this.seedPod && !quietRing && !this.moveTarget) {
+      this.renderer.setSeedPodMarker?.(this.seedPod.x, EVADE_MOMENT.laneZ);
+    }
     const goal = openingGoal(state);
     if (!goal) {
       this._openingLastStage = -1;
       ui.setGoalBubble(null);
-      if (!this.moveTarget) this.renderer.setTargetMarker?.(NaN, NaN);
+      if (this.seedPod && !this.moveTarget && !this.panelKind && !ui.isDialogueOpen()) {
+        this.renderer.setSeedPodMarker?.(this.seedPod.x, EVADE_MOMENT.laneZ);
+      } else if (!this.moveTarget) {
+        this.renderer.setTargetMarker?.(NaN, NaN);
+      }
       return;
     }
     const a = this.renderer.anchors?.[`${goal.target.region}:${goal.target.anchorId}`];
@@ -940,8 +994,9 @@ class RainApp {
     const px = state.player.x, pz = state.player.z;
     const dist = Math.hypot(px - x, pz - z);
     const quiet = Boolean(this.panelKind || ui.isDialogueOpen());
-    // The ground ring marks the next verb unless a click target already owns it.
-    if (!quiet && !this.moveTarget && dist > 1.6) this.renderer.setTargetMarker?.(x, z);
+    // The ground ring marks the next verb unless a click target or the rolling
+    // seed-pod already owns it.
+    if (!quiet && !this.moveTarget && !this.seedPod && dist > 1.6) this.renderer.setTargetMarker?.(x, z);
     if (quiet || dist <= 1.6) {
       ui.setGoalBubble(null);
       return;
@@ -1443,6 +1498,10 @@ class RainApp {
     if (this.view === 'invariant') return this.invariantMenu();
     if (this.ui.isDialogueOpen()) return;
     if (this.buildMode) return this.buildAction('cancel');
+    // Organic Inspect (C) moments: an unfound landmark in reach reveals its
+    // short finding first. Found spots fall through to the usual action menu.
+    const spot = inspectSpotNear(this.state, this.state.player.x, this.state.player.z);
+    if (spot) return this.revealInspectSpot(spot);
     const ctx = this.computeContext();
     if (ctx.kind === 'plot') {
       const plot = this.state.plots.find((p) => p.id === ctx.plotId);
@@ -1509,12 +1568,187 @@ class RainApp {
     this.dodge = { x: dx / len, z: dz / len, time: 0.28, remaining: 1.45 };
     this.state.player.energy = Math.max(0, this.state.player.energy - 5);
     this.audio.sfx?.('step');
+    this.resolveEvadeMoment();
+  }
+
+  // ---------- Organic Inspect (C) and Evade (Space) moments ----------
+
+  // One unfound landmark in reach: the Inspect button pulses and a single
+  // short line names what C will look at. It never fires during panels,
+  // dialogue or building, and it stays quiet once the spot has been found.
+  updateInspectCue() {
+    const state = this.state;
+    const spot = state && this.openingAllows('inspect') && this.view === 'play'
+      && !this.panelKind && !this.buildMode && !this.ui.isDialogueOpen()
+      ? inspectSpotNear(state, state.player.x, state.player.z)
+      : null;
+    const key = spot ? spot.id : null;
+    if (key === this.inspectCueKey) return;
+    this.inspectCueKey = key;
+    this.ui.pulseControl?.('inspect', Boolean(spot));
+    if (spot && !this.inspectHintShown.has(spot.id)) {
+      this.inspectHintShown.add(spot.id);
+      this.ui.toast(`Press C to inspect: ${spot.label}`, 'info', 2400);
+    }
+  }
+
+  async revealInspectSpot(spot) {
+    const state = this.state;
+    const fresh = markInspectSpotFound(state, spot.id);
+    this.inspectCueKey = null;
+    this.ui.pulseControl?.('inspect', false);
+    this.flushInput();
+    if (fresh) {
+      this.audio.sfx?.('chime', { caption: { text: spot.title, speaker: spot.label } });
+      this.ui.toast(`Finding ${inspectFoundCount(state)}/${STATION_INSPECT_SPOTS.length}: ${spot.label}`, 'achievement', 2600);
+      this.scheduleSave(180);
+    }
+    await this.ui.showDialogue({ speaker: spot.title, text: spot.note });
+    this.updateHudNow(true);
+  }
+
+  launchSeedPod() {
+    const state = this.state;
+    this.seedPod = { t: 0, x: EVADE_MOMENT.startX, cued: false, bumped: false, dodged: false };
+    this.evadeCooldown = EVADE_MOMENT.interval;
+    // Teach Space once, in one line, the first time a pod actually reaches
+    // Purl's lane (see updateEvadeMoment); the tutorial flag lives in oneShots.
+    if (!seedPodTutorialSeen(state)) this.seedPod.teach = true;
+  }
+
+  endSeedPod() {
+    const pod = this.seedPod;
+    this.seedPod = null;
+    this.ui.pulseControl?.('evade', false);
+    this.renderer?.clearSeedPodMarker?.();
+    if (!this.moveTarget) this.renderer?.setTargetMarker?.(NaN, NaN);
+    if (pod && !pod.dodged && !pod.bumped) this.evadeCooldown = Math.min(this.evadeCooldown, EVADE_MOMENT.retry);
+  }
+
+  // The windblown seed-pod: on the station, once Evade is part of play, a pod
+  // tumbles along the clear track-side lane every so often. When it is live
+  // in Purl's lane the Evade button pulses, a soft rumble sounds and (once)
+  // one short line teaches Space. A Space sidestep in time wins a pocket-bean
+  // seed the first time and a clean dodge after; standing still only bumps
+  // her boots. Nothing ever blocks progress or costs health.
+  updateEvadeMoment(dt) {
+    const state = this.state;
+    if (!state) return;
+    const can = this.view === 'play' && !this.buildMode && !this.resting && canOfferEvadeMoment(state);
+    if (!can || this.panelKind || this.ui.isDialogueOpen()) {
+      if (this.seedPod) this.endSeedPod();
+      if (can && !this.seedPod) this.evadeCooldown = Math.max(this.evadeCooldown, 4);
+      return;
+    }
+    if (!this.seedPod) {
+      this.evadeCooldown -= dt;
+      if (this.evadeCooldown <= 0) this.launchSeedPod();
+      return;
+    }
+    const pod = this.seedPod;
+    pod.t += dt;
+    pod.x = seedPodXAt(pod.t);
+    const phase = seedPodAtPlayer(pod, state.player.x, state.player.z);
+    if (phase === 'live' && !pod.dodged) {
+      const teachNow = pod.teach && !seedPodTutorialSeen(state);
+      if (!pod.cued) {
+        pod.cued = true;
+        this.ui.pulseControl?.('evade', true);
+        this.audio.sfx?.('warning', {
+          intensity: 0.55,
+          caption: { text: 'A seed-pod tumbles across the tiles. Press Space to sidestep.', speaker: 'Environment', direction: null },
+        });
+        // The audio caption is kept in the sound-caption log, not drawn by
+        // this build, so repeat pods also get a short on-screen cue. The
+        // first pod shows the fuller tutorial line below instead.
+        if (!teachNow) this.ui.toast('Seed-pod rolling in. Press Space to sidestep.', 'info', 2200);
+      }
+      if (teachNow) {
+        pod.teach = false;
+        markSeedPodTutorial(state);
+        this.ui.toast('A seed-pod rolls in. Press Space to sidestep.', 'info', 2800);
+      }
+    } else if (phase === 'passed') {
+      if (pod.cued) {
+        pod.cued = false;
+        this.ui.pulseControl?.('evade', false);
+      }
+      if (!pod.dodged && !pod.bumped) {
+        pod.bumped = true;
+        this.audio.sfx?.('splash', {
+          intensity: 0.6,
+          caption: { text: 'The seed-pod bumps Purl’s boots and rolls on.', speaker: 'Environment', direction: null },
+        });
+        this.ui.toast('The seed-pod bumps your boots and rolls on.', 'info', 2200);
+      }
+    } else if (pod.cued && !pod.dodged) {
+      pod.cued = false;
+      this.ui.pulseControl?.('evade', false);
+    }
+    if (pod.x >= EVADE_MOMENT.endX) this.endSeedPod();
+  }
+
+  // A Space sidestep while the pod is live resolves the moment: the first
+  // clean dodge tucks a loose pocket-bean seed into the pouch.
+  resolveEvadeMoment() {
+    const pod = this.seedPod;
+    const state = this.state;
+    if (!pod || pod.dodged || !state) return false;
+    if (seedPodAtPlayer(pod, state.player.x, state.player.z) !== 'live') return false;
+    pod.dodged = true;
+    pod.cued = false;
+    this.ui.pulseControl?.('evade', false);
+    this.renderer?.purl?.hop?.();
+    if (!seedPodGiftGiven(state)) {
+      markSeedPodGift(state);
+      state.inventory.seeds.pocket_bean = (state.inventory.seeds.pocket_bean || 0) + 1;
+      this.audio.sfx?.('chime', {
+        caption: { text: 'Purl sidesteps the seed-pod. A pocket-bean seed pops loose.', speaker: 'Environment', direction: null },
+      });
+      this.ui.toast('Clean sidestep. A pocket-bean seed pops loose.', 'achievement', 3200);
+      this.syncRendererState(false);
+      this.scheduleSave(160);
+      this.updateHudNow(true);
+    } else {
+      this.audio.sfx?.('chime', {
+        caption: { text: 'Purl sidesteps the seed-pod.', speaker: 'Environment', direction: null },
+      });
+      this.ui.toast('Clean sidestep.', 'info', 1800);
+    }
+    return true;
+  }
+
+  // The kitchen-lantern comparison is introduced before its prompt can
+  // surprise anyone: on the first walk up to the lamp, one short card says what
+  // the pieced shutter is for and what is being compared (the kitchen lantern
+  // against the far-bank light). Shown once per journey while it is still
+  // uncompared; the lead and journal carry the same context afterwards.
+  maybeLampLead() {
+    const state = this.state;
+    if (!state || this.lampLeadShown || state.player.region !== 'station') return;
+    if (this.view !== 'play' || this.panelKind || this.buildMode || this.ui.isDialogueOpen()) return;
+    // Never interrupt the guided opening or a QA teleport: the card belongs to
+    // the actual kitchen-lamp comparison, once the opening is over and Purl
+    // has walked up to the lamp itself (not merely past the garden terrace).
+    if (openingGoal(state) || state.calendar.opening) return;
+    if (state.story?.V?.cursor > 0 || state.station.blinkCompared) return;
+    const lamp = this.renderer?.anchor?.('station', 'kitchenLamp');
+    if (!lamp) return;
+    if (Math.hypot(state.player.x - lamp.x, state.player.z - lamp.z) > 2.7) return;
+    this.lampLeadShown = true;
+    this.flushInput();
+    this.ui.showDialogue({
+      speaker: 'Kitchen lantern',
+      text: 'The far-bank light keeps blinking out of step. Close this lantern’s pieced shutter to compare the two signals.',
+    });
   }
 
   // ---------- Commands, dialogue and special panels ----------
 
-  async runCommand(command) {
-    if (!this.state) return { ok: false, reason: 'No journey is open.' };
+  // Dispatch one command and settle the renderer/save synchronously. Kept
+  // free of UI await points so the rest transition can run it while the screen
+  // is dark (see runCommand).
+  executeCommand(command) {
     if (!command.commandId) command.commandId = `cmd-${this.state.runId}-${this.state.commandCounters.total + 1}`;
     const result = dispatch(this.state, command, { allowDebug: this.state.settings.debug });
     if (result?.ok) {
@@ -1528,6 +1762,41 @@ class RainApp {
       this.scheduleSave(220);
     } else if (result?.reason) {
       this.audio.sfx?.('cancel');
+    }
+    return result;
+  }
+
+  async runCommand(command) {
+    if (!this.state) return { ok: false, reason: 'No journey is open.' };
+    // Sleeping at the shelter runs inside the full-screen rest transition:
+    // the screen darkens, the sun sets, the sleep command (morning state,
+    // renderer sync, save) runs while it is dark, then sunrise reveals the
+    // morning and the guide, toasts and morning dialogue follow afterwards.
+    // Quick non-sleep actions never animate.
+    const isRest = command.type === 'sleep'
+      || (command.type === 'interact' && command.choice === 'shelter_rest');
+    let result = null;
+    if (isRest) {
+      this.flushInput();
+      this.clearMoveTarget();
+      this.resting = true;
+      const mid = () => {
+        if (!result) result = this.executeCommand(command);
+        return result;
+      };
+      try {
+        if (typeof this.ui?.restTransition === 'function') await this.ui.restTransition(mid);
+        else await mid();
+      } catch (error) {
+        // A failed transition must never eat the rest command or strand the
+        // player in a dark overlay: run the sleep work if it has not run yet.
+        console.error('Rest transition error:', error);
+        if (!result) result = this.executeCommand(command);
+      } finally {
+        this.resting = false;
+      }
+    } else {
+      result = this.executeCommand(command);
     }
     await this.handleResult(result, { command });
     this.updateHudNow(true);
@@ -1619,6 +1888,7 @@ class RainApp {
     else if (name === 'shelter_name') view = renderShelterNamePanel(this.state);
     else if (name === 'kettle_meal') view = this.renderKettleMealPanel();
     else if (name === 'model_open') view = renderModelPanel(this.state);
+    else if (name === 'catch_tray') view = renderCatchTrayPanel(this.state);
     else if (name === 'summit_open') view = renderLastEveningPanel(this);
     else if (name === 'oru_pulse' || name === 'oru_complete') {
       this.pulsePhase = data.repeatPanel ? 2 : 1;
@@ -2964,7 +3234,14 @@ class RainApp {
     const fmt = (v) => `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
     this.ui.el['film-time'].textContent = `${fmt(t)} / 05:50`;
     this.ui.el['film-seek'].value = String(t);
-    this.ui.el['film-play'].innerHTML = icon(this.filmPlaying ? 'pause' : 'play');
+    // Rewrite the play/pause glyph only when the state changes. Running
+    // innerHTML every frame replaces the <svg> under the pointer between
+    // mousedown and mouseup, so real clicks on the icon were dropped.
+    const playIcon = this.filmPlaying ? 'pause' : 'play';
+    if (this.filmPlayIcon !== playIcon) {
+      this.filmPlayIcon = playIcon;
+      this.ui.el['film-play'].innerHTML = icon(playIcon);
+    }
     // Captions/voice are separate HTML layers and never enter clean captures.
     let caption = '';
     if (this.state.settings.captions) {

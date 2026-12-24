@@ -106,3 +106,52 @@ export const ANCHOR_FALLBACKS = {
 export function anchorsForRegion(region) {
   return ANCHOR_FALLBACKS[region] || {};
 }
+
+// Organic Inspect (C) moments around the Last Platform. Each is a landmark
+// Purl can look at closely with C (or the Inspect button) for a small finding:
+// the spot sits on the prop or ground feature itself, and `radius` is the reach
+// from which the Inspect button pulses and C reveals the note. Every spot is
+// placed where Purl can actually stand inside its reach (spots on props use a
+// reach wider than the collider). Findings are stored once each in
+// state.oneShots as 'inspect:<id>'.
+export const STATION_INSPECT_SPOTS = Object.freeze([
+  Object.freeze({
+    id: 'track_seam', x: -14.3, z: -0.45, radius: 2.2,
+    label: 'Worn track seam',
+    title: 'A warm seam in the rail',
+    note: 'Two rails meet a finger-width off true. Warmth rises from the gap, as if a train had only just passed.',
+    journal: 'Track seam: the rails sit a finger-width off true and stay warm.',
+  }),
+  Object.freeze({
+    id: 'clock', x: -9.9, z: 1.15, radius: 2.3,
+    label: 'The old station clock',
+    title: 'The minute hand hesitates',
+    note: 'At every hour the minute hand pauses, as if listening for the 18:12 bell before it moves on.',
+    journal: 'Station clock: the minute hand hesitates each hour, waiting for 18:12.',
+  }),
+  Object.freeze({
+    id: 'cairn', x: -13.75, z: 14.17, radius: 2.2,
+    label: 'Keeper’s cairn',
+    title: 'A cairn of pocket stones',
+    note: 'Seven small stones, one for each keeper before Purl. The top stone is worn smooth by a thumb.',
+    journal: 'Keeper’s cairn: seven pocket stones, one for every keeper before Purl.',
+  }),
+  Object.freeze({
+    id: 'name_sign', x: -1.6, z: 2.72, radius: 2.1,
+    label: 'The station name sign',
+    title: 'Painted twice, by two hands',
+    note: 'THE LAST PLATFORM was repainted over an older name. One letter of the first name still shows through the cream.',
+    journal: 'Name sign: THE LAST PLATFORM was painted over an older station name.',
+  }),
+  Object.freeze({
+    id: 'greenhouse_vine', x: 13.8, z: 8.45, radius: 3.5,
+    label: 'Greenhouse glass',
+    title: 'A leaf that leans to the lamp',
+    note: 'One vine inside the glass turns when the kitchen lantern’s shutter clicks, as if listening for an answer.',
+    journal: 'Greenhouse: one vine turns toward the kitchen lantern when its shutter clicks.',
+  }),
+]);
+
+export function inspectSpotFor(id) {
+  return STATION_INSPECT_SPOTS.find((spot) => spot.id === id) || null;
+}
