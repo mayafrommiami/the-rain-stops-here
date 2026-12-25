@@ -12,6 +12,7 @@ import { dressRegion } from './region-life.js';
 import { enlivenCreatures } from './creature-life.js';
 import { populateCompany } from './company.js';
 import { inDragonPond, dressStationWilds, WILD_TREES, STARTER_SQUARES } from './world-wilds.js';
+import { signPost } from './detail/common.js';
 
 const TAU = Math.PI * 2;
 const QUALITY_SCALE = Object.freeze({ low: 0.44, medium: 0.7, high: 1, ultra: 1.18 });
@@ -1726,6 +1727,31 @@ function makeNumberTileTexture(digit) {
   }
 }
 
+// Traces a lumpy hand-drawn disc so the painted route board carries no
+// compass-perfect circle or oval (the stop discs, pin and compass rose).
+function lumpyDisc(g, x, y, rx, ry, seed = 1) {
+  const pts = [];
+  for (let i = 0; i < 7; i += 1) {
+    const a = (i * Math.PI * 2) / 7 + 0.35 * seed;
+    const k = 1 + Math.sin(i * 2.3 + seed * 1.9) * 0.07;
+    pts.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k]);
+  }
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < 7; i += 1) {
+    const p0 = pts[(i + 6) % 7];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % 7];
+    const p3 = pts[(i + 2) % 7];
+    g.bezierCurveTo(
+      p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+      p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6,
+      p2[0], p2[1],
+    );
+  }
+  g.closePath();
+}
+
 function makeRouteBoardTexture() {
   if (typeof document === 'undefined') return null;
   try {
@@ -1789,8 +1815,11 @@ function makeRouteBoardTexture() {
     g.fillStyle = 'rgba(154,106,74,0.7)';
     for (const [dx, dy] of [[27, 27], [W - 27, 27], [27, H - 27], [W - 27, H - 27]]) { g.beginPath(); g.arc(dx, dy, 4.2, 0, TAU); g.fill(); }
 
-    // Nodes share the atlas layout percentages.
-    const NODE_POS = { station: [48, 55], ward: [22, 68], canopy: [29, 26], lungworks: [58, 21], salt: [78, 39], orchard: [84, 21], engine: [72, 72], sound: [14, 44], northIce: [17, 8], southCoast: [85, 84] };
+    // Stops for the painted board: each disc carries a small name label right
+    // underneath, so these sit a little differently from the atlas panel's
+    // wider paper slips to keep every name clear of its neighbours' discs,
+    // the "you are here" tag and the torn border.
+    const NODE_POS = { station: [48, 55], ward: [22, 68], canopy: [29, 26], lungworks: [58, 21], salt: [82, 48], orchard: [88, 14], engine: [72, 75], sound: [14, 40], northIce: [15, 8], southCoast: [88, 88] };
     const NODE_LABEL = { station: 'Last Platform', ward: 'Drowned Ward', canopy: 'Saffron Canopy', lungworks: 'Lungworks', salt: 'Salt Cathedral', orchard: 'Red Orchard', engine: 'Weather Engine', sound: 'Outer Sound', northIce: 'Lantern Pack', southCoast: 'Ember Coast' };
     const OPEN_NODES = new Set(['station', 'ward', 'canopy', 'lungworks']);
     const AX0 = 46, AX1 = W - 46, AY0 = 110, AY1 = H - 70;
@@ -1869,12 +1898,12 @@ function makeRouteBoardTexture() {
       const here = id === 'station';
       g.save();
       g.fillStyle = 'rgba(110,62,36,0.24)';
-      g.beginPath(); g.ellipse(x + 4, y + 5, 29, 23, 0, 0, TAU); g.fill();
+      lumpyDisc(g, x + 4, y + 5, 29, 23, 2); g.fill();
       g.fillStyle = open ? '#fffaf0' : '#e9dcc2';
       g.strokeStyle = here ? '#9c3f2a' : open ? '#a8792c' : 'rgba(108,92,74,0.75)';
       g.lineWidth = here ? 5 : 3.6;
       if (!open) g.setLineDash([6, 5]);
-      g.beginPath(); g.ellipse(x, y, 27, 21.5, 0, 0, TAU); g.fill(); g.stroke();
+      lumpyDisc(g, x, y, 27, 21.5, 1); g.fill(); g.stroke();
       g.restore();
       if (open) emblem(id, x, y, false);
       else {
@@ -1884,6 +1913,10 @@ function makeRouteBoardTexture() {
         g.restore();
       }
       g.font = `700 16px ${hand}`; g.textAlign = 'center'; g.textBaseline = 'top';
+      // A palm of parchment behind the letters keeps each name legible where
+      // a rail line or a neighbour's disc passes close by.
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(248,238,215,0.92)'; g.lineWidth = 5;
+      g.strokeText(NODE_LABEL[id], x, y + 24);
       g.fillStyle = open ? '#2c2016' : '#75695a';
       g.fillText(NODE_LABEL[id], x, y + 24);
     }
@@ -1893,9 +1926,9 @@ function makeRouteBoardTexture() {
       const [x, y] = P('station');
       g.save();
       g.fillStyle = '#ad563e'; g.strokeStyle = '#fff3d9'; g.lineWidth = 2.6;
-      g.beginPath(); g.arc(x + 38, y - 32, 12, 0, TAU); g.fill(); g.stroke();
+      lumpyDisc(g, x + 38, y - 32, 12, 11, 3); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(x + 31, y - 22); g.lineTo(x + 38, y - 9); g.lineTo(x + 45, y - 22); g.closePath(); g.fill();
-      g.fillStyle = '#fff3d9'; g.beginPath(); g.arc(x + 38, y - 32, 4.6, 0, TAU); g.fill();
+      g.fillStyle = '#fff3d9'; lumpyDisc(g, x + 38, y - 32, 4.6, 4.4, 4); g.fill();
       g.fillStyle = '#fbf0d8'; g.strokeStyle = '#ad563e'; g.lineWidth = 2.6;
       roundRectPath(g, x + 53, y - 44, 136, 26, 8); g.fill(); g.stroke();
       g.fillStyle = '#7f321e'; g.font = `700 16px ${hand}`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1908,9 +1941,9 @@ function makeRouteBoardTexture() {
       const cx = 76, cy = H - 84;
       g.save();
       g.fillStyle = 'rgba(251,241,218,0.8)'; g.strokeStyle = '#9a6a4a'; g.lineWidth = 3;
-      g.beginPath(); g.arc(cx, cy, 27, 0, TAU); g.fill(); g.stroke();
+      lumpyDisc(g, cx, cy, 27, 26, 5); g.fill(); g.stroke();
       g.strokeStyle = '#c09056'; g.lineWidth = 1.6; g.setLineDash([3, 4]);
-      g.beginPath(); g.arc(cx, cy, 21, 0, TAU); g.stroke(); g.setLineDash([]);
+      lumpyDisc(g, cx, cy, 21, 20.5, 6); g.stroke(); g.setLineDash([]);
       g.fillStyle = '#b5654a'; g.strokeStyle = '#7f4a33'; g.lineWidth = 1.8;
       g.beginPath(); g.moveTo(cx, cy - 26); g.lineTo(cx + 6, cy); g.lineTo(cx, cy + 26); g.lineTo(cx - 6, cy); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#e9c987'; g.beginPath(); g.moveTo(cx - 24, cy); g.lineTo(cx, cy - 6); g.lineTo(cx + 24, cy); g.lineTo(cx, cy + 6); g.closePath(); g.fill(); g.stroke();
@@ -2206,6 +2239,9 @@ function addStationCharm(ctx) {
   const lilacPale = new THREE.MeshStandardMaterial({ color: 0xdcc8f5, roughness: 0.7, emissive: 0x4c3c76, emissiveIntensity: 0.26 });
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: 0xffb04a, emissiveIntensity: 2.2, roughness: 0.3 });
   const mushroomCapRed = new THREE.MeshStandardMaterial({ color: 0xc9533c, roughness: 0.6, emissive: 0x4a1508, emissiveIntensity: 0.3 });
+  const blossomTex = makeBlossomDappleTexture(4411);
+  const charmCapTex = makeCapSpotTexture(4423);
+  lilac.map = blossomTex; lilacPale.map = blossomTex; mushroomCapRed.map = charmCapTex;
 
   const wisteriaStrand = (parent, x, y, z, len, n) => {
     ctx.cyl(0.018, 0.026, len, m.moss, x, y - len / 2, z, { parent, seg: 5, cast: false });
@@ -2373,6 +2409,83 @@ function stationCanvas(w, h, draw, o = {}) {
   } catch {
     return null;
   }
+}
+
+// ---- painted surfaces for the last flat-colour props -----------------------
+// Each map is kept close to white so the material's own colour still sets the
+// hue; the canvas adds grain, folds, rust and spots instead of an opaque fill.
+function makeClothGrainTexture(seed) {
+  return stationCanvas(256, 256, (g, W, H) => {
+    const rand = mulberry32(seed);
+    g.fillStyle = '#f6f1ea'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 44; i += 1) {                 // hanging folds
+      const x = rand() * W;
+      g.strokeStyle = i % 2 ? 'rgba(255, 246, 230, 0.30)' : 'rgba(66, 20, 8, 0.20)';
+      g.lineWidth = 3 + rand() * 10;
+      g.beginPath();
+      g.moveTo(x, -8);
+      g.bezierCurveTo(x + (rand() - 0.5) * 34, H * 0.35, x + (rand() - 0.5) * 34, H * 0.7, x + (rand() - 0.5) * 18, H + 8);
+      g.stroke();
+    }
+    for (let i = 0; i < 22; i += 1) {                 // sun-faded patches and old mends
+      g.fillStyle = i % 3 ? 'rgba(255, 238, 214, 0.14)' : 'rgba(70, 22, 10, 0.16)';
+      g.beginPath();
+      g.ellipse(rand() * W, rand() * H, 9 + rand() * 26, 6 + rand() * 13, rand() * 3, 0, TAU);
+      g.fill();
+    }
+  }, { repeat: [1, 1], anisotropy: 4 });
+}
+
+function makeRustedIronTexture(seed) {
+  return stationCanvas(256, 128, (g, W, H) => {
+    const rand = mulberry32(seed);
+    g.fillStyle = '#f2ece2'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 58; i += 1) {                 // streaks along the iron
+      const y = rand() * H;
+      g.strokeStyle = rand() > 0.45 ? 'rgba(92, 44, 20, 0.34)' : 'rgba(255, 230, 196, 0.34)';
+      g.lineWidth = 1 + rand() * 5;
+      g.beginPath();
+      g.moveTo(-10, y);
+      g.bezierCurveTo(W * 0.3, y + (rand() - 0.5) * 22, W * 0.7, y + (rand() - 0.5) * 22, W + 10, y + (rand() - 0.5) * 12);
+      g.stroke();
+    }
+    for (let i = 0; i < 46; i += 1) {                 // rust blooms
+      g.fillStyle = 'rgba(116, 52, 20, 0.30)';
+      g.beginPath();
+      g.ellipse(rand() * W, rand() * H, 2 + rand() * 8, 1.5 + rand() * 4, rand() * 3, 0, TAU);
+      g.fill();
+    }
+  }, { repeat: [3, 1], anisotropy: 4 });
+}
+
+function makeBlossomDappleTexture(seed) {
+  return stationCanvas(128, 128, (g, W, H) => {
+    const rand = mulberry32(seed);
+    g.fillStyle = '#f8f4ff'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 46; i += 1) {                 // petal dapples
+      g.fillStyle = i % 2 ? 'rgba(126, 96, 190, 0.34)' : 'rgba(255, 250, 255, 0.5)';
+      g.beginPath();
+      g.ellipse(rand() * W, rand() * H, 4 + rand() * 9, 3 + rand() * 7, rand() * 3, 0, TAU);
+      g.fill();
+    }
+  }, { repeat: [1, 1] });
+}
+
+function makeCapSpotTexture(seed) {
+  return stationCanvas(128, 128, (g, W, H) => {
+    const rand = mulberry32(seed);
+    g.fillStyle = '#fbf5ea'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 30; i += 1) {                 // pale warts and dark freckles
+      g.fillStyle = 'rgba(255, 248, 228, 0.75)';
+      g.beginPath();
+      g.ellipse(rand() * W, rand() * H, 3 + rand() * 6, 2.5 + rand() * 5, rand() * 3, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(80, 28, 14, 0.16)';
+      g.beginPath();
+      g.ellipse(rand() * W, rand() * H, 2 + rand() * 3, 1.5 + rand() * 2, rand() * 3, 0, TAU);
+      g.fill();
+    }
+  }, { repeat: [1, 1] });
 }
 
 function makeShingleTexture() {
@@ -3882,7 +3995,7 @@ function addPlanterSillBoxes(ctx, windows, parent) {
 function addKettleHouseDetails(ctx, kettle, face) {
   const m = ctx.materials;
   const dk = ctx.group('Kettle house detail', 0, 0, 0, kettle);
-  const roofTrim = new THREE.MeshStandardMaterial({ name: 'Kettle roof trim', color: 0x9a5642, roughness: 0.86, metalness: 0.02 });
+  const roofTrim = new THREE.MeshStandardMaterial({ name: 'Kettle roof trim', color: 0x9a5642, roughness: 0.86, metalness: 0.02, map: makeRustedIronTexture(3885) });
   const darkMat = new THREE.MeshStandardMaterial({ name: 'Kettle attic dark', color: 0x1c161c, roughness: 0.9 });
   // --- Roof: ridge caps, finials, gable barge boards, moss, weather marks ---
   for (let i = 0; i < 9; i += 1) {
@@ -4082,7 +4195,7 @@ function addRailwayOrganic(ctx) {
     }
   }
   // Rails: gently waving, rust-brown, with both far ends lifting and wandering.
-  const railMat = new THREE.MeshStandardMaterial({ name: 'Rusty rail iron', color: 0x7c4c3a, roughness: 0.58, metalness: 0.46 });
+  const railMat = new THREE.MeshStandardMaterial({ name: 'Rusty rail iron', color: 0x7c4c3a, roughness: 0.58, metalness: 0.46, map: makeRustedIronTexture(4085) });
   // The rails run exactly one loop tile (x -19..24) with the same waving
   // height at both ends, so the echo copy picks up where the last one stops
   // instead of bending apart at the seam.
@@ -4098,7 +4211,7 @@ function addRailwayOrganic(ctx) {
   const bent = ctx.tube(railPath(0.72, 1.3), 0.044, railMat, { parent: g, segments: 72, radial: 6, cast: true });
   ctx.tube(railPath(-0.72, -0.6), 0.044, railMat, { parent: g, segments: 72, radial: 6, cast: true });
   // A few rust-bright worn caps along the rails catch the sky.
-  const crownMat = new THREE.MeshStandardMaterial({ name: 'Rail worn crown', color: 0xb98a6a, roughness: 0.34, metalness: 0.7 });
+  const crownMat = new THREE.MeshStandardMaterial({ name: 'Rail worn crown', color: 0xb98a6a, roughness: 0.34, metalness: 0.7, map: makeRustedIronTexture(4101) });
   for (const [cx0, len, zOff, phase] of [[-17, 5, 0.72, 1.3], [-3, 6, 0.72, 1.3], [11, 5, 0.72, 1.3], [-11, 5, -0.72, -0.6], [6, 6, -0.72, -0.6], [18, 4, -0.72, -0.6]]) {
     const pts = [];
     for (let i = 0; i <= 4; i += 1) {
@@ -4502,8 +4615,8 @@ function addWildBeyondFence(ctx) {
     ctx.plant(fx, -0.07, fz, k, { parent: g, growth: 0.72 + (i % 4) * 0.1, scale: 0.78 + (i % 3) * 0.14, seed: 50 + i });
   }
   // ── Toadstools: cream and red caps, a few glowing teal ones ──
-  const capGlow = new THREE.MeshStandardMaterial({ name: 'Glow toadstool cap', color: 0x9fe6d4, emissive: 0x38bfa8, emissiveIntensity: 0.9, roughness: 0.5 });
-  const capRed = new THREE.MeshStandardMaterial({ name: 'Toadstool cap', color: 0xc65a40, roughness: 0.6, emissive: 0x3a1208, emissiveIntensity: 0.25 });
+  const capGlow = new THREE.MeshStandardMaterial({ name: 'Glow toadstool cap', color: 0x9fe6d4, emissive: 0x38bfa8, emissiveIntensity: 0.9, roughness: 0.5, map: makeCapSpotTexture(4505) });
+  const capRed = new THREE.MeshStandardMaterial({ name: 'Toadstool cap', color: 0xc65a40, roughness: 0.6, emissive: 0x3a1208, emissiveIntensity: 0.25, map: makeCapSpotTexture(4506) });
   const toadSpots = [[-17.3, 12.55, 1], [-12.9, 14.85, 0], [-10.4, 14.1, 1], [-7.8, 14.05, 0], [-5.4, 12.7, 1], [-0.6, 13.15, 0], [4.5, 14.2, 1], [7.9, 12.75, 0], [12.4, 13.25, 1], [16.2, 14.7, 0], [19.4, 13.1, 1], [-18.6, 14.7, 0], [1.4, 15.3, 1], [9.4, 15.0, 0], [-3.2, 15.4, 1], [-16.9, 15.6, 0], [-7.2, 21.4, 1], [11.6, 22.6, 0], [20.2, 22.2, 1], [-1.2, 24.4, 0], [15.4, 27.2, 1]];
   for (let ti = 0; ti < toadSpots.length; ti += 1) {
     const [tx, tz, glow] = toadSpots[ti];
@@ -5418,7 +5531,7 @@ function wardBlock(ctx) {
 
   // Orange curtain over the flooded building — full of movement.
   const curtain = ctx.group('Orange curtain', 8.2, 2.3, -5.55);
-  const curtainMat = new THREE.MeshStandardMaterial({ color: 0xee5128, emissive: 0x621505, emissiveIntensity: 0.5, roughness: 0.76, side: THREE.DoubleSide });
+  const curtainMat = new THREE.MeshStandardMaterial({ color: 0xee5128, emissive: 0x621505, emissiveIntensity: 0.5, roughness: 0.76, side: THREE.DoubleSide, map: makeClothGrainTexture(5417) });
   const curtainMesh = ctx.plane(2.2, 3.0, curtainMat, 0, 0, 0, { parent: curtain, cast: true, sx: 7, sy: 10 });
   const cp = curtainMesh.geometry.attributes.position;
   const cbase = new Float32Array(cp.count * 3);
@@ -5595,21 +5708,56 @@ function canopyBlock(ctx) {
   ctx.tube([[-27, 0.5, -5.8], [-15, 0.26, -3.8], [-5, 0.55, -4.8], [8, 0.3, -4.0], [27, 0.42, -6.0]], 0.32, surf.bark ?? m.woodDark, { segments: 66, radial: 8 });
   ctx.tube([[-26, 0.32, -7.0], [-10, 0.5, -6.3], [4, 0.18, -6.0], [16, 0.52, -5.4], [26, 0.3, -7.5]], 0.24, m.moss, { segments: 54, radial: 7 });
 
-  // Elevated broken viaduct: one clear gap and the living bridge occupying it.
-  const viaduct = ctx.group('Broken elevated viaduct', 0, 0.62, -0.9);
-  for (const [x, w] of [[-12.7, 11.2], [11.8, 11.8]]) {
+  // Elevated broken viaduct: the deck top stands at 2.2, level with the sleeping
+  // Bridle's own back (equator 2.23, top 2.94), so the creature spans the gap
+  // between the two broken ends and Purl can walk up the approach ramp, over
+  // its back and along the east deck (walkable links: open-world.js).
+  const viaduct = ctx.group('Broken elevated viaduct', 0, 1.82, -0.9);
+  // The east span's south parapet opens at the bridle descent stair (x 6.2).
+  const DESCENT_X = 6.2;
+  for (const [x, w, mouth] of [[-10.9, 14.8, null], [10.45, 14.5, DESCENT_X]]) {
+    const x0 = x - w / 2, x1 = x + w / 2;
     ctx.box(w, 0.48, 2.5, surf.masonry ?? m.stoneDark, x, 0, 0, { parent: viaduct });
     ctx.box(w + 0.15, 0.16, 2.7, m.brickDark, x, 0.30, 0, { parent: viaduct });
-    for (let i = -1; i <= 1; i++) addArch(ctx, x + i * 3.2, -2.9, 0.05, 2.1, 2.3, { parent: viaduct, material: m.brickDark, thick: 0.28 });
-    for (let s = -1; s <= 1; s += 2) ctx.box(w, 0.88, 0.13, m.brass, x, 0.78, s * 1.25, { parent: viaduct });
+    // Arch crowns tuck under the deck slab (top 2.12) so a walk along the deck passes no brick ring.
+    for (let i = -1; i <= 1; i++) addArch(ctx, x + i * 3.2, -3.2, 0.05, 2.1, 2.3, { parent: viaduct, material: m.brickDark, thick: 0.28 });
+    // North parapet runs the full span; the south parapet splits at the stair
+    // mouth so the east deck leads back down to the golden path.
+    ctx.box(w, 0.88, 0.13, m.brass, x, 0.78, -1.25, { parent: viaduct });
+    if (mouth === null) {
+      ctx.box(w, 0.88, 0.13, m.brass, x, 0.78, 1.25, { parent: viaduct });
+    } else {
+      const g0 = mouth - 1.3, g1 = mouth + 1.3;
+      ctx.box(g0 - x0, 0.88, 0.13, m.brass, (x0 + g0) / 2, 0.78, 1.25, { parent: viaduct });
+      ctx.box(x1 - g1, 0.88, 0.13, m.brass, (g1 + x1) / 2, 0.78, 1.25, { parent: viaduct });
+      for (const px of [g0, g1]) {
+        ctx.cyl(0.085, 0.105, 1.0, m.brass, px, 0.84, 1.25, { parent: viaduct, seg: 8 });
+        ctx.sphere(0.12, m.brass, px, 1.4, 1.25, { parent: viaduct, seg: 8 });
+      }
+    }
   }
-  // Jagged broken edge pieces.
-  for (const sx of [-6.8, 6.6]) {
+  // Brass handrails down the bridle descent stair, matching the parapets.
+  {
+    const rails = ctx.group('Bridle descent rails');
+    rails.userData.noBlocker = true;
+    const footZ = 3.9, headZ = -0.5, footY = 0.25, headY = 2.2;
+    const at = (z) => footY + (headY - footY) * ((footZ - z) / (footZ - headZ));
+    for (const side of [-1, 1]) {
+      const rx = DESCENT_X - 0.05 + side * 1.14;
+      for (const z of [3.6, 2.4, 1.2, 0.0]) {
+        ctx.cyl(0.055, 0.075, 0.95, m.brass, rx, at(z) + 0.45, z, { parent: rails, seg: 6, cast: false });
+        ctx.sphere(0.085, m.brass, rx, at(z) + 0.98, z, { parent: rails, seg: 7, cast: false });
+      }
+      ctx.tube([[rx, at(3.6) + 0.86, 3.6], [rx, at(2.4) + 0.86, 2.4], [rx, at(1.2) + 0.86, 1.2], [rx, at(0) + 0.86, 0]], 0.045, m.brass, { parent: rails, segments: 16, radial: 6, cast: false });
+    }
+  }
+  // Jagged broken edge pieces at the two gap mouths (x -3.5 and 3.2).
+  for (const sx of [-3.78, 3.48]) {
     ctx.box(0.75, 0.34, 1.0, surf.masonry ?? m.stoneDark, sx, 0.1, 0.25, { parent: viaduct, rot: [0, 0.25, 0.22] });
   }
-  // Exposed roots climb from the viaduct and become alternate lower path markers.
-  ctx.tube([[-6.5, -2.1, 0.6], [-5.6, -0.4, 0.8], [-6.3, 0.8, 1.25]], 0.19, surf.bark ?? m.woodDark, { segments: 18, radial: 7 });
-  ctx.tube([[6.6, -2.2, -0.4], [5.8, -0.2, 0.8], [6.4, 1.0, 1.1]], 0.17, surf.bark ?? m.woodDark, { segments: 18, radial: 7 });
+  // Exposed roots climb the two broken faces up to the raised deck.
+  ctx.tube([[-4.6, -0.1, 0.85], [-4.35, 1.1, 0.8], [-4.15, 2.12, 0.8]], 0.19, surf.bark ?? m.woodDark, { segments: 18, radial: 7 });
+  ctx.tube([[4.1, -0.1, 0.75], [3.9, 1.1, 0.7], [3.75, 2.1, 0.72]], 0.17, surf.bark ?? m.woodDark, { segments: 18, radial: 7 });
   ctx.box(11.2, 0.25, 1.45, m.moss, -11.7, -0.55, 3.7, { rot: [0, 0, 0] });
   ctx.box(11.1, 0.25, 1.45, m.moss, 11.2, -0.55, 3.7);
 
@@ -5660,6 +5808,11 @@ function canopyBlock(ctx) {
     bridle.userData.animate(t);
     bridle.position.y = 1.02 + Math.sin(t * 0.55 + 0.4) * 0.035;
   });
+  // Painted board at the foot of the approach ramp: names the living bridge
+  // and says plainly what the ramp is for.
+  const bridgeSign = signPost({ ctx, m }, { x: -2.05, z: 4.75, y: 0.2, rotY: 0.06, text: 'LIVING BRIDGE', sub: 'walk up its back', w: 1.72, h: 0.72, postH: 1.58 });
+  // The name-board test counts one "Painted sign:" per district; this is a local notice, so it carries its own name.
+  bridgeSign.name = 'Living bridge sign';
   // Fallen pod offering near the prints.
   ctx.sphere(0.46, m.leafGold, -8.6, 0.72, 4.0, { scale: [1.4, 0.75, 0.88], rot: [0.12, 0.3, 0.08], seg: 12 });
   ctx.torus(0.36, 0.055, m.brass, -8.15, 0.72, 4.0, { rot: [Math.PI / 2, 0, 0] });
@@ -5747,7 +5900,7 @@ function canopyBlock(ctx) {
 
   addAnchors(ctx, [
     ['prints', -10.5, 0.72, 4.2, 'Compressed moss impressions', 1.9],
-    ['bridle', -0.2, 1.35, 0.8, 'Bridle across the viaduct', 2.4],
+    ['bridle', -0.2, 1.35, 0.8, 'The living bridge', 2.4],
     ['refuge', 4.0, 1.05, 9.55, 'Canopy refuge', 2.0],
     ['fence', 2.7, 1.05, 5.95, 'Old boundary fence', 1.85],
     ['winch', 8.7, 1.2, 4.45, 'East span winch', 1.9],
@@ -6399,8 +6552,12 @@ function engineBlock(ctx) {
   ctx.box(42, 0.12, 18.5, m.violet, 0, 0.05, 0.2, { parent: deck });
   ctx.box(37, 0.10, 3.7, surf.timber ?? m.stonePale, 0, 0.12, 5.25, { parent: deck });
   for (let i = 0; i < 20; i++) ctx.box(0.38, 0.11, 4.0, i % 2 ? m.iron : m.brass, -18.2 + i * 1.92, 0.17, 5.2, { parent: deck, cast: false });
-  // Massive hydraulic ring.
-  const ring = ctx.group('District-sized ascent ring', 8.0, 5.8, -4.5);
+  // Massive hydraulic ring, resting on a low plinth on the plate. Its old
+  // centre at y 5.8 carried the bottom of the stone torus 0.6 under the deck,
+  // so the ring read as though it were sunk through the floor.
+  ctx.box(2.9, 0.06, 2.2, m.brass, 8.0, 0.15, -4.5, { parent: deck, cast: false });
+  ctx.box(2.6, 0.22, 1.9, surf.masonry ?? m.stoneDark, 8.0, 0.29, -4.5, { parent: deck });
+  const ring = ctx.group('District-sized ascent ring', 8.0, 7.06, -4.5);
   ctx.torus(5.75, 0.66, m.stoneDark, 0, 0, 0, { parent: ring, seg: 30 });
   ctx.torus(5.55, 0.16, m.brass, 0, 0, 0.45, { parent: ring, seg: 30 });
   ctx.torus(4.9, 0.12, m.coral, 0, 0, 0.35, { parent: ring, seg: 30 });
@@ -6433,14 +6590,21 @@ function engineBlock(ctx) {
   ctx.cyl(0.035, 0.055, 1.55, m.iron, -1.2, 0.9, -0.45, { parent: miniature, seg: 6 });
   ctx.torus(0.22, 0.045, m.brass, -1.2, 1.64, -0.45, { parent: miniature });
   ctx.box(2.7, 0.06, 0.11, m.iron, 0, 0.28, 0.44, { parent: miniature });
-  // Water-budget ribbon arriving from the Ward and splitting three ways.
-  const waterA = new THREE.MeshBasicMaterial({ color: 0x58c9c8, transparent: true, opacity: 0.72, depthWrite: false });
-  const waterB = new THREE.MeshBasicMaterial({ color: 0xf0c35a, transparent: true, opacity: 0.72, depthWrite: false });
-  const waterC = new THREE.MeshBasicMaterial({ color: 0x8fd79f, transparent: true, opacity: 0.72, depthWrite: false });
-  ctx.tube([[-23, 0.78, -2.0], [-17, 0.84, -1.0], [-11, 0.82, 0.4], [-4, 0.62, 0.3]], 0.22, waterA, { segments: 38, radial: 7, cast: false });
-  ctx.tube([[-4, 0.62, 0.3], [1.0, 0.58, -1.8], [5.0, 0.72, -3.2], [9.5, 0.84, -3.7]], 0.20, waterB, { segments: 24, radial: 7, cast: false });
-  ctx.tube([[-4, 0.62, 0.3], [-0.5, 0.52, 2.1], [3.0, 0.68, 3.4], [8.0, 0.78, 4.3]], 0.18, waterC, { segments: 24, radial: 7, cast: false });
-  ctx.tube([[-4, 0.62, 0.3], [-7.0, 0.56, 3.0], [-11, 0.62, 4.7]], 0.14, m.water, { segments: 20, radial: 6, cast: false });
+  // Water-budget channels: slim inlaid threads on the plate, arriving from the
+  // Ward side, running along the north edge of the lane and branching to the
+  // three basins. (They used to be thick floating tubes that crossed the lane
+  // at chest height, right across the view of the levers.)
+  const waterA = new THREE.MeshBasicMaterial({ color: 0x58c9c8, transparent: true, opacity: 0.9 });
+  const waterB = new THREE.MeshBasicMaterial({ color: 0xf0c35a, transparent: true, opacity: 0.9 });
+  const waterC = new THREE.MeshBasicMaterial({ color: 0x8fd79f, transparent: true, opacity: 0.9 });
+  const channels = ctx.group('Water budget channels', 0, 0, 0);
+  const CH = 0.405;   // plate top 0.36 plus half the thread
+  ctx.tube([[-22.6, 0.30, 0.5], [-20.6, 0.39, 1.6], [-16.4, CH, 2.55], [-11.0, CH, 2.75], [-4.4, CH, 2.75]], 0.048, waterA, { parent: channels, segments: 36, radial: 5, cast: false });
+  ctx.tube([[-9.4, CH, 2.75], [-9.4, CH, 3.3], [-9.4, 0.56, 3.56], [-9.4, 0.84, 3.82]], 0.04, waterC, { parent: channels, segments: 18, radial: 5, cast: false });
+  ctx.tube([[-4.4, CH, 2.75], [-4.4, CH, 3.3], [-4.4, 0.56, 3.56], [-4.4, 0.84, 3.82]], 0.04, waterB, { parent: channels, segments: 18, radial: 5, cast: false });
+  ctx.tube([[-4.4, CH, 2.75], [0.6, CH, 2.72], [3.4, CH, 2.75], [3.4, CH, 3.3], [3.4, 0.56, 3.56], [3.4, 0.84, 3.82]], 0.04, waterA, { parent: channels, segments: 26, radial: 5, cast: false });
+  for (const cx of [-9.4, -4.4]) ctx.cyl(0.11, 0.11, 0.05, m.brass, cx, CH + 0.03, 2.75, { parent: channels, seg: 10, cast: false });
+  for (const bx of [-9.4, -4.4, 3.4]) ctx.torus(0.08, 0.03, m.brass, bx, 0.855, 3.84, { parent: channels, seg: 10, cast: false, rot: [Math.PI / 2 - 0.9, 0, 0] });
   // Three hydraulic model basins.
   addWeatherBasin(ctx, -9.4, 4.9, waterC, 0.8);
   addWeatherBasin(ctx, -4.4, 4.9, waterB, 0.8);

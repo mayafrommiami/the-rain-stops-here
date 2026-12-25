@@ -50,6 +50,36 @@ function shared() {
   return SHARED;
 }
 
+// One tiny soft round sprite shared by every district's light dust. Without a
+// DOM (headless builds and tests) there is no texture and the points fall
+// back to plain additive dots.
+let DUST_TEX = null;
+let DUST_TEX_DONE = false;
+function dustTexture() {
+  if (DUST_TEX_DONE) return DUST_TEX;
+  DUST_TEX_DONE = true;
+  if (typeof document === 'undefined' || !document.createElement) return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const grad = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.32, 'rgba(255,250,235,0.62)');
+    grad.addColorStop(0.68, 'rgba(255,245,220,0.16)');
+    grad.addColorStop(1, 'rgba(255,245,220,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    DUST_TEX = tex;
+  } catch {
+    DUST_TEX = null;
+  }
+  return DUST_TEX;
+}
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -117,6 +147,7 @@ export function makeLife(ctx, spec, id) {
       return g;
     },
     animate(fn) { ctx.addAnimated(root, fn); return fn; },
+    _dustTexture: dustTexture,
     /** Deterministic random point in a rect, rejected when dfn(x,z) is true. */
     pick(rect, accept) {
       for (let i = 0; i < 24; i += 1) {
@@ -717,6 +748,66 @@ export function makeLife(ctx, spec, id) {
   /** Wrapper for the kit's existing drifting motes. */
   life.motes = (count, opts = {}) => ctx.fountainMotes(count, opts);
 
+  /**
+   * Floating light dust: a drifting cloud of soft glowing motes (golden
+   * pollen by day, lantern spores at dusk) above the district lane. Each mote
+   * wanders on its own slow sine path; reduced motion pins them still.
+   */
+  life.sparkleDust = (opts = {}) => {
+    const count = Math.max(4, Math.round((opts.count ?? 24) * (0.45 + q * 0.55)));
+    const parent = opts.parent ?? root;
+    const b = life.bounds || { minX: -18, maxX: 18, minZ: 2, maxZ: 10 };
+    const box = opts.box ?? {
+      minX: b.minX + 1.5, maxX: b.maxX - 1.5,
+      minZ: b.minZ + 0.6, maxZ: Math.min(b.maxZ + 2.2, b.minZ + 7.6),
+    };
+    const y0 = (opts.y ?? life.surfaceY ?? 0.4) + 0.35;
+    const height = opts.height ?? 3.1;
+    const colors = (opts.colors ?? [0xffe6a8, 0xfff3cf, 0xffd27a, 0xd8f2ff]).map((h) => new THREE.Color(h));
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const seeds = [];
+    for (let i = 0; i < count; i += 1) {
+      const x = box.minX + rand() * (box.maxX - box.minX);
+      const z = box.minZ + rand() * (box.maxZ - box.minZ);
+      const y = y0 + rand() * height;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+      const c = colors[Math.floor(rand() * colors.length)];
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      seeds.push({ x, y, z, ph: rand() * TAU, sp: 0.25 + rand() * 0.5, amp: 0.3 + rand() * 0.5 });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffffff, size: opts.size ?? 0.085, sizeAttenuation: true, transparent: true,
+      opacity: opts.opacity ?? 0.62, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexColors: true, toneMapped: false, fog: false,
+    });
+    const map = dustTexture();
+    if (map) { mat.map = map; mat.alphaTest = 0.01; mat.needsUpdate = true; }
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    points.renderOrder = 8;
+    parent.add(points);
+    life.animate((t, dt, state) => {
+      const still = Boolean(state?.settings?.reducedMotion);
+      const arr = geo.attributes.position;
+      for (let i = 0; i < seeds.length; i += 1) {
+        const sd = seeds[i];
+        if (still) { arr.setXYZ(i, sd.x, sd.y, sd.z); continue; }
+        arr.setXYZ(
+          i,
+          sd.x + Math.sin(t * sd.sp + sd.ph) * sd.amp,
+          sd.y + Math.sin(t * sd.sp * 0.7 + sd.ph * 2.1) * 0.28 + Math.sin(t * 0.23 + sd.ph) * 0.12,
+          sd.z + Math.cos(t * sd.sp * 0.8 + sd.ph * 1.3) * sd.amp * 0.8,
+        );
+      }
+      arr.needsUpdate = true;
+    });
+    return points;
+  };
+
   return life;
 }
 
@@ -746,6 +837,21 @@ export function dressRegion(ctx, id, spec) {
       } catch (err) {
         console.warn(`District detail for ${id} (extra) skipped:`, err);
       }
+    }
+    // A little drifting light dust above every district lane: the plates'
+    // floating pollen and lantern motes. Each district keeps its own glow
+    // palette so it never reads as the same sparkle in another place.
+    try {
+      const palette = {
+        ward: [0xd8fbff, 0xffe2b0, 0xbff1e6], canopy: [0xfff0b0, 0xffe08a, 0xf5c2ff],
+        lungworks: [0xffe08a, 0xffc86e, 0xd9c2ff], salt: [0xfff6dc, 0xcfeaff, 0xffe3c8],
+        orchard: [0xffd6a0, 0xfff0c8, 0xffb896], engine: [0xffe6a8, 0xbfd0ff, 0xffc278],
+        sound: [0xdff6ff, 0xffe0a8, 0xc6f4ff], northIce: [0xe6ecff, 0xcfe4ff, 0xffe6c8],
+        southCoast: [0xd9fff2, 0xffe2b0, 0xbff1e6],
+      };
+      life.sparkleDust({ colors: palette[id], count: 24 });
+    } catch (err) {
+      console.warn(`Dust for ${id} skipped:`, err);
     }
     return true;
   } catch (err) {

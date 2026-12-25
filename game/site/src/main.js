@@ -132,10 +132,8 @@ class RainApp {
     // Side of the obstacle a held key is currently sliding around (see
     // resolveStep's slideHint): { sign, dx, dz } for the heading that chose it.
     this.slideHint = null;
-    // One-time hints the first time Purl reaches either looping end of the
-    // Last Platform (the west arch / east end past the greenhouse), the
-    // kitchen lantern, an inspect spot, or an evade moment.
-    this.stationLoopCueShown = false;
+    // One-time hints the first time Purl reaches the kitchen lantern, an
+    // inspect spot, or an evade moment.
     this.lampLeadShown = false;
     this.inspectCueKey = null;
     this.inspectHintShown = new Set();
@@ -487,7 +485,6 @@ class RainApp {
     ensureOpening(state);
     ensureWaterState(state);
     this._openingLastStage = -1;
-    this.stationLoopCueShown = false;
     this.lampLeadShown = false;
     this.inspectCueKey = null;
     this.inspectHintShown = new Set();
@@ -911,7 +908,6 @@ class RainApp {
       } else {
         state.player.corridorLabel = enteredRegion ? null : world.nearestConnectionLabel(state.player.x, state.player.z);
       }
-      this.maybeStationLoopCue();
       this.maybeLampLead();
       this.updateInspectCue();
       this.updateEvadeMoment(dt);
@@ -958,25 +954,6 @@ class RainApp {
 
   openingAllows(feature) {
     return !this.state || openingFeature(this.state, feature);
-  }
-
-  // The Last Platform is a closed loop: both ends wrap to the exact mirrored
-  // spot on the other side, whichever districts are open. Say so once, in one
-  // short line, the first time Purl walks up to either end.
-  maybeStationLoopCue() {
-    const state = this.state;
-    if (!state || this.stationLoopCueShown || state.player.region !== 'station') return;
-    const { x, z } = state.player;
-    const band = { minX: -19, maxX: 24, minZ: -0.8, maxZ: 6.05 };
-    if (z < band.minZ - 0.05 || z > band.maxZ + 0.05) return;
-    const west = x <= band.minX + 1.6;
-    const east = x >= band.maxX - 1.6;
-    if (!west && !east) return;
-    this.stationLoopCueShown = true;
-    // Direction-neutral on purpose: after a wrap Purl is suddenly at the
-    // other arch, and the same toast is still on screen. Saying "west" or
-    // "east" here went stale the moment the seam crossed.
-    this.ui.toast('Platform end. Keep walking to loop around to the other side.', 'info', 3000);
   }
 
   // Advance the guided opening (see sim/opening.js) and celebrate each beat
@@ -1406,6 +1383,9 @@ class RainApp {
           detail: primary.detail,
         };
       }
+      // Every look and verb here has been read or done: the anchor rests
+      // instead of inviting Purl closer.
+      return { kind: 'none', spent: true, label: '', shortLabel: 'Use', glyph: '✦', enabled: false };
     }
     if (!openingDone(state) && !this.openingAllows('journal')) {
       // Before the route board unlocks the journal, point at the current
@@ -1526,6 +1506,8 @@ class RainApp {
       this.runCommand({ type: 'interact', anchor: ctx.anchorId, choice: ctx.action });
       return;
     }
+    // A spent anchor is right here; it simply has nothing left to show.
+    if (ctx.spent) return this.ui.toast('Nothing more to do here.', 'info', 2400);
     this.ui.toast('Walk closer to something first.', 'info', 2600);
   }
 
@@ -1582,7 +1564,8 @@ class RainApp {
       }
       return;
     }
-    this.ui.toast('Nothing in reach. Move closer.', 'info', 2300);
+    if (ctx.spent) this.ui.toast('Nothing more to look at here.', 'info', 2400);
+    else this.ui.toast('Nothing in reach. Move closer.', 'info', 2300);
   }
 
   evade() {

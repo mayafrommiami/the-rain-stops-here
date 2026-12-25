@@ -349,9 +349,12 @@ const PLANS = {
   wave: {
     // Wide enough to hold Purl at the basin and Oru and Spindle at the far
     // gallery together, which the old 34 degree lens cut off the right edge.
+    // Purl stands a step north of the summit rail (at 5.8 the rail crossed her
+    // body from this camera), and Oru stands in front of the side screen
+    // instead of inside the far-gallery chair.
     region: 'engine', lookAt: [8.6, 1.2, 5.5], cam: [8.0, 9.6, 17.5], fov: 40,
-    purl: { at: [5.9, 5.8], yaw: 0.4 },
-    residents: [{ id: 'oru', at: [16.3, 5.55] }, { id: 'spindle', at: [14.4, 5.25] }],
+    purl: { at: [5.9, 3.9], yaw: 0.4 },
+    residents: [{ id: 'oru', at: [15.3, 6.15] }, { id: 'spindle', at: [14.4, 5.25] }],
     drift: [-1.3, -0.2, -1.45],
   },
   'wide-route': {
@@ -427,6 +430,29 @@ function brushBackground(ctx, w, h, top = '#15223e', bottom = '#243955') {
   ctx.fillStyle = rgba; ctx.fillRect(0, 0, w, h);
 }
 
+// Traces an uneven closed loop where an oval would be, so the painted flowers
+// and their gaps never show compass-perfect circles. Seeded by `seed`.
+function traceLumpyOval(ctx, rx, ry, seed = 1) {
+  const n = 7;
+  const pts = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = (i * Math.PI * 2) / n + 0.4 * seed;
+    const k = 1 + Math.sin(i * 2.3 + seed * 1.7) * 0.09;
+    pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]);
+  }
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i += 1) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    ctx.bezierCurveTo(
+      p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+      p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6,
+      p2[0], p2[1],
+    );
+  }
+  ctx.closePath();
+}
+
 function drawStitchedFlower(ctx, x, y, s, missing = true) {
   ctx.save();
   ctx.translate(x, y);
@@ -435,15 +461,22 @@ function drawStitchedFlower(ctx, x, y, s, missing = true) {
   for (let i = 0; i < 6; i++) {
     if (missing && i === 4) continue;
     ctx.save(); ctx.rotate(i * Math.PI / 3);
+    // A petal is two uneven curves from base to tip, not a turned oval.
+    const w = s * (.18 + ((i * 37) % 5 - 2) * .011);
     ctx.beginPath();
-    ctx.ellipse(0, -s * .48, s * .18, s * .37, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, -s * .10);
+    ctx.bezierCurveTo(-w * 1.16, -s * .30, -w * 1.02, -s * .70, (i % 2 ? w * .12 : -w * .10), -s * .86);
+    ctx.bezierCurveTo(w * 1.06, -s * .66, w * 1.18, -s * .28, 0, -s * .10);
     ctx.stroke();
     ctx.restore();
   }
-  ctx.beginPath(); ctx.arc(0, 0, s * .12, 0, Math.PI * 2); ctx.fillStyle = '#e64632'; ctx.fill(); ctx.stroke();
+  traceLumpyOval(ctx, s * .12, s * .115, 3);
+  ctx.fillStyle = '#e64632'; ctx.fill(); ctx.stroke();
   if (missing) {
     ctx.fillStyle = 'rgba(12,18,35,.82)';
-    ctx.beginPath(); ctx.ellipse(s * .56, -s * .28, s * .12, s * .2, .5, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(s * .56, -s * .28); ctx.rotate(.5);
+    traceLumpyOval(ctx, s * .12, s * .2, 5); ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = '#e9bd63'; ctx.beginPath();
     ctx.moveTo(s * .72, s * .15); ctx.quadraticCurveTo(s * .98, s * .45, s * .83, s * .8); ctx.stroke();
   }
@@ -535,6 +568,32 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
   }
   if (line) ctx.fillText(line, x, y);
   return y;
+}
+
+// Floor height for a film actor. A downward probe against the set finds the
+// platform the actor really stands on: the Weather Engine's far gallery sits
+// 0.45 m above its nominal surface and the summit platform 0.38 m above it,
+// so actors placed at the flat surfaceY sank into those platforms. Transparent
+// overlays (glows, puddles) are ignored and a platform only counts if it is
+// within half a metre of the set's own surface.
+let filmFloorRay = null;
+export function filmFloorYAt(set, x, z, fallback = 0.2) {
+  const group = set?.group;
+  if (!group) return fallback;
+  const ray = filmFloorRay || (filmFloorRay = new THREE.Raycaster());
+  ray.near = 0;
+  ray.far = Infinity;
+  ray.set(new THREE.Vector3(x, fallback + 3.0, z), new THREE.Vector3(0, -1, 0));
+  const cap = fallback + 0.55;
+  let floor = null;
+  for (const hit of ray.intersectObject(group, true)) {
+    if (!hit.object.isMesh || !hit.object.material) continue;
+    const mats = Array.isArray(hit.object.material) ? hit.object.material : [hit.object.material];
+    if (mats.every((m) => m && m.transparent)) continue;
+    if (hit.point.y > cap || hit.point.y < fallback - 0.5) continue;
+    floor = floor === null ? hit.point.y : Math.max(floor, hit.point.y);
+  }
+  return floor === null ? fallback : floor;
 }
 
 export class FilmStage {
@@ -880,7 +939,14 @@ export class FilmStage {
     this.renderer.render(this.gradeScene, this.gradeCamera);
   }
 
-  actorPosition(set, target) {
+  floorYAt(set, x, z) {
+    const key = `${set?.group?.name || ''}:${x.toFixed(2)}:${z.toFixed(2)}`;
+    const cache = this._floorCache || (this._floorCache = new Map());
+    if (!cache.has(key)) cache.set(key, filmFloorYAt(set, x, z, set?.surfaceY ?? 0.2));
+    return cache.get(key);
+  }
+
+  actorPosition(set, target, probeFloor = false) {
     if (!target) return new THREE.Vector3(0, set.surfaceY ?? 0, 4);
     let x, z;
     if (target.at) { [x, z] = target.at; }
@@ -889,13 +955,17 @@ export class FilmStage {
       const off = target.offset || [0, 0];
       x = base.x + off[0]; z = base.z + off[1];
     }
-    return new THREE.Vector3(x, (set.surfaceY ?? 0.2) + 0.025, z);
+    const floor = probeFloor ? this.floorYAt(set, x, z) : (set.surfaceY ?? 0.2);
+    return new THREE.Vector3(x, floor + 0.025, z);
   }
 
   placeActors(set, plan) {
     for (const resident of this.residents.values()) resident.visible = false;
+    // Raised platforms (the Weather Engine's far gallery and summit) need the
+    // real floor under each actor, not the set's flat nominal surface.
+    const probeFloor = plan.region === 'engine';
     if (plan.purl) {
-      const p = this.actorPosition(set, plan.purl);
+      const p = this.actorPosition(set, plan.purl, probeFloor);
       this.purl.visible = true;
       this.purl.position.copy(p);
       this.purl.rotation.y = plan.purl.yaw || 0;
@@ -907,7 +977,7 @@ export class FilmStage {
       const resident = this.residents.get(item.id);
       if (!resident) continue;
       resident.visible = true;
-      resident.position.copy(this.actorPosition(set, item));
+      resident.position.copy(this.actorPosition(set, item, probeFloor));
       resident.rotation.y = item.yaw ?? 0.3;
       resident.userData.animate?.(0);
     }

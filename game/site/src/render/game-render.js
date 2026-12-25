@@ -101,6 +101,7 @@ export class GameRenderer {
     this.heroGroup.add(this.markerGroup);
     this.rain = null;
     this.motes = null;
+    this.bokeh = null;
     this.invariantRoot = new THREE.Group();
     this.invariantRoot.visible = false;
     this.scene.add(this.invariantRoot);
@@ -177,6 +178,8 @@ export class GameRenderer {
         uHorizon: { value: new THREE.Color('#d58f75') },
         uGlow: { value: new THREE.Color('#ffd799') },
         uTime: { value: 0 },
+        uSunDir: { value: new THREE.Vector3(-0.44, 0.79, 0.44).normalize() },
+        uStars: { value: 0 },
       },
       vertexShader: `
         varying vec3 vDir;
@@ -185,20 +188,82 @@ export class GameRenderer {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
+      // Painted sky: a warm horizon into a deep top, a soft sun halo on the
+      // side the key light comes from, two drifting layers of value-noise
+      // clouds tinted by the horizon glow, and pinprick stars once night has
+      // fallen (uStars and uSunDir are driven by lighting.js from the clock,
+      // the weather front and the live key-light direction).
       fragmentShader: `
         uniform vec3 uTop;
         uniform vec3 uHorizon;
         uniform vec3 uGlow;
+        uniform vec3 uSunDir;
         uniform float uTime;
+        uniform float uStars;
         varying vec3 vDir;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * valueNoise(p);
+            p = p * 2.03 + vec2(17.1, 9.2);
+            a *= 0.5;
+          }
+          return v;
+        }
         void main() {
-          float h = smoothstep(-0.08, 0.65, vDir.y);
+          vec3 d = normalize(vDir);
+          float h = smoothstep(-0.06, 0.62, d.y);
           vec3 col = mix(uHorizon, uTop, h);
-          float band = exp(-pow((vDir.y - 0.08) * 8.5, 2.0));
-          col += uGlow * band * 0.25;
-          float cloud = sin(vDir.x * 13.0 + uTime * 0.015 + sin(vDir.z * 7.0)) * 0.5 + 0.5;
-          cloud *= smoothstep(0.02, 0.4, vDir.y) * 0.14;
-          col = mix(col, vec3(0.65, 0.74, 0.78), cloud);
+          // Sun: a broad warm halo and a brighter heart, on the key-light side.
+          vec3 sun = normalize(uSunDir);
+          float sd = max(dot(d, sun), 0.0);
+          col += uGlow * pow(sd, 6.0) * 0.30;
+          col += uGlow * pow(sd, 60.0) * 0.55;
+          // Horizon glow band.
+          float hb = (d.y - 0.07) * 8.0;
+          col += uGlow * exp(-hb * hb) * 0.22;
+          // Painted cloud layers: warm low down near the horizon and the sun,
+          // cool higher up, with a bright painted rim on the densest cover.
+          float up = smoothstep(0.015, 0.22, d.y);
+          if (up > 0.001) {
+            vec2 uv = d.xz / (d.y + 0.34);
+            float n1 = fbm(uv * vec2(0.85, 1.25) + vec2(uTime * 0.010, 0.0));
+            float n2 = fbm(uv * vec2(1.9, 2.35) + vec2(uTime * 0.016 + 4.7, 2.3));
+            float cover = smoothstep(0.47, 0.80, n1 * 0.74 + n2 * 0.36) * up;
+            float low = 1.0 - smoothstep(0.06, 0.55, d.y);
+            vec3 warmCloud = mix(uGlow, uHorizon, 0.42);
+            vec3 coolCloud = mix(uHorizon, uTop, 0.55);
+            vec3 cc = mix(coolCloud, warmCloud, clamp(low * 0.85 + pow(sd, 2.0) * 0.8, 0.0, 1.0));
+            cc += uGlow * smoothstep(0.62, 0.85, n1 * 0.6 + n2 * 0.55) * 0.18;
+            col = mix(col, cc, cover * 0.78);
+          }
+          // Stars: faint pinpricks at night, hidden near the horizon.
+          if (uStars > 0.01) {
+            vec2 sp = d.xz / (d.y + 0.6) * 42.0;
+            vec2 cell = floor(sp);
+            vec2 f = fract(sp) - 0.5;
+            float rnd = hash21(cell);
+            float tw = 0.55 + 0.45 * sin(uTime * (1.2 + rnd * 2.2) + rnd * 31.0);
+            float star = step(0.991, rnd) * smoothstep(0.38, 0.04, length(f)) * tw;
+            col += vec3(0.82, 0.90, 1.0) * star * uStars * smoothstep(0.05, 0.30, d.y) * 0.85;
+          }
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -245,12 +310,36 @@ export class GameRenderer {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    // Soft round glows (the lighting rig's shared halo texture) instead of
+    // square points, so the dust reads as painted light at play distance.
+    const glow = this.lighting?.glowTexture?.() || null;
     const mat = new THREE.PointsMaterial({
-      color: '#ffd780', size: 0.085, transparent: true, opacity: 0.68,
+      color: '#ffd780', size: 0.1, transparent: true, opacity: 0.68,
       depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+      map: glow, alphaTest: glow ? 0.01 : 0, toneMapped: false,
     });
     this.motes = new THREE.Points(geo, mat);
     this.scene.add(this.motes);
+
+    // Soft drifting bokeh: a few larger, slower motes that catch the light at
+    // golden hour and dusk, like the plates' floating pollen and dust blooms.
+    const bokehCount = Math.max(12, Math.round(count * 0.22));
+    const bp = new Float32Array(bokehCount * 3);
+    for (let i = 0; i < bokehCount; i++) {
+      bp[i * 3] = Math.sin(i * 9.421 + 1.7) * 15;
+      bp[i * 3 + 1] = 0.45 + ((Math.sin(i * 17.3 + 0.6) * 0.5 + 0.5) * 3.4);
+      bp[i * 3 + 2] = Math.cos(i * 5.117 + 0.4) * 10 + 0.5;
+    }
+    const bgeo = new THREE.BufferGeometry();
+    bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+    const bmat = new THREE.PointsMaterial({
+      color: '#ffdf9e', size: 0.42, transparent: true, opacity: 0.22,
+      depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+      map: glow, alphaTest: glow ? 0.01 : 0, toneMapped: false,
+    });
+    this.bokeh = new THREE.Points(bgeo, bmat);
+    this.bokeh.renderOrder = 8;
+    this.scene.add(this.bokeh);
   }
 
   createTargetMarker() {
@@ -1307,6 +1396,7 @@ export class GameRenderer {
     if (this.rootActors) this.rootActors.visible = false;
     this.rain.visible = false;
     this.motes.visible = false;
+    if (this.bokeh) this.bokeh.visible = false;
     if (this.stationProps) this.stationProps.visible = false;
     if (this.farmGroup) this.farmGroup.visible = false;
     if (this.purl) this.purl.visible = false;
@@ -1332,6 +1422,7 @@ export class GameRenderer {
     if (this.farmGroup) this.farmGroup.visible = true;
     this.rain.visible = true;
     this.motes.visible = true;
+    if (this.bokeh) this.bokeh.visible = true;
     if (this.purl) this.purl.visible = true;
     if (this.purlGlow) this.purlGlow.visible = true;
     this.applyPalette(this.regionId);
@@ -1869,6 +1960,7 @@ export class GameRenderer {
     this.sky.position.set(state.player.x, 0, state.player.z);
     if (this.rain) this.rain.position.set(state.player.x, groundY, state.player.z);
     if (this.motes) this.motes.position.set(state.player.x, groundY, state.player.z);
+    if (this.bokeh) this.bokeh.position.set(state.player.x, groundY, state.player.z);
     // Flag cloth flutter.
     if (this.stationProps?.userData.cloth) {
       const cloth = this.stationProps.userData.cloth;
@@ -1918,6 +2010,7 @@ export class GameRenderer {
       pos.needsUpdate = true;
     }
     if (this.motes && !this.reducedMotion) this.motes.rotation.y = time * 0.012;
+    if (this.bokeh && !this.reducedMotion) this.bokeh.rotation.y = -time * 0.008;
     this.sky.material.uniforms.uTime.value = time;
     // Time-of-day + weather light rig, lantern halos/pools, mist shafts and
     // the grade overlay (also sets the motes tint/opacity and rain colour).

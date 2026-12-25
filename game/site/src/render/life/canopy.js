@@ -181,6 +181,17 @@ export default function dress(life) {
   const surf = (ctx._surfaces && ctx._surfaces[life.id]) || {};
   const pathY = 0.17;
   const groundY = -0.06;
+  // The Bridle ramp climbs from the golden path at (0.2, 4.5) to the living
+  // bridge's shoulder at (-0.15, -0.2). Its stone ribbon covers the
+  // understory, so nothing tall grows on the tread.
+  const rampX = (z) => 0.2 - 0.35 * (4.5 - z) / 4.7;
+  const onBridleRamp = (x, z, pad = 0.35) => z <= 4.7 && z >= -0.4 && Math.abs(x - rampX(z)) < 1.4 + pad;
+  // The bridle descent stair drops from the east deck (6.2, -0.5) to the path
+  // at (6.1, 3.9) (open-world.js canopy-bridle-east-stair): nothing tall grows
+  // on its tread either.
+  const descentX = (z) => 6.1 + 0.1 * (3.9 - z) / 4.4;
+  const onBridleDescent = (x, z, pad = 0.35) => z <= 4.2 && z >= -0.8 && Math.abs(x - descentX(z)) < 1.4 + pad;
+  const onAnyBridleStair = (x, z, pad = 0.35) => onBridleRamp(x, z, pad) || onBridleDescent(x, z, pad);
 
   // Palette: deep jungle greens, gold path-leaf tones and the violet twilight.
   const FERNS = [0x3f7a4a, 0x5f9a52, 0x2f5f44, 0x6f9a4a, 0x7a5ea8, 0x8aa84e];
@@ -207,6 +218,7 @@ export default function dress(life) {
     // border crowns at z >= 10.9; nothing solid crosses the walk edge.
     const z = z0 < 3.3 ? Math.min(z0, 2.05) : Math.max(z0, 10.9);
     if (life.inWalk(x, z, 0.5)) continue;
+    if (onAnyBridleStair(x, z)) continue;
     if (!free(life, x, z, 0.5)) continue;
     const s = 0.9 + rand() * 0.6;
     rosette(ferns, life, x, groundY, z, s * 1.15, 8 + Math.floor(rand() * 4), FERNS, 0.82);
@@ -262,6 +274,7 @@ export default function dress(life) {
     [-17.6, 11.2, 1.9], [-14.6, 11.7, 1.6], [-3.0, 11.4, 1.8], [8.4, 11.9, 1.9], [12.6, 11.9, 1.5], [15.8, 11.7, 1.9], [19.8, 11.3, 1.7],
   ];
   for (const [x, z, s] of giant) {
+    if (onAnyBridleStair(x, z)) continue;
     const a = rand() * TAU;
     bigLeaf.add(x, groundY, z, s, 0.5 + rand() * 0.45, a, BIGLEAF[Math.floor(rand() * BIGLEAF.length)], (rand() - 0.5) * 0.4);
     if (rand() < 0.7) bigLeaf.add(x + (rand() - 0.5) * 0.5, groundY, z + (rand() - 0.5) * 0.4, s * 0.75, 0.75 + rand() * 0.4, a + 1.2 + rand() * 1.4, BIGLEAF[Math.floor(rand() * BIGLEAF.length)], (rand() - 0.5) * 0.5);
@@ -310,14 +323,14 @@ export default function dress(life) {
   ];
   let seed = 0.3;
   for (const [x, z, s] of cups) {
-    if (life.inWalk(x, z, 0.6)) continue;
+    if (life.inWalk(x, z, 0.6) || onAnyBridleStair(x, z)) continue;
     if (!free(life, x, z, 0.5)) continue;
     glowCup(life, x, z, s, { seed: (seed += 1.7), cup: rand() < 0.5 ? 0x7f5fc0 : 0x6a4ea8 });
   }
 
   // 1f. Mushroom families: rings in the band and border, tiny ones on the strip.
   for (const [x, z, cap, n, s] of [[-17.0, 2.35, 0xc9573f, 4, 1.0], [-9.9, 2.85, 0xe2b04a, 3, 0.95], [5.0, 2.8, 0xc9573f, 4, 1.0], [15.6, 2.3, 0xb85c8f, 3, 0.95], [-13.4, 11.25, 0xd9814a, 4, 1.05], [7.8, 11.35, 0xc9573f, 3, 1.0], [17.6, 11.05, 0xe2b04a, 3, 0.95]]) {
-    if (!free(life, x, z, 0.5)) continue;
+    if (onAnyBridleStair(x, z) || !free(life, x, z, 0.5)) continue;
     for (let i = 0; i < n; i += 1) {
       const a = (i / n) * TAU + rand() * 0.4;
       life.mushroom(x + Math.cos(a) * 0.42, z + Math.sin(a) * 0.3, s * (0.9 + rand() * 0.35), { y: groundY, cap, count: 1 });
@@ -330,12 +343,12 @@ export default function dress(life) {
 
   // 1g. Mossy logs with bracket fungi.
   mossLog(life, -15.4, 2.05, 2.0, 0.24, 0.22, { cap: 0xc9573f });
-  mossLog(life, 8.2, 2.0, 1.75, 0.21, -0.3, { cap: 0xe2b04a });
+  mossLog(life, 9.7, 2.0, 1.75, 0.21, -0.3, { cap: 0xe2b04a });
   mossLog(life, -5.0, 11.35, 1.9, 0.22, 0.12, { cap: 0xb85c8f });
 
   // 1h. Two warm lanterns on crooked posts; one more unlit for rhythm.
-  for (const [x, z, lit, h] of [[-14.6, 2.85, true, 2.05], [5.6, 2.85, true, 2.0], [16.0, 2.75, false, 1.95], [-6.6, 11.9, false, 1.85]]) {
-    if (life.inWalk(x, z, 0.4) || !free(life, x, z, 0.5)) continue;
+  for (const [x, z, lit, h] of [[-14.6, 2.85, true, 2.05], [4.2, 2.85, true, 2.0], [16.0, 2.75, false, 1.95], [-6.6, 11.9, false, 1.85]]) {
+    if (life.inWalk(x, z, 0.4) || onAnyBridleStair(x, z) || !free(life, x, z, 0.5)) continue;
     ctx.cyl(0.06, 0.1, h, surf.timber ?? m.woodDark, x, groundY + h / 2, z, { seg: 6, rot: [0.04, 0, 0.05] });
     ctx.cyl(0.09, 0.13, 0.12, m.stoneDark, x, groundY + 0.06, z, { seg: 7 });
     life.lantern(x, z, { y: groundY + h - 0.05, color: 0xffd27a, light: lit, intensity: 1.25, distance: 7.5, height: 0.0, base: false });
@@ -343,19 +356,20 @@ export default function dress(life) {
 
   // ---- 2. Low shrub line along the north lip of the path -----------------
   for (const [x, z, s, berries] of [[-19.2, 2.45, 0.7, null], [-16.2, 2.5, 0.6, 0xffc94a], [-12.6, 2.45, 0.62, null], [-6.9, 2.5, 0.68, 0xff9a7a], [-2.9, 2.5, 0.6, null], [0.9, 2.45, 0.64, 0xffc94a], [4.4, 2.5, 0.62, null], [8.9, 2.5, 0.68, 0xffc94a], [12.2, 2.45, 0.6, null], [15.4, 2.5, 0.66, 0xff9a7a], [18.4, 2.45, 0.62, null], [21.0, 2.4, 0.6, 0xffc94a]]) {
-    if (life.inWalk(x, z, 0.95) || !free(life, x, z, 0.5)) continue;
+    if (life.inWalk(x, z, 0.95) || onAnyBridleStair(x, z) || !free(life, x, z, 0.5)) continue;
     life.bush(x, z, s, { y: groundY, berries, materials: [m.leaf, m.moss, m.leafGold ?? m.leaf] });
   }
-  // Creeping vines spilling off the south edge of the broken viaduct into the band.
-  for (const [x, len] of [[-16.6, 0.95], [-13.2, 0.7], [-9.6, 1.0], [7.4, 0.85], [10.8, 1.05], [14.4, 0.75], [16.8, 0.9]]) {
+  // Creeping vines spilling off the south edge of the raised viaduct (deck top
+  // 2.2) down into the band, ending near the rill.
+  for (const [x, len] of [[-16.6, 2.3], [-13.2, 2.0], [-9.6, 2.45], [7.4, 2.15], [10.8, 2.5], [14.4, 2.05], [16.8, 2.35]]) {
     if (Math.abs(x + 0.2) < 2.2) continue;
-    const top = [x, 1.02, 0.42];
-    const mid = [x + 0.18, 1.02 - len * 0.5, 0.55 + len * 0.2];
-    const low = [x + 0.3, 1.02 - len, 0.64 + len * 0.32];
+    const top = [x, 2.26, 0.42];
+    const mid = [x + 0.18, 2.26 - len * 0.5, 0.55 + len * 0.2];
+    const low = [x + 0.3, 2.26 - len, 0.64 + len * 0.32];
     ctx.tube([top, mid, low], 0.028, m.moss, { segments: 10, radial: 5, cast: false });
     for (let j = 0; j < 4; j += 1) {
       const k = 0.25 + j * 0.22;
-      const lx = x + 0.1 + k * 0.22, ly = 1.0 - k * len, lz = 0.5 + k * len * 0.28;
+      const lx = x + 0.1 + k * 0.22, ly = 2.24 - k * len, lz = 0.5 + k * len * 0.28;
       const lf = ctx.leaf(lx, ly, lz, j % 2 ? m.leaf : (m.leafGold ?? m.leaf), 0.42 + rand() * 0.2, [0, 0, 0]);
       lf.rotation.set(0.5 + (rand() - 0.5) * 0.5, (j % 2 ? 0.5 : -0.7) + rand() * 0.5, 0.5, 'YXZ');
     }
@@ -488,7 +502,10 @@ export default function dress(life) {
     // Background only: grown in the north understory behind the path (z < 2.6,
     // outside the walk band), with two taller ones back behind the viaduct for
     // depth. Never between the camera and the path.
-    for (const [x, z, s, gold] of [[-16.4, 0.5, 1.12, false], [-11.2, 1.1, 1.2, false], [-6.4, 0.4, 1.16, true], [4.6, 1.2, 1.22, false], [12.2, 2.3, 1.18, false], [19.4, 2.4, 1.12, false], [-14.6, -3.8, 1.34, false], [7.4, -4.0, 1.38, true]]) {
+    // The four parasols that stood in front of the gap and the east deck step
+    // back behind the raised viaduct (for depth) so the bridle, its broken
+    // ends and the keeper walking the east deck read from the golden path.
+    for (const [x, z, s, gold] of [[-16.4, 0.5, 1.12, false], [-11.2, 1.1, 1.2, false], [-7.2, 0.35, 1.16, true], [8.8, -4.4, 1.22, false], [15.2, -4.8, 1.18, false], [19.4, 2.4, 1.12, false], [-14.6, -3.8, 1.34, false], [7.4, -4.0, 1.38, true]]) {
       parasol(x, z, s, gold ? capGold : (rand() < 0.55 ? capViolet : capPale), gold);
     }
     life.animate((t) => {
@@ -629,6 +646,7 @@ export default function dress(life) {
     ];
     let ci = 0;
     for (const [x, z, s2] of spots) {
+      if (onAnyBridleStair(x, z)) continue;
       if (!free(life, x, z, 0.5)) continue;
       const capMat = capMats[ci % 3]; ci += 1;
       const h = 0.8 * s2 + rand() * 0.4 * s2;
@@ -702,7 +720,7 @@ export default function dress(life) {
     const marks = ctx.group('Canopy trail markers');
     marks.userData.noBlocker = true;
     const paint = life.mat(0xf2d98a, { flat: false, roughness: 0.7, emissive: 0x8a6a20, emissiveIntensity: 0.22 });
-    for (const [x, z, ry] of [[-16.0, 3.52, 0.2], [-0.9, 3.5, -0.15], [8.6, 3.55, 0.1], [18.2, 3.55, -0.25], [5.2, 6.98, 0.3]]) {
+    for (const [x, z, ry] of [[-16.0, 3.52, 0.2], [-2.25, 3.56, -0.15], [8.6, 3.55, 0.1], [18.2, 3.55, -0.25], [5.2, 6.98, 0.3]]) {
       if (!free(life, x, z, 0.25)) continue;
       ctx.cyl(0.045, 0.06, 0.86, surf.timber ?? m.woodDark, x, 0.15 + 0.43, z, { parent: marks, seg: 6, rot: [0.04, 0, (rand() - 0.5) * 0.1] });
       ctx.box(0.34, 0.22, 0.05, surf.timber ?? m.wood, x + 0.1, 0.15 + 0.78, z, { parent: marks, rot: [0, ry, -0.12] });

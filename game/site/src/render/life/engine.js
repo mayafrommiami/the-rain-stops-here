@@ -37,9 +37,9 @@ export default function dress(life) {
   };
 
   // ---- 1. cloud sea lapping the deck edges --------------------------------
-  const cloudLow = new THREE.MeshBasicMaterial({ color: 0xc9bfe8, transparent: true, opacity: 0.4, depthWrite: false });
-  const cloudMid = new THREE.MeshBasicMaterial({ color: 0xddd3f4, transparent: true, opacity: 0.34, depthWrite: false });
-  const cloudHigh = new THREE.MeshBasicMaterial({ color: 0xf0e9fb, transparent: true, opacity: 0.24, depthWrite: false });
+  const cloudLow = new THREE.MeshBasicMaterial({ color: 0xc9bfe8, transparent: true, opacity: 0.3, depthWrite: false });
+  const cloudMid = new THREE.MeshBasicMaterial({ color: 0xddd3f4, transparent: true, opacity: 0.25, depthWrite: false });
+  const cloudHigh = new THREE.MeshBasicMaterial({ color: 0xf0e9fb, transparent: true, opacity: 0.18, depthWrite: false });
   const cloudGroup = life.group('Cloud bank', ctx.root);
   const puffs = [];
   const puff = (x, y, z, sx, sy, sz, mat = cloudLow) => {
@@ -48,22 +48,25 @@ export default function dress(life) {
     mesh.renderOrder = 3;
     puffs.push({ mesh, x, ph: rand() * TAU });
   };
-  // billowy cumulus clusters: wide base, rounded shoulder, pale crown
-  const cluster = (x, z, s, mat = cloudLow) => {
-    puff(x, 0.05 + rand() * 0.08, z, 2.3 * s + rand() * 0.6, 0.5 * s, 1.1 * s, mat);
-    puff(x - 1.1 * s, 0.2 * s, z + 0.1, 1.5 * s, 0.62 * s, 0.9 * s, mat);
-    puff(x + 1.0 * s + rand() * 0.5, 0.24 * s, z + 0.05, 1.6 * s, 0.7 * s, 0.9 * s, mat);
-    if (rand() < 0.45) puff(x + 0.2 * s, 0.52 * s, z - 0.1, 1.15 * s, 0.56 * s, 0.7 * s, mat === cloudLow ? cloudMid : cloudHigh);
+  // billowy cumulus clusters: wide base, rounded shoulder, pale crown. Rows
+  // start beyond the balustrade's sightline (z 15.6+) so the sea reads as a
+  // cloud bank beyond the deck, not as pale blobs washed over the rail and
+  // the front corner of the deck.
+  const cluster = (x, z, s, mat = cloudLow, base = -0.07) => {
+    puff(x, base + 0.05 + rand() * 0.08, z, 2.3 * s + rand() * 0.6, 0.5 * s, 1.1 * s, mat);
+    puff(x - 1.1 * s, base + 0.2 * s, z + 0.1, 1.5 * s, 0.62 * s, 0.9 * s, mat);
+    puff(x + 1.0 * s + rand() * 0.5, base + 0.24 * s, z + 0.05, 1.6 * s, 0.7 * s, 0.9 * s, mat);
+    if (rand() < 0.45) puff(x + 0.2 * s, base + 0.52 * s, z - 0.1, 1.15 * s, 0.56 * s, 0.7 * s, mat === cloudLow ? cloudMid : cloudHigh);
   };
   for (let i = 0; i < 9; i += 1) {
     const x = -25 + i * 6.0;
-    cluster(x + (rand() - 0.5) * 1.8, 12.9 + rand() * 0.9, 0.95 + rand() * 0.4);
-    if (i % 3 === 0) cluster(x - 1.2 + rand() * 2, 15.2 + rand() * 1.3, 1.25 + rand() * 0.4, cloudMid);
+    cluster(x + (rand() - 0.5) * 1.8, 15.7 + rand() * 1.2, 0.9 + rand() * 0.35, cloudLow, -0.07);
+    if (i % 3 === 0) cluster(x - 1.2 + rand() * 2, 18.6 + rand() * 1.3, 1.15 + rand() * 0.35, cloudMid, -0.07);
   }
   for (let i = 0; i < 4; i += 1) {
     const z = -8 + i * 5.2;
-    cluster(-25.2 - rand() * 1.0, z + (rand() - 0.5), 0.85 + rand() * 0.3);
-    cluster(25.2 + rand() * 1.0, z + (rand() - 0.5), 0.85 + rand() * 0.3);
+    cluster(-25.6 - rand() * 1.0, z + (rand() - 0.5), 0.85 + rand() * 0.3, cloudLow, -0.07);
+    cluster(25.6 + rand() * 1.0, z + (rand() - 0.5), 0.85 + rand() * 0.3, cloudLow, -0.07);
   }
   life.animate((t) => {
     for (const p of puffs) {

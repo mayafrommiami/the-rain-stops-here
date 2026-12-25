@@ -57,6 +57,55 @@ function markDay(state, key) {
   state.oneShots[key] = state.calendar.day;
 }
 
+// ---------- the ruled catalogue: once per playthrough vs repeatable ----------
+// Pure looks and small inspections: once the keeper has read one, the option
+// retires for the rest of the save. Most of the game's interactive things sit
+// here. Practical loops and toggles stay open; everything else is already
+// one-shot by state (a repaired flag, a solved mosaic, a finished scene).
+export const ONCE_CHOICES = Object.freeze(new Set([
+  // station
+  'flag_inspect', 'cup_inspect', 'plant_inspect', 'plant_visit', 'gutter_inspect',
+  'hatch_listen', 'drawer_inspect', 'greenhouse_inspect', 'bench_inspect',
+  'lamp_inspect_quiet', 'calibration_inspect', 'beds_inspect',
+  // ward
+  'bell_inspect', 'ledge_inspect', 'stones_inspect', 'stones_wait', 'lift_inspect', 'tray_inspect',
+  // canopy
+  'prints_inspect', 'bridle_inspect', 'fence_inspect', 'winch_inspect', 'refuge_inspect',
+  'report_inspect',
+  // lungworks
+  'mine_inspect', 'rubbing_taken_inspect', 'rubbing_inspect', 'drum_inspect', 'heat_inspect',
+  // salt
+  'mosaic_inspect', 'echo_inspect', 'negative_inspect', 'salt_chair_inspect', 'salt_bench_inspect',
+  // orchard
+  'casts_inspect', 'tuner_inspect', 'field_bench_inspect', 'archive_drawer_inspect',
+  'stand_inspect', 'stand_inspect_after',
+  // engine
+  'gallery_inspect', 'gallery_inspect_empty', 'inspectors_inspect', 'oru_watch_visit',
+  // outer districts
+  'sound_inspect', 'north_inspect', 'south_inspect',
+]));
+
+// The choices that stay repeatable on purpose: resource loops, daily gifts,
+// the bowl, sleep, the basin model, aperture modes and the side screen, the
+// archive drawers and the feeding casts, and the information boards.
+export const REPEATABLE_CHOICES = Object.freeze(new Set([
+  'open_map', 'shop_open', 'frontier_open', 'small_stories_open',
+  'cup_refill', 'can_refill_gutter', 'plant_care',
+  'kettle_meal', 'shelter_rest',
+  'ward_gather', 'rill_weather', 'rill_chat', 'migration_wait',
+  'model_open', 'mode_lens', 'mode_irrigation', 'mode_manual', 'raise_screen',
+  'casts_fit', 'drawer_open_archive',
+]));
+
+// bench_inspect names three different station spots (the keeper room door,
+// the bench nook and the teaching bench), so that one retires per anchor.
+const ANCHOR_KEYED_ONCE = new Set(['bench_inspect']);
+function onceChoiceKey(region, anchor, choice) {
+  return ANCHOR_KEYED_ONCE.has(choice)
+    ? `seen:${region}:${anchor}:${choice}`
+    : `seen:${region}:${choice}`;
+}
+
 function addItem(state, id, n = 1) {
   state.inventory.items[id] = Math.max(0, (state.inventory.items[id] || 0) + n);
 }
@@ -108,7 +157,6 @@ export function availableInteractions(state, region, anchor) {
   const list = [];
   const add = (id, label, detail = '', enabled = true, reason = '') =>
     list.push({ id, label, detail, enabled, reason: enabled ? '' : reason });
-
   if (region === 'station') {
     if (a === 'flag') {
       if (state.engine.lastEveningBegun && !state.engine.finalCommitted) {
@@ -384,9 +432,11 @@ export function availableInteractions(state, region, anchor) {
       }
     } else if (a === 'bench') {
       if (state.story.IV.cursor === 2) {
-        add('field_brush', 'Try a dry brush', 'Pollen moves, but no fruit sets.');
-        add('field_moth', 'Offer the flower to a moth', 'Watch how close the living visitor can reach.');
-        add('field_slide', 'Compare the newest slide', 'One wrong mark repeats in every surviving clone.');
+        // Each field test runs once: a test already on the bench slate is no
+        // longer offered, and two distinct tests finish the scene.
+        if (!state.orchard.fieldTests.includes('brush')) add('field_brush', 'Try a dry brush', 'Pollen moves, but no fruit sets.');
+        if (!state.orchard.fieldTests.includes('moth')) add('field_moth', 'Offer the flower to a moth', 'Watch how close the living visitor can reach.');
+        if (!state.orchard.fieldTests.includes('slide')) add('field_slide', 'Compare the newest slide', 'One wrong mark repeats in every surviving clone.');
       } else add('field_bench_inspect', 'Inspect the field bench', 'Brush dust, a slide, one missing curve in clay.');
     } else if (a === 'drawers') {
       if (state.story.IV.cursor === 3) {
@@ -403,7 +453,7 @@ export function availableInteractions(state, region, anchor) {
         const laterMorning = state.calendar.day > (state.story.IV.scenes.IV5?.day || state.calendar.day);
         if (returned) add('stand_inspect_after', 'Inspect the stand', 'A lived-in pot, a lamp and the shape of one choice.');
         else if (laterMorning) add('stand_visit', 'Return to the stand', 'The choice you made is still visible.');
-        else add('stand_visit', 'Visit the stand', 'The choice you made is still visible.');
+        else if (!onceDone(state, 'orchard:stand-visit-day')) add('stand_visit', 'Visit the stand', 'The choice you made is still visible.');
       } else add('stand_inspect', 'Inspect the empty stand', 'A pot, a lamp, a space the size of one bloom.');
     }
   } else if (region === 'engine') {
@@ -479,7 +529,8 @@ export function availableInteractions(state, region, anchor) {
       }
     }
   }
-  return list;
+  // Once-only looks retire after they have been read (see ONCE_CHOICES).
+  return list.filter((o) => !(ONCE_CHOICES.has(o.id) && onceDone(state, onceChoiceKey(region, a, o.id))));
 }
 
 export function primaryInteraction(state, region, anchor) {
@@ -623,6 +674,20 @@ export function dispatch(state, command, context = {}) {
 }
 
 function handleInteract(state, anchor, choice, payload, context) {
+  const region = state.player.region;
+  if (choice && ONCE_CHOICES.has(choice)) {
+    const key = onceChoiceKey(region, anchor, choice);
+    if (onceDone(state, key)) {
+      return { ok: false, reason: 'You have already had a good look at this.', events: [] };
+    }
+    const result = handleInteractChoice(state, anchor, choice, payload, context);
+    if (result && result.ok) markOnce(state, key);
+    return result;
+  }
+  return handleInteractChoice(state, anchor, choice, payload, context);
+}
+
+function handleInteractChoice(state, anchor, choice, payload, context) {
   const region = state.player.region;
   const opts = availableInteractions(state, region, anchor);
   if (!choice) {
@@ -1018,6 +1083,15 @@ function handleInteract(state, anchor, choice, payload, context) {
     if (anchor === 'stones' && (choice === 'stones_inspect' || choice === 'stones_wait')) {
       return finishResult(state, true, [], { dialogue: { speaker: null, text: choice === 'stones_inspect' ? 'Black pebbles hold the count. A tile crab watches from the shallows.' : 'Black pebbles wait beside the water. Fen will come to count them.' } });
     }
+    if (choice === 'bell_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The chipped glass tongue rings the same interval, one chip short of whole.' } });
+    }
+    if (choice === 'ledge_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A lamp, three exits and one small object Fen moved in themselves.' } });
+    }
+    if (choice === 'lift_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The dial turns a second groove. Cloth or borrowed glass sits in the seat.' } });
+    }
     if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Blue water moves light across the soffit. Something answers the wall.' } });
   }
@@ -1121,6 +1195,21 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (anchor === 'bridle' && choice === 'bridle_inspect') {
       return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The fronds rest. Every false foot taps once in a while.' } });
+    }
+    if (choice === 'prints_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Three layers of moss prints overlap. The oldest are the deepest.' } });
+    }
+    if (choice === 'fence_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A leaf boat’s dry track still crosses. Every post has been mended.' } });
+    }
+    if (choice === 'winch_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The model girder lowers when the piston turns. The counterweight waits its half.' } });
+    }
+    if (choice === 'refuge_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A dry hollow above the crossing. Ropes and old leaves keep the rain out.' } });
+    }
+    if (choice === 'report_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Clay pages hold the pressure of many feet, counted low and left to dry.' } });
     }
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Leaf backs turn violet. Above, a hundred tiny feet step together.' } });
   }
@@ -1229,6 +1318,18 @@ function handleInteract(state, anchor, choice, payload, context) {
       state.home.loanRegistry.pavilion = { rope: 4, brace: 1, reclaimable: true };
       return finishResult(state, true, [emit(state, 'public_service', { service: 'pavilion' }), emit(state, 'resident_project', { project: 'pavilion' })], { dialogue: { speaker: null, text: 'A roof rises on loan ropes. It seats travelers, no residents needed.' } });
     }
+    if (choice === 'mine_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Violet stone, a gold arc and more ore waiting below the split.' } });
+    }
+    if (choice === 'rubbing_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The seam is whole. The diagram stays locked inside the ore.' } });
+    }
+    if (choice === 'drum_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The stencil snaps to 0.625 m on three linked terraces. The drum is empty and dry.' } });
+    }
+    if (choice === 'heat_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Warm air runs under the beds and on to the archive pump.' } });
+    }
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The Lungworks breathes in. Three small vanes on the wall answer it.' } });
   }
 
@@ -1317,8 +1418,11 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (['field_brush', 'field_moth', 'field_slide'].includes(choice)) {
       const test = choice.replace('field_', '');
+      if (state.orchard.fieldTests.includes(test)) {
+        return finishResult(state, false, [], { reason: 'That test is already written on the bench slate.' });
+      }
       if (state.story.IV.cursor === 2) {
-        if (!state.orchard.fieldTests.includes(test)) state.orchard.fieldTests.push(test);
+        state.orchard.fieldTests.push(test);
         const evs = [emit(state, 'field_test', { test })];
         if (state.orchard.fieldTests.length >= 2) {
           const done = complete(state, 'IV3', state.orchard.fieldTests.join('+'), { tests: [...state.orchard.fieldTests] });
@@ -1362,10 +1466,24 @@ function handleInteract(state, anchor, choice, payload, context) {
         markOnce(state, 'orchard:stand-return');
         return finishResult(state, true, [emit(state, 'return_to_stand', { disposition: state.orchard.disposition })], { dialogue: { speaker: null, text: 'By morning the stand shows your choice. The left side stayed dark.' } });
       }
+      // The day of the choice reads once; the later-morning return above has its own line.
+      if (onceDone(state, 'orchard:stand-visit-day')) {
+        return finishResult(state, false, [], { reason: 'The pot and the empty outline are just as you left them. Come back in the morning.' });
+      }
+      markOnce(state, 'orchard:stand-visit-day');
       return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The pot and the empty outline remain exactly where you left them.' } });
     }
     if (choice === 'stand_inspect_after' || choice === 'stand_inspect') {
       return finishResult(state, true, [], { dialogue: { speaker: null, text: choice === 'stand_inspect_after' ? 'A lived-in pot, a lamp and the shape of one choice.' : 'A pot, a lamp, a space the size of one bloom.' } });
+    }
+    if (choice === 'casts_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Three mouths fit the trays. The fourth hollow has no match in the rack.' } });
+    }
+    if (choice === 'field_bench_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Brush dust, a glass slide and one missing curve pressed in clay.' } });
+    }
+    if (choice === 'archive_drawer_inspect') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Hundreds of lids, each a slightly different mouth, every drawer shut.' } });
     }
   }
 
@@ -1446,6 +1564,9 @@ function handleInteract(state, anchor, choice, payload, context) {
     }
     if (choice === 'gallery_inspect_empty') {
       return finishResult(state, true, [], { dialogue: { speaker: null, text: 'A maintenance lift offers a safer way up to the far gallery.' } });
+    }
+    if (choice === 'oru_watch_visit') {
+      return finishResult(state, true, [], { dialogue: { speaker: null, text: 'One patch of shade follows the roots, always a breath behind the flag.' } });
     }
     if (choice === 'return_final_evening') {
       if (!state.engine.lastEveningBegun || state.engine.finalCommitted) {

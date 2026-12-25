@@ -136,7 +136,12 @@ function brushCanvas(ctx, size, base, accent, seed, mode = 'daub') {
   ctx.lineJoin = 'round';
 
   // Broad overlapping pigment planes keep the surface painterly at play distance.
-  const daubs = mode === 'grain' ? 150 : 95;
+  // Three dabs per surface: the accent, a middle mix, and a warm (wood, tile,
+  // moss, brass) or cool (stone, cloth, water, leaves) highlight so the brush
+  // work carries the warm/cool shimmer of the plates instead of one flat tone.
+  const daubs = mode === 'grain' ? 150 : 105;
+  const warmTone = mode === 'tile' || mode === 'wood' || mode === 'moss' || mode === 'grain';
+  const liftTone = warmTone ? 0xffd9a6 : 0x7fa7cf;
   for (let i = 0; i < daubs; i++) {
     const x = rand() * size;
     const y = rand() * size;
@@ -145,7 +150,9 @@ function brushCanvas(ctx, size, base, accent, seed, mode = 'daub') {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate((rand() - 0.5) * (mode === 'grain' ? 0.18 : 1.2));
-    ctx.fillStyle = rgba(rand() > 0.42 ? accent : colorMix(accent, base, 0.45), 0.04 + rand() * 0.13);
+    const pick = rand();
+    const tone = pick > 0.72 ? accent : pick > 0.44 ? colorMix(accent, base, 0.45) : colorMix(accent, liftTone, 0.5);
+    ctx.fillStyle = rgba(tone, 0.05 + rand() * 0.16);
     ctx.beginPath();
     ctx.ellipse(0, 0, w, h, 0, 0, TAU);
     ctx.fill();
@@ -403,6 +410,51 @@ function buildFlagTexture() {
  * Shared palette of painterly standard/physical materials.
  * Textures are canvas-generated at call time, so importing in Node is safe.
  */
+// Near-white weave, leather and hair maps for the character: they multiply the
+// material colour, so Purl keeps the model-plate palette while coat, petals,
+// leather and skin carry painted grain instead of flat opaque fills.
+function purlGrainTexture(seed, kind) {
+  return canvasTexture(128, (c, s) => {
+    const rand = mulberry32(seed);
+    c.fillStyle = '#f5f1ea';
+    c.fillRect(0, 0, s, s);
+    if (kind === 'weave') {
+      for (let i = 0; i < 90; i += 1) {
+        const y = rand() * s;
+        c.strokeStyle = i % 2 ? 'rgba(255, 255, 255, 0.28)' : 'rgba(62, 44, 30, 0.14)';
+        c.lineWidth = 1 + rand() * 1.8;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.bezierCurveTo(s * 0.3, y + (rand() - 0.5) * 5, s * 0.7, y + (rand() - 0.5) * 5, s, y + (rand() - 0.5) * 3);
+        c.stroke();
+      }
+    } else if (kind === 'hair') {
+      for (let i = 0; i < 70; i += 1) {
+        const x = rand() * s;
+        c.strokeStyle = i % 2 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(140, 96, 44, 0.16)';
+        c.lineWidth = 1 + rand() * 1.4;
+        c.beginPath();
+        c.moveTo(x, -4);
+        c.bezierCurveTo(x + (rand() - 0.5) * 14, s * 0.35, x + (rand() - 0.5) * 14, s * 0.7, x + (rand() - 0.5) * 8, s + 4);
+        c.stroke();
+      }
+    } else {
+      for (let i = 0; i < 90; i += 1) {
+        c.fillStyle = i % 3 ? 'rgba(255, 246, 232, 0.22)' : 'rgba(112, 72, 40, 0.10)';
+        c.beginPath();
+        c.ellipse(rand() * s, rand() * s, 2 + rand() * 6, 1.5 + rand() * 4, rand() * 3, 0, TAU);
+        c.fill();
+      }
+    }
+    for (let i = 0; i < 70; i += 1) {                 // fine pore speckle everywhere
+      c.fillStyle = 'rgba(90, 70, 50, 0.08)';
+      c.beginPath();
+      c.ellipse(rand() * s, rand() * s, 0.9 + rand() * 1.2, 0.8 + rand() * 1, rand() * 3, 0, TAU);
+      c.fill();
+    }
+  });
+}
+
 export function createPainterlyMaterials(opts = {}) {
   const seed = opts.seed ?? 612;
   const detail = opts.detail ?? true;
@@ -418,10 +470,17 @@ export function createPainterlyMaterials(opts = {}) {
     soil: canvasTexture(256, (c, s) => brushCanvas(c, s, '#3f302d', '#855f45', seed + 9, 'moss')),
     water: canvasTexture(256, (c, s) => brushCanvas(c, s, '#1f6676', '#8ed7cf', seed + 10, 'water')),
     pearl: canvasTexture(256, (c, s) => brushCanvas(c, s, '#b9a6cc', '#f7e7d6', seed + 11, 'daub')),
+    // Near-white mottles for the district palette colours that used to be flat
+    // fills: the material colour still sets the hue, the canvas adds snow
+    // drifts, coral pores, jade dapple and sulfur crust.
+    snow: canvasTexture(256, (c, s) => brushCanvas(c, s, '#eef0f6', '#ffffff', seed + 12, 'daub')),
+    coral: canvasTexture(256, (c, s) => brushCanvas(c, s, '#f4ece8', '#ffffff', seed + 13, 'daub')),
+    jade: canvasTexture(256, (c, s) => brushCanvas(c, s, '#edf5ef', '#ffffff', seed + 14, 'moss')),
+    sulfur: canvasTexture(256, (c, s) => brushCanvas(c, s, '#f6f0e2', '#fffbe8', seed + 15, 'daub')),
     flag: buildFlagTexture(),
   };
   if (!detail) {
-    for (const key of ['tile', 'stone', 'brick', 'moss', 'wood', 'cloth', 'leaf', 'brass', 'soil', 'pearl']) tex[key] = null;
+    for (const key of ['tile', 'stone', 'brick', 'moss', 'wood', 'cloth', 'leaf', 'brass', 'soil', 'pearl', 'snow', 'coral', 'jade', 'sulfur']) tex[key] = null;
   }
 
   const std = (name, params) => {
@@ -534,7 +593,7 @@ export function createPainterlyMaterials(opts = {}) {
     glow: new THREE.MeshBasicMaterial({ name: 'Luminous Core', color: 0xffd36a }),
     glowCool: new THREE.MeshBasicMaterial({ name: 'Luminous Water', color: 0x7ce9da }),
     snow: std('Blue Snow', {
-      color: 0xe4e8ff, roughness: 0.72, metalness: 0.02, emissive: 0x24264b, emissiveIntensity: 0.18,
+      color: 0xe4e8ff, map: tex.snow ?? null, roughness: 0.72, metalness: 0.02, emissive: 0x24264b, emissiveIntensity: 0.18,
     }),
     ice: new THREE.MeshPhysicalMaterial({
       name: 'Sea Ice', color: 0x9aabed, roughness: 0.2, transparent: true, opacity: 0.72,
@@ -544,16 +603,16 @@ export function createPainterlyMaterials(opts = {}) {
       color: 0xffeae0, map: tex.stone, roughness: 0.58,
     }),
     coral: std('Coral Red', {
-      color: 0xff9074, roughness: 0.64, emissive: 0x5a1710, emissiveIntensity: 0.32,
+      color: 0xff9074, map: tex.coral ?? null, roughness: 0.64, emissive: 0x5a1710, emissiveIntensity: 0.32,
     }),
     jade: std('Orchard Jade', {
-      color: 0x8aebbd, roughness: 0.58, emissive: 0x103a2e, emissiveIntensity: 0.16,
+      color: 0x8aebbd, map: tex.jade ?? null, roughness: 0.58, emissive: 0x103a2e, emissiveIntensity: 0.16,
     }),
     violet: std('Violet Stone', {
       color: 0xb6a2ea, map: tex.stone, roughness: 0.64,
     }),
     sulfur: std('Sulfur Light', {
-      color: 0xffdd63, emissive: 0xc78b1f, emissiveIntensity: 1.0, roughness: 0.44,
+      color: 0xffdd63, map: tex.sulfur ?? null, emissive: 0xc78b1f, emissiveIntensity: 1.0, roughness: 0.44,
     }),
   };
 
@@ -727,19 +786,22 @@ export function createPurl(opts = {}) {
   const cache = makeCache();
   const root = new THREE.Group();
   root.name = 'Purl';
+  const coatTex = purlGrainTexture(9311, 'weave');
+  const hairTex = purlGrainTexture(9312, 'hair');
+  const skinTex = purlGrainTexture(9313, 'grain');
 
   // Slightly lifted coat with a soft self-lit bounce so the small keeper stays
   // legible against dark gutters, wet brick and night air.
-  const deepBlue = new THREE.MeshStandardMaterial({ color: 0x33476f, roughness: 0.84, emissive: 0x121c33, emissiveIntensity: 0.55 });
-  const deepBlueLight = new THREE.MeshStandardMaterial({ color: 0x4a6096, roughness: 0.84, emissive: 0x16223e, emissiveIntensity: 0.5 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xf8e2b4, roughness: 0.7, emissive: 0x6a4620, emissiveIntensity: 0.3 });
+  const deepBlue = new THREE.MeshStandardMaterial({ color: 0x33476f, roughness: 0.84, emissive: 0x121c33, emissiveIntensity: 0.55, map: coatTex });
+  const deepBlueLight = new THREE.MeshStandardMaterial({ color: 0x4a6096, roughness: 0.84, emissive: 0x16223e, emissiveIntensity: 0.5, map: coatTex });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf8e2b4, roughness: 0.7, emissive: 0x6a4620, emissiveIntensity: 0.3, map: skinTex });
   const innerFold = new THREE.MeshStandardMaterial({
-    color: 0xb9a6cc, roughness: 0.56, metalness: 0.05, emissive: 0x2c183c, emissiveIntensity: 0.18,
+    color: 0xb9a6cc, roughness: 0.56, metalness: 0.05, emissive: 0x2c183c, emissiveIntensity: 0.18, map: coatTex,
   });
   const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x16151e, roughness: 0.16, clearcoat: 0.8 });
   const catchMat = new THREE.MeshBasicMaterial({ color: 0xfff0c2 });
-  const footMat = new THREE.MeshStandardMaterial({ color: 0xb9622f, roughness: 0.78, emissive: 0x2c1508, emissiveIntensity: 0.25 });
-  const creamTip = new THREE.MeshStandardMaterial({ color: 0xffefc4, roughness: 0.62, emissive: 0x4b2b0e, emissiveIntensity: 0.16 });
+  const footMat = new THREE.MeshStandardMaterial({ color: 0xb9622f, roughness: 0.78, emissive: 0x2c1508, emissiveIntensity: 0.25, map: skinTex });
+  const creamTip = new THREE.MeshStandardMaterial({ color: 0xffefc4, roughness: 0.62, emissive: 0x4b2b0e, emissiveIntensity: 0.16, map: hairTex });
   // Soft face inks: warm umber brows, a plum-rose smile and a faint blush so
   // the keeper reads as gentle rather than worried. There is deliberately no
   // dark silhouette outline shell any more: the coat and skin carry their own
@@ -750,12 +812,12 @@ export function createPurl(opts = {}) {
   // Leaf-bud bloom, worn leather and boot tones from the model plate: cream
   // petals with a warmer peach and a toasted inner shade, a brown belt/strap
   // leather, a lighter rolled boot cuff and a warm glass orb for the pack.
-  const petalCream = new THREE.MeshStandardMaterial({ color: 0xfbe5ba, vertexColors: true, roughness: 0.62, emissive: 0x623e16, emissiveIntensity: 0.3 });
-  const petalPeach = new THREE.MeshStandardMaterial({ color: 0xf5d2a0, vertexColors: true, roughness: 0.66, emissive: 0x54330f, emissiveIntensity: 0.28 });
-  const petalShade = new THREE.MeshStandardMaterial({ color: 0xd9a777, vertexColors: true, roughness: 0.72, emissive: 0x2e1808, emissiveIntensity: 0.2 });
-  const beltMat = new THREE.MeshStandardMaterial({ color: 0x7d4d28, roughness: 0.82, emissive: 0x24120a, emissiveIntensity: 0.22 });
-  const bootCuff = new THREE.MeshStandardMaterial({ color: 0xc98146, roughness: 0.74, emissive: 0x301808, emissiveIntensity: 0.25 });
-  const bootSole = new THREE.MeshStandardMaterial({ color: 0x6a3a1e, roughness: 0.9, emissive: 0x1c0c04, emissiveIntensity: 0.2 });
+  const petalCream = new THREE.MeshStandardMaterial({ color: 0xfbe5ba, vertexColors: true, roughness: 0.62, emissive: 0x623e16, emissiveIntensity: 0.3, map: hairTex });
+  const petalPeach = new THREE.MeshStandardMaterial({ color: 0xf5d2a0, vertexColors: true, roughness: 0.66, emissive: 0x54330f, emissiveIntensity: 0.28, map: hairTex });
+  const petalShade = new THREE.MeshStandardMaterial({ color: 0xd9a777, vertexColors: true, roughness: 0.72, emissive: 0x2e1808, emissiveIntensity: 0.2, map: hairTex });
+  const beltMat = new THREE.MeshStandardMaterial({ color: 0x7d4d28, roughness: 0.82, emissive: 0x24120a, emissiveIntensity: 0.22, map: skinTex });
+  const bootCuff = new THREE.MeshStandardMaterial({ color: 0xc98146, roughness: 0.74, emissive: 0x301808, emissiveIntensity: 0.25, map: skinTex });
+  const bootSole = new THREE.MeshStandardMaterial({ color: 0x6a3a1e, roughness: 0.9, emissive: 0x1c0c04, emissiveIntensity: 0.2, map: skinTex });
   const orbMat = new THREE.MeshStandardMaterial({ color: 0xffe6a8, roughness: 0.2, emissive: 0xffa94a, emissiveIntensity: 1.5 });
   const flagMat = mat.flag.clone();
   flagMat.color.set(0xffffff);

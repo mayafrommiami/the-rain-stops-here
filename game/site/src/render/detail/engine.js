@@ -105,7 +105,7 @@ export default function dressEngineDetail(life) {
 
     // ---- 1. Wisteria hanging from the ascent ring ----------------------------
     const ring = ctx.group('Engine wisteria on the ascent ring', 0, 0, 0, root);
-    const RC = [8.0, 5.8, -4.5];
+    const RC = [8.0, 7.06, -4.5];
     // (angle in degrees around the ring, strand length, scale); low arcs and
     // the crown, all on the ring's camera-facing side.
     const strands = [[205, 1.5, 1.0], [224, 1.15, 0.9], [314, 1.15, 0.9], [336, 1.5, 1.0], [58, 1.6, 1.05], [74, 1.95, 1.12], [92, 1.75, 1.02], [110, 1.9, 1.08], [128, 1.55, 1.0]];

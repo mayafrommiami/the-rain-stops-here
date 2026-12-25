@@ -42,10 +42,12 @@ const PANEL_TABS = [
   ['settings', 'Settings', 'settings'],
 ];
 
+// Stops are spread so each paper slip (emblem + name) keeps clear of its
+// neighbours and of the torn page edges at every two-column window width.
 const MAP_POS = {
-  station: [48, 55], ward: [22, 68], canopy: [29, 26], lungworks: [58, 21],
-  salt: [78, 39], orchard: [84, 21], engine: [72, 72],
-  sound: [14, 44], northIce: [17, 8], southCoast: [85, 84],
+  station: [48, 54], ward: [24, 70], canopy: [27, 25], lungworks: [60, 22],
+  salt: [80, 40], orchard: [85, 22], engine: [72, 72],
+  sound: [15, 45], northIce: [16, 9], southCoast: [86, 89],
 };
 
 const MAP_LINKS = [
@@ -85,6 +87,64 @@ function wirePanelToggles(app) {
   }, true);
 }
 
+// ---- The illustrated folio head -------------------------------------------
+// Every leaf of the field book opens the way an illustrated herbal or book of
+// hours does: a hand-inked plate, a rubricated title in red ink, a leaf
+// number and a small tailpiece to close the page. Each plate is drawn in
+// wobbly paths only (no compass circles, no ruled boxes), washed with faded
+// pigment so it sits on the vellum like an old manuscript miniature.
+const FOLIO_PAGES = {
+  leads: { leaf: 'i', rubric: 'Of the five threads and where they lead' },
+  garden: { leaf: 'ii', rubric: 'Of the garden and its eight small squares' },
+  home: { leaf: 'iii', rubric: 'Of the house and what stands round it' },
+  recipes: { leaf: 'iv', rubric: 'Of the kettle, the pot and the table' },
+  field: { leaf: 'v', rubric: 'Of the valley and its small neighbours' },
+  tickets: { leaf: 'vi', rubric: 'Of the railway and its punched tickets' },
+  film: { leaf: 'vii', rubric: 'Of the living film in thirty-six breaths' },
+  settings: { leaf: 'viii', rubric: 'Of the small comforts and how to set them' },
+};
+
+const FOLIO_ART = {
+  leads: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 88 C 21 76, 33 96, 47 86 S 70 66, 84 72 S 108 60, 117 46 S 133 38, 143 24" stroke-width="1.7"/><g stroke-width="1.1"><path d="M29 87 c-4 -7 2 -12 9 -10 c5 1 6 8 1 11 c-3 2 -7 2 -10 -1z" fill="#c25c4b" fill-opacity=".62"/><path d="M63 77 c-5 -6 -1 -13 6 -12 c6 1 8 7 3 11 c-3 2 -6 3 -9 1z" fill="#4f8280" fill-opacity=".6"/><path d="M88 68 c-3 -7 3 -12 10 -10 c5 2 5 8 0 11 c-3 2 -7 2 -10 -1z" fill="#c39a4c" fill-opacity=".66"/><path d="M113 50 c-4 -7 2 -12 9 -10 c5 1 6 8 1 11 c-3 2 -7 2 -10 -1z" fill="#7a5680" fill-opacity=".58"/><path d="M134 36 c-4 -7 2 -12 9 -10 c5 1 6 8 1 11 c-3 2 -7 2 -10 -1z" fill="#5a7a9c" fill-opacity=".6"/></g><path d="M30 83 l-2 7 M64 72 l-1 7 M90 62 l-1 7 M114 44 l-1 6 M136 30 l0 6" stroke-width="1.2"/><path d="M143 24 L148 12" stroke-width="1.8"/><path d="M143.4 24.6 C 145 27, 148.5 25.5, 147.4 22.6 C 146.8 21.4, 145 21.6, 143.8 23" stroke-width="1.2"/><path d="M22 40 l1.8 5 5 1.8 -5 1.8 -1.8 5 -1.8 -5 -5 -1.8 5 -1.8z" fill="#c39a4c" fill-opacity=".7" stroke="none"/><path d="M104 20 l1.4 3.8 3.8 1.4 -3.8 1.4 -1.4 3.8 -1.4 -3.8 -3.8 -1.4 3.8 -1.4z" fill="#c39a4c" fill-opacity=".6" stroke="none"/></svg>`,
+  garden: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 97 c20 -5 38 3 58 -1 s38 -2 58 2" stroke="#6a4f38" stroke-width="1.3" opacity=".7"/><path d="M66 78 c-8 2 -14 8 -11 15 c3 6 13 8 21 5 c8 -3 14 -9 9 -15 c-3 -4 -10 -6 -19 -5z" fill="#b98a5a" fill-opacity=".5"/><path d="M62 95 c-3 4 -7 6 -11 6 M74 98 c0 4 1 6 3 8 M84 93 c3 3 6 5 10 5" stroke="#6a4f38" stroke-width="1.4"/><path d="M70 79 C 66 62, 72 48, 70 26" stroke="#5b7a45" stroke-width="2.4"/><path d="M68 68 C 52 62, 42 66, 36 76 C 48 80, 60 78, 68 72z" fill="#7d9a56" fill-opacity=".55"/><path d="M68 69 C 58 70, 48 72, 39 75" stroke="#4a5f33" stroke-width="1.1" opacity=".8"/><path d="M70 52 C 86 44, 100 46, 110 56 C 98 62, 82 60, 70 56z" fill="#7d9a56" fill-opacity=".5"/><path d="M70 53 C 82 53, 95 54, 106 55" stroke="#4a5f33" stroke-width="1.1" opacity=".8"/><path d="M69 40 C 55 34, 46 36, 40 44 C 50 48, 60 46, 69 43z" fill="#8aa85e" fill-opacity=".5"/><path d="M71 30 C 82 24, 92 24, 100 30 C 92 36, 80 35, 71 33z" fill="#8aa85e" fill-opacity=".5"/><g stroke-width="1.2"><path d="M70 26 C 62 22, 60 12, 68 8 C 74 6, 78 12, 74 20z" fill="#c39a4c" fill-opacity=".55"/><path d="M72 26 C 78 18, 88 14, 94 20 C 98 26, 92 32, 82 30z" fill="#c39a4c" fill-opacity=".55"/><path d="M72 28 C 82 32, 88 40, 82 46 C 76 50, 70 44, 70 36z" fill="#c39a4c" fill-opacity=".55"/><path d="M69 28 C 62 36, 54 40, 50 34 C 46 28, 52 22, 60 24z" fill="#c39a4c" fill-opacity=".55"/><path d="M70 25 C 64 18, 66 8, 74 6 C 82 4, 86 12, 78 20z" fill="#a64b36" fill-opacity=".5"/></g><path d="M68 27 c1 -4 6 -5 8 -1 c2 4 -2 7 -5 6 c-2 0 -4 -2 -3 -5z" fill="#a64b36" fill-opacity=".7"/><path d="M86 64 c0 -8 6 -12 11 -12" stroke="#5b7a45" stroke-width="1.6"/><path d="M97 52 c-4 4 -4 9 0 12 c4 -2 7 -6 5 -11 c-1 -2 -3 -2 -5 -1z" fill="#a64b36" fill-opacity=".5"/></svg>`,
+  home: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 96 C 26 84, 44 92, 66 90 C 94 88, 118 86, 146 94" stroke-width="1.4"/><path d="M20 95 C 36 90, 50 93, 66 91 L 66 100 L 20 100z" fill="#7d9a56" fill-opacity=".28" stroke="none"/><path d="M90 32 C 84 26, 96 22, 91 14 C 87 8, 98 6, 95 0" stroke="#8a7a66" stroke-width="1.4"/><path d="M84 46 L84.6 33 L92 32.6 L92.6 46" fill="#a8805a" fill-opacity=".6"/><path d="M42 88 C 42 78, 42.6 68, 43 58 L 96 56 C 96.6 66, 97 78, 97 88 Z" fill="#e8cf9c" fill-opacity=".7"/><path d="M34 62 C 46 42, 62 34, 72 34 C 84 34, 98 44, 104 58" stroke="#8a5a34" stroke-width="6"/><path d="M35 62 l-4 6 M104 58 l5 5" stroke="#5a3a20" stroke-width="2"/><path d="M62 88 L62.4 72 C 66 68, 72 68, 74.6 72 L 75 88 Z" fill="#9a5a3a" fill-opacity=".75"/><path d="M80 66 L 90 65.4 L 90.4 76 L 80.4 76.4 Z" fill="#c8d8d8" fill-opacity=".7"/><path d="M85 65.6 v10.6 M80.2 71 h10.4" stroke="#5a3a20" stroke-width="1.5"/><path d="M68 96 c4 -2 8 -2 11 0 M60 101 c4 -2 9 -2 12 0" stroke="#6a4f38" stroke-width="1.4"/><path d="M12 88 v-12 M20 90 v-12 M28 88 v-11" stroke="#7a5a3a" stroke-width="1.8"/><path d="M9 80 c8 -3 16 -2 23 -3 M10 86 c8 -2 16 -2 22 -2" stroke="#7a5a3a" stroke-width="1.4"/><path d="M124 90 v-22" stroke="#6a4a2a" stroke-width="2.4"/><path d="M124 70 c-10 -2 -14 -10 -8 -16 c-2 -8 6 -14 12 -10 c8 -4 16 2 14 10 c6 6 0 16 -8 16z" fill="#6f8f4f" fill-opacity=".5"/><path d="M110 94 l1 3 l3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1z" fill="#a64b36" fill-opacity=".6" stroke="none"/><path d="M40 94 l.9 2.6 2.6 .9 -2.6 .9 -.9 2.6 -.9 -2.6 -2.6 -.9 2.6 -.9z" fill="#c39a4c" fill-opacity=".7" stroke="none"/></svg>`,
+  recipes: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M60 96 c-4 -6 2 -9 0 -13 c4 2 5 6 4 13z" fill="#e8853c" fill-opacity=".7" stroke="none"/><path d="M73 98 c-3 -7 3 -10 1 -15 c4 3 5 8 3 15z" fill="#e8853c" fill-opacity=".8" stroke="none"/><path d="M86 95 c-3 -5 2 -8 1 -11 c3 2 4 6 2 11z" fill="#e8853c" fill-opacity=".65" stroke="none"/><path d="M48 58 c-10 6 -12 22 -2 32 c8 8 28 9 38 3 c10 -6 12 -22 4 -34 c-10 -4 -30 -5 -40 -1z" fill="#5a5f6a" fill-opacity=".55"/><path d="M44 58 C 58 53, 84 52, 100 56" stroke-width="2.4"/><path d="M54 54 C 60 40, 86 39, 93 53" stroke-width="1.8"/><path d="M58 91 l-3 9 M74 94 v9 M90 90 l4 10" stroke-width="2.2"/><path d="M64 44 C 60 38, 68 36, 64 28 M76 42 C 72 36, 80 34, 77 26 M88 44 C 84 38, 92 36, 88 29" stroke="#8a7a66" stroke-width="1.5"/><path d="M104 56 L128 34" stroke="#8a5a34" stroke-width="2.2"/><path d="M128 34 c4 -4 9 -3 10 1 c1 4 -4 7 -8 5 c-2 -1 -3 -4 -2 -6z" fill="#b98a5a" fill-opacity=".6"/><path d="M114 80 C 112 88, 120 95, 131 94 C 141 93, 146 85, 144 78 Z" fill="#c9a06a" fill-opacity=".55"/><path d="M112 79 C 122 76, 134 76, 146 78" stroke-width="1.8"/><path d="M22 86 c-4 -6 0 -12 6 -12 c6 0 10 6 6 12 c-3 5 -9 5 -12 0z" fill="#c9b4d8" fill-opacity=".55"/><path d="M28 74 c0 -4 2 -6 4 -8 M28 74 c-2 -3 -4 -4 -7 -4" stroke="#5b7a45" stroke-width="1.6"/><path d="M28 86 c0 3 -1 5 -2 7" stroke-width="1.3"/></svg>`,
+  field: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M56 46 c10 -8 24 -8 32 0 c4 4 8 4 12 3 l-5 6 c-4 4 -12 5 -18 4 c-8 -1 -18 -6 -21 -13z" fill="#4f5a70" fill-opacity=".55"/><path d="M62 44 C 50 30, 38 26, 24 26 C 30 32, 32 38, 40 42 C 46 46, 54 48, 62 46z" fill="#5a6a86" fill-opacity=".55"/><path d="M40 42 l-8 -10 M48 44 l-6 -11 M56 45 l-4 -10" stroke-width="1.2" opacity=".8"/><path d="M66 52 C 58 62, 46 68, 30 68 C 40 70, 52 68, 62 60z" fill="#3f4a60" fill-opacity=".5"/><path d="M84 50 l14 5 l-2 6 l-14 -5z" fill="#3f4a60" fill-opacity=".6"/><path d="M60 44 l-8 -2 l7 5z" fill="#c39a4c"/><path d="M58 45 c1 -1.4 3 -1.2 3.4 .2 c.3 1.4 -1.6 2 -2.8 1.2 c-.8 -.5 -.8 -1.2 -.6 -1.4z" fill="#2a2018" stroke="none"/><g fill="#c39a4c" fill-opacity=".7" stroke="none"><path d="M72 48 l1 1 -1 1 -1 -1z"/><path d="M78 46 l1 1 -1 1 -1 -1z"/><path d="M76 52 l1 1 -1 1 -1 -1z"/></g><path d="M118 46 c6 -8 16 -9 20 -4 c2 4 -2 8 -8 9 c4 3 6 8 3 11 c-5 2 -12 -3 -15 -8z" fill="#b996b4" fill-opacity=".5"/><path d="M118 46 c-6 -6 -14 -7 -18 -3 c-3 4 1 8 7 9 c-4 3 -5 7 -2 10 c4 1 10 -3 13 -8z" fill="#c9a4a4" fill-opacity=".5"/><path d="M118 44 v18" stroke-width="1.8"/><path d="M118 44 c-3 -5 -6 -6 -9 -6 M118 44 c3 -5 6 -6 9 -6" stroke-width="1.2"/><path d="M112 48 c1.4 -1.4 3.4 -1 3.8 .6 c.4 1.6 -1.6 2.4 -3 1.4 c-.8 -.6 -.9 -1.5 -.8 -2z" fill="#a64b36" fill-opacity=".7" stroke="none"/><path d="M122 48 c1.2 -1.4 3.2 -1 3.6 .6 c.4 1.6 -1.4 2.4 -2.8 1.4 c-.8 -.6 -.9 -1.5 -.8 -2z" fill="#a64b36" fill-opacity=".7" stroke="none"/><path d="M14 78 c8 -8 22 -8 30 0 c-8 8 -22 8 -30 0z" fill="#7ea6b8" fill-opacity=".55"/><path d="M44 78 l12 -7 l-3 7 l3 8z" fill="#7ea6b8" fill-opacity=".5"/><path d="M20 78 c1.4 -1.4 3.4 -1 3.8 .6 c.4 1.6 -1.6 2.4 -3 1.4 c-.8 -.6 -.9 -1.5 -.8 -2z" fill="#2a2018" stroke="none"/><path d="M10 92 c8 -3 14 2 22 -1 s14 -2 20 1" stroke="#4f8280" stroke-width="1.4" opacity=".7"/><path d="M104 96 C 110 86, 118 80, 128 76" stroke="#5b7a45" stroke-width="1.8"/><path d="M112 86 c-4 -5 -2 -10 3 -12 c3 5 1 9 -3 12z" fill="#7d9a56" fill-opacity=".6"/><path d="M120 80 c2 -6 7 -8 12 -6 c-2 5 -7 7 -12 6z" fill="#7d9a56" fill-opacity=".55"/><path d="M104 96 c-2 3 -2 5 -1 7" stroke="#5b7a45" stroke-width="1.4"/></svg>`,
+  tickets: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M86 32 c-2 -6 4 -8 2 -14 c-2 -5 4 -7 6 -12" stroke="#8a7a66" stroke-width="1.5"/><path d="M78 30 c6 -4 10 2 16 -2 c5 -3 10 0 13 -4" stroke="#8a7a66" stroke-width="1.3" opacity=".65"/><path d="M82 52 L86 38 L96 38 L97 54" fill="#4a4f5a" fill-opacity=".6"/><path d="M85 38 h12" stroke-width="2.4"/><path d="M52 56 C 58 50, 90 50, 96 56 L 96 70 L 52 70 Z" fill="#5a6f8a" fill-opacity=".55"/><path d="M52 60 h44" stroke="#2f3a4c" stroke-width="1" opacity=".6"/><path d="M68 52 c-2 -4 0 -8 4 -8 c4 0 6 4 4 8" fill="#c39a4c" fill-opacity=".6"/><path d="M30 49 L 52 47 L 52 72 L 30 72 Z" fill="#7a5a4a" fill-opacity=".55"/><path d="M34 53 L 46 52 L 46 62 L 34 62 Z" fill="#c8d8d8" fill-opacity=".6"/><path d="M38 78 C 40 72, 48 72, 51 77 C 52 82, 46 88, 40 86 C 36 84, 36 81, 38 78z" fill="#3a3f48" fill-opacity=".7"/><path d="M62 80 C 64 73, 74 73, 77 79 C 79 85, 72 92, 65 90 C 60 88, 60 84, 62 80z" fill="#3a3f48" fill-opacity=".7"/><path d="M87 78 C 89 72, 98 72, 100 77 C 102 82, 97 88, 90 86 C 86 84, 85 82, 87 78z" fill="#3a3f48" fill-opacity=".7"/><path d="M39 79 l10 4 M63 80 l12 3 M88 79 l11 3" stroke="#c39a4c" stroke-width="1.6"/><path d="M48 78 L 92 81" stroke-width="1.8"/><path d="M8 92 C 40 90, 100 90, 144 94" stroke-width="1.8"/><path d="M10 98 C 44 96, 104 96, 146 100" stroke-width="1.8"/><path d="M22 91 l-2 7 M42 90 l-1 7 M64 90 v7 M88 90 l1 7 M112 91 l2 7 M132 93 l2 7" stroke-width="1.5"/><path d="M108 42 L 140 40 L 141 46 c-3 1 -3 5 0 6 L 141 66 L 109 68 L 108 62 c3 -1 3 -5 0 -6z" fill="#e4cfa0" fill-opacity=".7"/><path d="M120 42 v26" stroke-width="1" stroke-dasharray="2 3"/><path d="M112 50 h5 M112 56 h4 M126 48 h9 M126 55 h7 M126 61 h5" stroke="#6a4f38" stroke-width="1.2"/></svg>`,
+  film: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 92 C 36 86, 48 68, 62 62 C 78 55, 96 58, 104 44 C 110 34, 122 28, 136 30" stroke-width="1.8"/><path d="M12 98 C 40 94, 56 76, 70 70 C 86 64, 106 66, 114 52 C 120 42, 130 36, 142 36" stroke-width="1.8"/><g fill="#6a4f38" fill-opacity=".8" stroke="none"><path d="M18 91 l3 -1 1 3 -3 1z"/><path d="M30 88 l3 -2 1.4 3 -3 1.6z"/><path d="M42 81 l3 -2.4 2 2.6 -3 2.4z"/><path d="M54 72 l3 -1.6 1.6 3 -3 1.8z"/><path d="M70 64 l3 -.6 1 3 -3 .8z"/><path d="M86 62 l3 .2 .6 3 -3 .4z"/><path d="M100 54 l2.6 1 -.2 3 -3 -.8z"/><path d="M110 42 l2.4 1.6 -.8 3 -3 -1.4z"/><path d="M122 32 l2.6 .8 .2 3 -3 -.4z"/></g><path d="M26 86 l10 -8 4 5 -10 8z" fill="#8fb2c0" fill-opacity=".5"/><path d="M46 74 l10 -6 3 5 -10 6z" fill="#c39a4c" fill-opacity=".5"/><path d="M68 64 l12 -2 1 6 -12 2z" fill="#7d9a56" fill-opacity=".5"/><path d="M92 58 l10 -8 5 4 -10 9z" fill="#b996b4" fill-opacity=".5"/><path d="M128 14 l3.4 9.6 9.6 3.4 -9.6 3.4 -3.4 9.6 -3.4 -9.6 -9.6 -3.4 9.6 -3.4z" fill="#e2b353" fill-opacity=".85" stroke-width="1.3"/><path d="M138 42 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="#e2b353" fill-opacity=".6" stroke="none"/><path d="M124 6 l-2 -4 M140 12 l4 -3 M144 24 l5 0" stroke="#c39a4c" stroke-width="1.4" opacity=".7"/></svg>`,
+  settings: `<svg class="folio-svg" viewBox="0 0 150 104" fill="none" stroke="#4a3322" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M52 10 c-10 0 -14 10 -6 15" stroke-width="1.8"/><path d="M42 28 L 68 26 L 71 36 L 39 38 Z" fill="#5a5f6a" fill-opacity=".6"/><path d="M40 40 L 70 38 L 68 72 L 42 74 Z" fill="#f0c04a" fill-opacity=".28"/><path d="M55 39 L 55.6 72 M41 56 L 69 54" stroke-width="1.4"/><path d="M40 76 L 70 74 L 73 84 L 37 86 Z" fill="#5a5f6a" fill-opacity=".6"/><path d="M55 66 c-4 -6 0 -12 2 -15 c3 3 5 9 1 15 c-1 1 -2 1 -3 0z" fill="#e8853c" fill-opacity=".8" stroke="none"/><path d="M74 40 l8 -4 M76 54 l9 1 M72 68 l8 5 M34 44 l-8 -4 M32 56 l-9 1 M36 68 l-8 5" stroke="#c39a4c" stroke-width="1.5" opacity=".8"/><path d="M96 72 c-4 -8 0 -16 8 -18 c8 -2 14 4 12 12 c-2 8 -10 12 -16 8" stroke-width="2"/><path d="M102 66 l20 18" stroke-width="2.4"/><path d="M116 84 l-3 5 M121 88 l-3 5" stroke-width="2"/><path d="M120 30 l2.2 6 6 2.2 -6 2.2 -2.2 6 -2.2 -6 -6 -2.2 6 -2.2z" fill="#c39a4c" fill-opacity=".7" stroke="none"/><path d="M22 20 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6z" fill="#c39a4c" fill-opacity=".55" stroke="none"/></svg>`,
+};
+
+// A small tailpiece closes each leaf: a low twig with leaves and a star.
+const FOLIO_TAIL = `<svg class="folio-tail-svg" viewBox="0 0 120 20" fill="none" stroke="#6a4f38" stroke-width="1.3" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 14 C 30 8, 56 16, 80 10 S 104 10, 114 12" stroke-width="1.1" opacity=".65"/><path d="M30 12 c2 -5 7 -6 10 -3 c-2 4 -7 5 -10 3z" fill="#7d9a56" fill-opacity=".5"/><path d="M62 12 c1 -5 6 -7 10 -4 c-2 4 -6 6 -10 4z" fill="#7d9a56" fill-opacity=".45"/><path d="M88 10 l1.6 4.2 4.2 1.6 -4.2 1.6 -1.6 4.2 -1.6 -4.2 -4.2 -1.6 4.2 -1.6z" fill="#c39a4c" fill-opacity=".75" stroke="none"/></svg>`;
+
+// Each plain section heading starts with a painted initial: the first letter
+// is lifted into its own span so the stylesheet can give it a small washed
+// tile (ochre and blue alternating down the leaf) like an illuminated cap.
+// Headings that already open with an icon span are left untouched.
+function illuminateHeadings(html) {
+  return String(html).replace(/<h3>([A-Za-z])([^<]*)/g, (whole, first, rest) => `<h3><span class="head-word"><span class="illum">${first}</span>${rest}</span>`);
+}
+
+function folioPage(tab, state, content) {
+  const page = FOLIO_PAGES[tab] || FOLIO_PAGES.leads;
+  const art = FOLIO_ART[tab] || FOLIO_ART.leads;
+  const day = state.calendar.day || 1;
+  const weather = weatherAt(state)?.name || '';
+  return `<div class="folio-page" data-folio="${esc(tab)}">
+    <div class="folio-head">
+      <span class="folio-plate" aria-hidden="true">${art}</span>
+      <span class="folio-inscription">
+        <span class="folio-rubric">${esc(page.rubric)}</span>
+        <span class="folio-rule" aria-hidden="true"></span>
+        <span class="folio-meta">leaf ${esc(page.leaf)} • day ${esc(day)} • ${esc(weather)}</span>
+      </span>
+    </div>
+    <div class="folio-body">${illuminateHeadings(content)}</div>
+    <div class="folio-tail" aria-hidden="true">${FOLIO_TAIL}</div>
+  </div>`;
+}
+
 export function renderJournal(app, tab = 'leads') {
   wirePanelToggles(app);
   const state = app.state;
@@ -103,9 +163,12 @@ export function renderJournal(app, tab = 'leads') {
     kicker: `FIELD BOOK • ${formatClock(state.calendar.minute)}`,
     title: panelTitle(tab),
     tabs: journalTabs(state, tab),
-    content,
+    content: folioPage(tab, state, content),
     footer: `<span class="fact-stamp">${esc(displayHome(state))} • ${esc(weatherAt(state).name)}</span><button class="btn btn-small" data-qa="back" data-panel-action="close">Close</button>`,
     tab,
+    // Lets the stylesheet dress the journal as the hand-illustrated field
+    // book (data-panel="journal") without changing the other panels' cards.
+    type: 'journal',
   };
 }
 
@@ -603,52 +666,83 @@ const ATLAS_CSS = `<style>
 .atl-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .atl-board .atl-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .atl-board .atl-banner { position: absolute; inset: auto; left: 50%; top: 1.4%; width: 40%; height: 13%; transform: translateX(-50%); overflow: visible; pointer-events: none; }
-.atl-board .atl-compass { position: absolute; inset: auto; left: 1.6%; top: 69.5%; width: 15%; height: 26.5%; overflow: visible; pointer-events: none; }
-/* Ink labels pinned onto the atlas paper */
+.atl-board .atl-compass { position: absolute; inset: auto; left: 29%; top: 78%; width: 11%; height: 18%; overflow: visible; pointer-events: none; }
+/* Ink labels pinned onto the atlas paper. Each stop is a small painted
+   emblem stamp pinned to the sheet with its name on a torn slip beneath it.
+   A slip is only as wide as its name (no icon beside the text), so the ten
+   names keep clear of one another across the map at every window size.
+   Status is carried by the emblem and the slip: a padlock and dashed slip
+   when the route is shut, a tick blot when visited, an amber slip when open,
+   and a little ribbon over the current stop. The status words stay in the
+   DOM for screen readers. */
 .atl-board .map-node {
-  display: flex; align-items: center; gap: 8px; text-align: left; width: max-content; max-width: 46%; min-width: 0;
-  padding: 5px 13px 6px 6px; transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
-  border-radius: 16px 20px 14px 22px / 20px 14px 22px 16px;
-  color: #2a3448; background: #fbf1d8; border: 1.5px solid #8a5f3e;
-  box-shadow: 2px 3px 0 rgba(122, 74, 46, 0.28), 0 7px 14px rgba(79, 54, 32, 0.16);
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease;
-}
-.atl-board .map-node::before {
-  content: ""; position: absolute; left: 10px; top: -5px; width: 9px; height: 9px;
-  border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%;
-  background: radial-gradient(circle at 40% 35%, #fff4d8 0 28%, #c08a58 34% 60%, #6f4a2e 68% 100%);
-  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.4);
-}
-.atl-board .map-node:hover {
-  transform: translate(-50%, -52%) rotate(0deg); border-color: #a2513a;
-  box-shadow: 2px 5px 0 rgba(122, 74, 46, 0.3), 0 11px 18px rgba(79, 54, 32, 0.2); z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  width: max-content; max-width: none; min-width: 0; padding: 0; border: 0;
+  background: none; box-shadow: none; cursor: pointer; text-align: center; color: #2a3448;
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 40%;
+  transition: transform 150ms ease;
 }
 .atl-board .map-node .map-node-icon {
-  width: 32px; height: 32px; border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%;
+  position: relative; z-index: 1; flex: 0 0 auto;
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%;
   background: radial-gradient(circle at 34% 26%, #fffaf0 0%, #f6e6c4 58%, #e6c98f 100%);
-  border: 1.5px solid rgba(140, 96, 54, 0.4);
+  border: 1.6px solid rgba(140, 96, 54, 0.5);
+  box-shadow: 2px 3px 0 rgba(122, 74, 46, 0.26), 0 5px 9px rgba(79, 54, 32, 0.18);
+  transition: box-shadow 150ms ease, border-color 150ms ease;
 }
-.atl-board .map-node .map-node-icon .ci { width: 22px; height: 22px; }
-.atl-board .map-node strong { font-family: var(--serif); font-weight: 700; font-size: 1.12rem; line-height: 1.02; color: inherit; }
-.atl-board .map-node small { display: block; font-family: var(--sans); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; margin-top: 1px; }
-.atl-board .map-node .node-status { color: #8a7b66; }
-.atl-board .map-node.state-current .node-status { color: #a2513a; }
-.atl-board .map-node.state-visited .node-status { color: #36776b; }
-.atl-board .map-node.state-open .node-status { color: #8a6a2c; }
-.atl-board .map-node.state-current {
-  z-index: 3; border: 2px solid #ad563e; background: #fff0d0;
-  box-shadow: 0 0 0 5px rgba(173, 86, 62, 0.14), 2px 4px 0 rgba(122, 74, 46, 0.26), 0 8px 16px rgba(79, 54, 32, 0.18);
+.atl-board .map-node .map-node-icon .ci { width: 27px; height: 27px; }
+.atl-board .map-node .map-node-copy {
+  display: block; position: relative; z-index: 2; margin-top: -4px;
+  padding: 2px 9px 3px; border-radius: 9px 13px 8px 12px / 12px 8px 13px 9px;
+  background: #fbf1d8; border: 1.5px solid #8a5f3e;
+  box-shadow: 2px 3px 0 rgba(122, 74, 46, 0.26), 0 6px 11px rgba(79, 54, 32, 0.14);
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
-.atl-board .map-node.locked {
-  border-style: dashed; border-color: rgba(110, 96, 80, 0.62); background: rgba(244, 233, 211, 0.88);
+.atl-board .map-node strong {
+  display: block; font-family: var(--serif); font-weight: 700; font-size: 0.82rem;
+  line-height: 1.05; color: inherit; white-space: nowrap; overflow-wrap: normal;
+}
+.atl-board .map-node small.node-status {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.atl-board .map-node.state-current { z-index: 3; }
+.atl-board .map-node.state-current .map-node-icon {
+  border-color: #ad563e;
+  background: radial-gradient(circle at 34% 26%, #fffdf2 0%, #ffe9bd 60%, #f0cd8f 100%);
+  box-shadow: 0 0 0 4px rgba(173, 86, 62, 0.16), 2px 3px 0 rgba(122, 74, 46, 0.26), 0 6px 10px rgba(79, 54, 32, 0.18);
+}
+.atl-board .map-node.state-current .map-node-icon::before {
+  content: "you are here"; position: absolute; left: 50%; top: -12px; transform: translateX(-50%) rotate(-3deg);
+  padding: 1px 7px 2px; border-radius: 6px 9px 5px 8px / 8px 5px 9px 6px;
+  font-family: var(--sans); font-size: 0.46rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1.2;
+  text-transform: uppercase; white-space: nowrap; color: #fff6e2; background: #ad563e;
+  box-shadow: 1px 2px 0 rgba(74, 36, 20, 0.3); pointer-events: none;
+}
+.atl-board .map-node.state-current .map-node-copy { border: 2px solid #ad563e; background: #fff0d0; }
+.atl-board .map-node.state-visited .map-node-copy { border-color: #4f8a7a; }
+.atl-board .map-node.state-visited .map-node-icon::after {
+  content: "✓"; position: absolute; right: -7px; top: -6px; min-width: 13px; padding: 0 3px 1px;
+  border-radius: 46% 54% 48% 52% / 52% 48% 54% 46%; background: #f6ead0; border: 1.2px solid #4f8a7a;
+  font-family: var(--sans); font-size: 0.56rem; font-weight: 800; line-height: 1.15; color: #2f6b5e; text-align: center;
+}
+.atl-board .map-node.state-open .map-node-copy { border-color: #b07e2f; }
+.atl-board .map-node.locked .map-node-icon { filter: grayscale(0.5); opacity: 0.74; }
+.atl-board .map-node.locked .map-node-copy {
+  border-style: dashed; border-color: rgba(110, 96, 80, 0.62); background: rgba(244, 233, 211, 0.9);
   color: #6c665a; box-shadow: 2px 3px 0 rgba(122, 104, 86, 0.16);
 }
-.atl-board .map-node.locked .map-node-icon { filter: grayscale(0.5); opacity: 0.72; }
-.atl-board .map-node.locked .node-status { color: #8d8474; }
-.atl-board .map-node.locked:hover { border-color: #8a6a4c; }
-.atl-board .map-node.is-picked { z-index: 2; border-color: #ad563e; box-shadow: 0 0 0 4px rgba(173, 86, 62, 0.16), 2px 4px 0 rgba(122, 74, 46, 0.24); }
-.atl-board .map-node.is-picked.locked { background: #f4e8d1; }
-.atl-board .map-node:focus-visible { outline: 2.5px dashed #a8442c; outline-offset: 4px; }
+.atl-board .map-node.locked:hover .map-node-copy { border-color: #8a6a4c; }
+.atl-board .map-node:hover { transform: translate(-50%, -54%) rotate(0deg); z-index: 6; }
+.atl-board .map-node:hover .map-node-icon, .atl-board .map-node:hover .map-node-copy { border-color: #a2513a; }
+.atl-board .map-node:hover .map-node-copy { background: #fff7e4; box-shadow: 2px 5px 0 rgba(122, 74, 46, 0.28), 0 10px 16px rgba(79, 54, 32, 0.18); }
+.atl-board .map-node.is-picked { z-index: 4; }
+.atl-board .map-node.is-picked .map-node-copy { border-color: #ad563e; box-shadow: 0 0 0 3px rgba(173, 86, 62, 0.16), 2px 4px 0 rgba(122, 74, 46, 0.24); }
+.atl-board .map-node.is-picked.locked .map-node-copy { background: #f4e8d1; }
+.atl-board .map-node:focus-visible { outline: none; }
+.atl-board .map-node:focus-visible .map-node-copy { outline: 2.5px dashed #a8442c; outline-offset: 3px; }
 /* Detail column */
 .map-detail.atl-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .map-detail .map-detail-head { align-items: center; gap: 14px; margin-bottom: 0; }
@@ -693,6 +787,14 @@ const ATLAS_CSS = `<style>
 }
 /* Narrow screens: a torn strip of the painted atlas sits on top of the ink
    labels so the map is still a map on a phone. */
+/* Tablet and small desktop: the atlas gets the full width above its detail
+   column so the ink slips never squeeze into each other. */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .map-layout { grid-template-columns: 1fr; }
+  .map-detail.atl-detail { padding-left: 0; }
+}
+/* Narrow screens: a torn strip of the painted atlas sits on top of the ink
+   labels so the map is still a map on a phone. */
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   .map-board.atl-board { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 0 10px 12px; min-height: 0; overflow: hidden; }
   .map-board.atl-board .atl-art { display: block; position: relative; inset: auto; flex: 0 0 calc(100% + 20px); height: 190px; margin: 0 -10px; border-radius: 0; overflow: hidden; }
@@ -701,13 +803,29 @@ const ATLAS_CSS = `<style>
   .map-board.atl-board .atl-compass { display: block; left: 6px; top: 112px; width: 62px; height: 84px; }
   .map-board.atl-board .map-node {
     position: static !important; inset: auto !important; transform: none !important;
-    width: calc(50% - 4px); max-width: none; min-width: 0; min-height: 54px; padding: 5px 9px 6px 6px; gap: 7px;
+    flex-direction: row; align-items: center; gap: 7px; text-align: left;
+    width: calc(50% - 4px); max-width: none; min-width: 0; min-height: 54px; padding: 5px 9px 6px 6px;
+    border-radius: 16px 20px 14px 22px / 20px 14px 22px 16px;
+    background: #fbf1d8; border: 1.5px solid #8a5f3e;
+    box-shadow: 2px 3px 0 rgba(122, 74, 46, 0.28), 0 7px 14px rgba(79, 54, 32, 0.16);
   }
-  .map-board.atl-board .map-node::before { display: none; }
   .map-board.atl-board .map-node:hover { transform: none; }
   .map-board.atl-board .map-node .map-node-icon { width: 28px; height: 28px; }
   .map-board.atl-board .map-node .map-node-icon .ci { width: 19px; height: 19px; }
-  .map-board.atl-board .map-node strong { font-size: 1.04rem; }
+  .map-board.atl-board .map-node .map-node-icon::before, .map-board.atl-board .map-node .map-node-icon::after { content: none; }
+  .map-board.atl-board .map-node .map-node-copy { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .map-board.atl-board .map-node strong { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; }
+  .map-board.atl-board .map-node small.node-status {
+    position: static; display: block; width: auto; height: auto; margin: 1px 0 0; padding: 0;
+    overflow: visible; clip-path: none; white-space: normal;
+    font-family: var(--sans); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2;
+  }
+  .map-board.atl-board .map-node.locked {
+    background: rgba(244, 233, 211, 0.9); border-style: dashed; border-color: rgba(110, 96, 80, 0.62);
+    color: #6c665a; box-shadow: 2px 3px 0 rgba(122, 104, 86, 0.16);
+  }
+  .map-board.atl-board .map-node.state-current { background: #fff0d0; border: 2px solid #ad563e; }
+  .map-board.atl-board .map-node.is-picked .map-node-copy { box-shadow: none; }
   .map-detail .map-emblem { width: 54px; height: 54px; }
   .map-detail .map-emblem .ci { width: 34px; height: 34px; }
 }
@@ -715,6 +833,42 @@ const ATLAS_CSS = `<style>
   .map-board.atl-board .atl-art { height: 176px; }
   .map-board.atl-board .atl-compass { top: 98px; width: 54px; height: 74px; }
 }
+/* Large text: the same torn strip and slip list as the phone layout, so
+   the art and names stay clear at every text size. */
+.map-layout.atl-list-layout { grid-template-columns: 1fr; }
+.map-layout.atl-list-layout .map-detail.atl-detail { padding-left: 0; }
+  .map-board.atl-board.atl-list { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 0 10px 12px; min-height: 0; overflow: hidden; }
+  .map-board.atl-board.atl-list .atl-art { display: block; position: relative; inset: auto; flex: 0 0 calc(100% + 20px); height: 190px; margin: 0 -10px; border-radius: 0; overflow: hidden; }
+  .map-board.atl-board.atl-list .atl-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map-board.atl-board.atl-list .atl-banner { display: block; top: 4px; left: 50%; width: min(60%, 200px); height: 58px; }
+  .map-board.atl-board.atl-list .atl-compass { display: block; left: 6px; top: 112px; width: 62px; height: 84px; }
+  .map-board.atl-board.atl-list .map-node {
+    position: static !important; inset: auto !important; transform: none !important;
+    flex-direction: row; align-items: center; gap: 7px; text-align: left;
+    width: calc(50% - 4px); max-width: none; min-width: 0; min-height: 54px; padding: 5px 9px 6px 6px;
+    border-radius: 16px 20px 14px 22px / 20px 14px 22px 16px;
+    background: #fbf1d8; border: 1.5px solid #8a5f3e;
+    box-shadow: 2px 3px 0 rgba(122, 74, 46, 0.28), 0 7px 14px rgba(79, 54, 32, 0.16);
+  }
+  .map-board.atl-board.atl-list .map-node:hover { transform: none; }
+  .map-board.atl-board.atl-list .map-node .map-node-icon { width: 28px; height: 28px; }
+  .map-board.atl-board.atl-list .map-node .map-node-icon .ci { width: 19px; height: 19px; }
+  .map-board.atl-board.atl-list .map-node .map-node-icon::before, .map-board.atl-board.atl-list .map-node .map-node-icon::after { content: none; }
+  .map-board.atl-board.atl-list .map-node .map-node-copy { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .map-board.atl-board.atl-list .map-node strong { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; }
+  .map-board.atl-board.atl-list .map-node small.node-status {
+    position: static; display: block; width: auto; height: auto; margin: 1px 0 0; padding: 0;
+    overflow: visible; clip-path: none; white-space: normal;
+    font-family: var(--sans); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2;
+  }
+  .map-board.atl-board.atl-list .map-node.locked {
+    background: rgba(244, 233, 211, 0.9); border-style: dashed; border-color: rgba(110, 96, 80, 0.62);
+    color: #6c665a; box-shadow: 2px 3px 0 rgba(122, 104, 86, 0.16);
+  }
+  .map-board.atl-board.atl-list .map-node.state-current { background: #fff0d0; border: 2px solid #ad563e; }
+  .map-board.atl-board.atl-list .map-node.is-picked .map-node-copy { box-shadow: none; }
+  .atl-list-layout .map-detail .map-emblem { width: 54px; height: 54px; }
+  .atl-list-layout .map-detail .map-emblem .ci { width: 34px; height: 34px; }
 </style>`;
 
 // Soft land washes, ink stains and cup rings under the illustration.
@@ -724,26 +878,26 @@ function atlasWash() {
     <filter id="atl-soft-w" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.8"/></filter>
   </defs>
   <g filter="url(#atl-soft-w)">
-    <ellipse cx="17" cy="10" rx="15" ry="9" fill="#b7a3d8" opacity=".34"/>
-    <ellipse cx="29" cy="27" rx="13" ry="9" fill="#c9b04c" opacity=".26"/>
-    <ellipse cx="58" cy="21" rx="16" ry="9" fill="#b7a3d8" opacity=".26"/>
-    <ellipse cx="84" cy="21" rx="15" ry="9" fill="#e0a55a" opacity=".3"/>
-    <ellipse cx="79" cy="40" rx="13" ry="10" fill="#e3a992" opacity=".26"/>
-    <ellipse cx="72" cy="74" rx="16" ry="10" fill="#a98bd2" opacity=".28"/>
-    <ellipse cx="13" cy="50" rx="13" ry="11" fill="#7fb3a6" opacity=".26"/>
-    <ellipse cx="22" cy="66" rx="14" ry="10" fill="#7fa9c9" opacity=".26"/>
-    <ellipse cx="86" cy="88" rx="14" ry="9" fill="#7fb9c4" opacity=".26"/>
+    <path d="M5.83 16.54C3.39 15.22 3.45 14.28 2.81 12.45C2.18 10.62 1.82 7.73 3.52 6.14C5.22 4.54 6.23 3.93 8.73 2.87C11.23 1.82 14.63 1.24 17.6 1.49C20.57 1.74 25.46 2.46 27.84 3.72C30.22 4.99 31.49 5.83 31.99 7.76C32.48 9.69 31.97 12.41 30.77 14.23C29.58 16.06 28.31 16.96 25.38 17.84C22.45 18.72 17.82 19.51 14.54 19.26C11.27 19.01 8.28 17.87 5.83 16.54Z" fill="#b7a3d8" opacity=".34"/>
+    <path d="M35.05 19.51C37.36 20.37 38.35 21.23 39.7 22.77C41.06 24.31 41.78 26.66 41.54 28.51C41.3 30.37 39.41 32.13 37.58 33.5C35.75 34.86 33.84 35.3 31.21 35.57C28.59 35.84 25.07 36.13 22.73 35.07C20.39 34.01 19.09 32.9 17.62 31.3C16.15 29.7 16.2 26.93 16.51 25.07C16.83 23.21 18.5 21.87 20.35 20.51C22.19 19.15 24.91 17.87 27.7 17.9C30.49 17.92 32.75 18.65 35.05 19.51Z" fill="#c9b04c" opacity=".26"/>
+    <path d="M68.3 14.21C70.87 15.42 71.89 16.77 73.22 18.5C74.55 20.23 74.65 23.08 72.87 24.74C71.09 26.4 70.31 26.74 67.79 27.97C65.27 29.2 60.26 30.36 56.78 30.25C53.3 30.15 49.61 29.26 47.24 27.86C44.87 26.46 44.39 25.93 43.23 24.17C42.08 22.41 42.12 19.97 42.84 18.11C43.55 16.25 46.68 14.12 49.49 12.92C52.29 11.71 54.86 12.13 58.08 12.36C61.3 12.59 65.73 13 68.3 14.21Z" fill="#b7a3d8" opacity=".26"/>
+    <path d="M93.73 13.67C96.36 14.87 97.26 16.71 98.31 18.5C99.35 20.28 98.97 22.42 97.91 24.2C96.86 25.98 94.85 27.58 92.17 28.62C89.49 29.66 85.83 29.88 82.81 29.63C79.79 29.38 75.64 29.21 73.52 27.73C71.4 26.26 70.1 24.66 69.09 22.83C68.08 21 68.37 19.27 69.38 17.35C70.38 15.44 72.34 14.1 75.22 13.08C78.11 12.06 82.56 11.66 85.81 11.81C89.05 11.96 91.11 12.47 93.73 13.67Z" fill="#e0a55a" opacity=".3"/>
+    <path d="M70.64 47.48C68.77 45.97 67.52 44.84 66.6 42.86C65.69 40.88 65.12 39 65.88 36.85C66.64 34.69 69.16 33.15 71.43 32.01C73.71 30.88 76.86 29.93 79.63 29.89C82.41 29.85 83.59 30.45 85.69 31.72C87.79 33 91.26 34.45 91.93 36.61C92.59 38.77 91.97 40.67 91.18 42.63C90.39 44.6 88.5 47.28 86.16 48.38C83.81 49.49 80.74 49.84 78.07 49.7C75.41 49.56 72.51 48.98 70.64 47.48Z" fill="#e3a992" opacity=".26"/>
+    <path d="M72.21 84.22C68.77 84.42 64.81 82.82 62.09 81.63C59.37 80.43 58.69 78.93 57.47 77.05C56.25 75.18 56.31 72.7 57.22 70.71C58.14 68.72 59.21 66.87 62.2 65.76C65.18 64.66 68.22 64.33 71.54 64.13C74.86 63.93 78.6 64.28 81.42 65.55C84.25 66.82 84.81 68.86 86.12 70.68C87.43 72.49 87.6 75.48 86.22 77.28C84.85 79.09 83.44 80.88 80.8 82.14C78.15 83.39 75.65 84.03 72.21 84.22Z" fill="#a98bd2" opacity=".28"/>
+    <path d="M23.56 55.79C22.13 57.69 20.76 59.47 18.22 60.58C15.68 61.7 12.17 61.58 9.34 61.11C6.52 60.63 5.66 58.38 3.71 56.91C1.77 55.43 0.78 53.06 0.63 50.85C0.49 48.63 -0.1 45.1 1.82 43.26C3.74 41.42 4.86 41.72 7.11 40.47C9.35 39.23 11.91 38.4 14.65 38.88C17.39 39.37 20.32 41.19 22.12 42.81C23.93 44.43 25.35 46.61 25.64 48.87C25.92 51.12 24.98 53.89 23.56 55.79Z" fill="#7fb3a6" opacity=".26"/>
+    <path d="M34.6 68.97C33.44 70.79 33.8 72.71 31.28 73.95C28.76 75.19 25.63 76.09 22.69 75.96C19.75 75.82 17.93 76.05 15.08 75.2C12.23 74.35 10.09 70.91 8.97 69.01C7.85 67.1 7.93 65.34 8.82 63.37C9.7 61.41 10.81 59.12 13.21 57.77C15.61 56.41 17.1 56.41 19.99 56.33C22.88 56.24 27.56 56.02 30.08 57.3C32.6 58.57 34.46 60.2 35.37 62.26C36.27 64.33 35.76 67.15 34.6 68.97Z" fill="#7fa9c9" opacity=".26"/>
+    <path d="M73.51 90.77C72.68 89.05 72.51 87.41 73.1 85.63C73.7 83.85 73.97 82.7 76.24 81.46C78.51 80.22 80.3 79.15 83.32 78.91C86.33 78.66 89.21 79.51 91.74 80.29C94.28 81.07 98.51 82.56 99.73 84.41C100.95 86.26 100.62 88.02 99.78 89.85C98.94 91.69 97.59 94.39 94.99 95.48C92.38 96.57 89.61 96.4 86.8 96.56C83.99 96.72 80.42 96.15 78.35 94.94C76.29 93.73 74.34 92.48 73.51 90.77Z" fill="#7fb9c4" opacity=".26"/>
   </g>
   <g filter="url(#atl-soft-w)">
-    <ellipse cx="88" cy="63" rx="9" ry="6" fill="#b98a52" opacity=".22"/>
-    <ellipse cx="37" cy="90" rx="12" ry="5" fill="#b98a52" opacity=".2"/>
-    <ellipse cx="7" cy="13" rx="7" ry="5" fill="#a8733f" opacity=".2"/>
-    <ellipse cx="62" cy="47" rx="5" ry="4" fill="#c79a5e" opacity=".22"/>
-    <ellipse cx="93" cy="33" rx="5" ry="8" fill="#a8733f" opacity=".18"/>
-    <ellipse cx="50" cy="97" rx="16" ry="4" fill="#9d6e3e" opacity=".24"/>
+    <path d="M86.92 68.76C85.1 68.61 82.82 68.22 81.27 67.39C79.71 66.57 79.74 64.72 79.44 63.52C79.13 62.33 79.53 60.73 80.54 59.66C81.56 58.59 83.01 58.25 84.67 57.81C86.33 57.37 87.97 56.71 89.91 56.92C91.85 57.13 93.53 58.39 94.63 59.35C95.72 60.32 96.56 60.55 96.79 61.8C97.03 63.06 96.54 64.91 95.69 66.03C94.84 67.16 93.87 67.66 92.26 68.36C90.65 69.06 88.75 68.9 86.92 68.76Z" fill="#b98a52" opacity=".22"/>
+    <path d="M40.77 85.56C43.02 85.89 45.74 86.32 47.21 87.21C48.68 88.09 49.04 89.13 49.11 90.19C49.19 91.26 48.53 92.39 46.77 93.2C45.02 94.02 43.19 94.73 40.63 94.99C38.06 95.25 36.65 95.14 34.07 94.99C31.49 94.84 30.12 94.01 28.64 93.22C27.17 92.43 24.57 91.41 24.67 90.32C24.78 89.23 25.8 87.88 27.39 87.07C28.98 86.26 29.86 85.81 32.23 85.48C34.61 85.16 38.52 85.23 40.77 85.56Z" fill="#b98a52" opacity=".2"/>
+    <path d="M12.22 16.43C11.14 17.17 10.99 17.4 9.62 17.92C8.24 18.44 5.58 18.16 4.18 17.74C2.77 17.32 2.22 16.87 1.27 16.04C0.32 15.2 -0.19 13.91 -0.29 12.81C-0.39 11.71 0.94 10.61 1.82 9.79C2.71 8.97 4.02 8.35 5.47 8.06C6.91 7.76 7.71 7.81 9.1 8.19C10.49 8.57 12.21 9.2 13.09 10.1C13.97 11.01 13.86 12.45 13.58 13.43C13.3 14.41 13.3 15.69 12.22 16.43Z" fill="#a8733f" opacity=".2"/>
+    <path d="M65.16 43.97C65.93 44.53 66.53 44.69 66.94 45.52C67.35 46.34 67.26 47.83 66.73 48.59C66.2 49.34 65.89 49.69 65 50.13C64.12 50.58 62.81 51.05 61.78 50.94C60.74 50.84 59.58 50.67 58.75 50.13C57.91 49.59 57.19 48.82 56.99 47.97C56.79 47.11 56.98 46.49 57.22 45.66C57.46 44.82 57.81 44.24 58.71 43.72C59.61 43.2 60.98 43.21 61.97 43.23C62.97 43.25 64.39 43.4 65.16 43.97Z" fill="#c79a5e" opacity=".22"/>
+    <path d="M88.9 37.5C88.23 36.21 87.99 34.32 88.08 32.66C88.16 31 88.25 29.57 88.94 28.29C89.63 27 90.87 25.27 91.93 25.1C92.99 24.94 93.34 24.62 94.34 25.21C95.34 25.81 96.17 27.1 96.75 28.4C97.33 29.7 98.14 32.11 98.04 33.81C97.94 35.52 97.73 36.96 97.06 38.38C96.38 39.8 95.47 40.31 94.44 40.69C93.41 41.08 92.02 40.49 91.05 40.02C90.08 39.55 89.57 38.8 88.9 37.5Z" fill="#a8733f" opacity=".18"/>
+    <path d="M48.41 100.86C45.17 100.74 42.2 100.35 39.85 99.81C37.49 99.27 34.79 99.03 33.78 98.18C32.76 97.32 33.52 96.14 34.65 95.31C35.78 94.47 40.39 94.06 43.07 93.62C45.75 93.18 49.09 92.85 52.61 92.89C56.12 92.93 58.7 93.59 61.38 94.12C64.06 94.65 65.19 95.15 66.03 95.99C66.87 96.84 65.48 97.98 64.33 98.78C63.18 99.57 60.17 100.01 57.33 100.41C54.48 100.82 51.66 100.98 48.41 100.86Z" fill="#9d6e3e" opacity=".24"/>
   </g>
-  <circle cx="88" cy="63" r="4.6" fill="none" stroke="#a8763f" stroke-width="1.1" opacity=".3" vector-effect="non-scaling-stroke"/>
-  <circle cx="88.4" cy="63.2" r="4" fill="none" stroke="#a8763f" stroke-width=".7" opacity=".2" vector-effect="non-scaling-stroke"/>
+  <path d="M91.72 66.14C90.99 66.87 90.15 67.31 89.19 67.47C88.23 67.63 87.12 67.43 86.21 67.15C85.3 66.87 84.35 66.34 83.88 65.45C83.41 64.55 83.8 64.16 83.64 63.26C83.48 62.35 83.73 61.34 84.21 60.52C84.7 59.7 86.17 59.04 87.04 58.76C87.91 58.47 88.77 58.44 89.69 58.75C90.6 59.06 91.45 59.87 91.83 60.73C92.21 61.59 92.63 61.78 92.6 62.75C92.57 63.73 92.45 65.42 91.72 66.14Z" fill="none" stroke="#a8763f" stroke-width="1.1" opacity=".3" vector-effect="non-scaling-stroke"/>
+  <path d="M84.34 62.89C84.35 62.03 84.72 61.48 85.19 60.77C85.66 60.06 86.89 59.27 87.74 59.19C88.59 59.11 89.07 59.17 89.83 59.52C90.58 59.87 91.47 60.42 91.89 61.16C92.31 61.91 92.51 62.83 92.44 63.68C92.37 64.54 91.92 65.46 91.27 66.01C90.62 66.55 90.3 66.8 89.5 67.02C88.69 67.24 87.65 67.2 86.9 66.85C86.15 66.49 85.08 65.86 84.71 65.07C84.35 64.27 84.34 63.75 84.34 62.89Z" fill="none" stroke="#a8763f" stroke-width=".7" opacity=".2" vector-effect="non-scaling-stroke"/>
 </svg>`;
 }
 
@@ -834,7 +988,7 @@ function atlasTerrain() {
     </g>
     <g id="atl-fruit">
       <use href="#atl-tree"/>
-      <circle cx="-3" cy="-13" r="1.5" fill="#c04a34"/><circle cx="3" cy="-16" r="1.4" fill="#c04a34"/><circle cx="4" cy="-11" r="1.3" fill="#c04a34"/>
+      <path d="M-3.94 -14.18C-3.7 -14.39 -3.43 -14.47 -3.12 -14.48C-2.81 -14.48 -2.31 -14.35 -2.07 -14.15C-1.84 -13.95 -1.76 -13.87 -1.66 -13.57C-1.56 -13.28 -1.47 -12.77 -1.56 -12.46C-1.66 -12.15 -1.87 -11.96 -2.14 -11.81C-2.41 -11.66 -2.74 -11.51 -3.06 -11.49C-3.38 -11.47 -3.57 -11.59 -3.81 -11.78C-4.05 -11.98 -4.41 -12.3 -4.48 -12.61C-4.55 -12.93 -4.52 -13.09 -4.46 -13.41C-4.41 -13.72 -4.19 -13.97 -3.94 -14.18Z" fill="#c04a34"/><path d="M1.76 -16.71C1.88 -16.98 2.2 -17.17 2.47 -17.28C2.74 -17.39 3.04 -17.45 3.32 -17.35C3.6 -17.25 3.83 -17.2 4 -16.97C4.18 -16.73 4.4 -16.39 4.43 -16.09C4.46 -15.79 4.38 -15.52 4.23 -15.26C4.08 -14.99 3.79 -14.85 3.53 -14.73C3.26 -14.61 2.85 -14.52 2.58 -14.64C2.3 -14.77 2.2 -14.8 2.01 -15.02C1.83 -15.25 1.6 -15.55 1.59 -15.85C1.57 -16.15 1.64 -16.43 1.76 -16.71Z" fill="#c04a34"/><path d="M4.14 -9.73C3.88 -9.68 3.72 -9.7 3.45 -9.79C3.18 -9.87 2.95 -10.18 2.82 -10.42C2.69 -10.67 2.69 -10.96 2.74 -11.23C2.78 -11.5 2.89 -11.72 3.07 -11.92C3.26 -12.13 3.45 -12.23 3.72 -12.27C3.99 -12.31 4.41 -12.25 4.64 -12.1C4.86 -11.95 4.99 -11.89 5.13 -11.66C5.28 -11.42 5.28 -10.96 5.22 -10.7C5.16 -10.44 5.16 -10.34 4.98 -10.13C4.8 -9.91 4.4 -9.79 4.14 -9.73Z" fill="#c04a34"/>
     </g>
     <g id="atl-reed">
       <path d="M0 0 C -1 -6 -3 -9 -4 -12 M0 0 C 0 -7 0 -10 1 -15 M0 0 C 2 -5 4 -8 6 -10" fill="none" stroke="#5f7a52" stroke-width="1.3" stroke-linecap="round"/>
@@ -851,7 +1005,7 @@ function atlasTerrain() {
     </g>
     <g id="atl-rock">
       <path d="M-8 0 Q-4 -9 0 -4 Q4 -10 9 0 Z" fill="#c98a66" stroke="#7a4a30" stroke-width="1" stroke-linejoin="round"/>
-      <circle cx="1" cy="-4" r="1.1" fill="#e9733a"/>
+      <path d="M2.02 -4.39C2.12 -4.18 2.1 -3.98 2.05 -3.75C2.01 -3.53 1.87 -3.27 1.68 -3.14C1.49 -3.01 1.31 -2.89 1.08 -2.89C0.84 -2.89 0.61 -2.89 0.42 -3.03C0.23 -3.17 0.08 -3.38 -0.02 -3.59C-0.11 -3.8 -0.12 -4.15 -0.04 -4.36C0.05 -4.58 0.17 -4.79 0.36 -4.94C0.56 -5.08 0.68 -5.04 0.91 -5.08C1.13 -5.12 1.4 -5.09 1.6 -4.96C1.8 -4.83 1.91 -4.59 2.02 -4.39Z" fill="#e9733a"/>
     </g>
   </defs>
   <path d="${coastLagoon} L0 190 Z" fill="url(#atl-lagoon)"/>
@@ -879,8 +1033,8 @@ function atlasTerrain() {
   <g transform="translate(438 308)">
     <path d="M-16 0 V-11 H10 V0 Z" fill="#f3e2bd" stroke="#6d4a30" stroke-width="1.3" stroke-linejoin="round"/>
     <path d="M-20 -11 L-3 -23 L14 -11 Z" fill="#c06a48" stroke="#6d4a30" stroke-width="1.3" stroke-linejoin="round"/>
-    <rect x="-10" y="-8" width="5" height="5" fill="#8fb3b8" stroke="#6d4a30" stroke-width=".8"/>
-    <rect x="-1" y="-7" width="6" height="7" fill="#7c5336" stroke="#6d4a30" stroke-width=".8"/>
+    <path d="M-9.75 -7.89L-4.84 -7.76Q-4.89 -7.93 -5.1 -7.9L-4.81 -3.07Q-4.9 -2.88 -9.9 -3.1L-10.01 -2.82Q-10.01 -2.77 -9.9 -7.9L-9.75 -7.89Q-9.92 -8 -9.75 -7.89Z" fill="#8fb3b8" stroke="#6d4a30" stroke-width=".8"/>
+    <path d="M-1 -6.76L4.78 -7.02Q4.78 -7.26 4.88 -6.86L5.15 -0.19Q4.83 -0.32 -0.88 -0.14L-1.11 0.01Q-0.9 0.09 -0.88 -6.86L-1 -6.76Q-1.3 -7.26 -1 -6.76Z" fill="#7c5336" stroke="#6d4a30" stroke-width=".8"/>
     <path d="M18 0 V-27" stroke="#5d3f29" stroke-width="1.5" stroke-linecap="round"/>
     <path d="M18 -27 L32 -22 L18 -17 Z" fill="#c2492f" stroke="#7d2f20" stroke-width="1" stroke-linejoin="round"/>
     <path d="M-32 6 H34 M-32 11 H34" stroke="#6d4a30" stroke-width="1.2" stroke-linecap="round"/>
@@ -916,18 +1070,18 @@ function atlasWeather() {
       <stop offset="1" stop-color="#8a5a2c" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect x="0" y="0" width="100" height="100" fill="url(#atl-vig)"/>
+  <path d="M-0.37 0.91L100.39 0.88Q99.33 0.85 98 2L100.4 99.93Q98.95 99.41 2 98L-0.19 99.46Q-0.62 100.98 2 2L-0.37 0.91Q-0.89 -0.67 -0.37 0.91Z" fill="url(#atl-vig)"/>
   <g fill="none" vector-effect="non-scaling-stroke">
     <path d="M33.4 -1 C 35.2 28 32.2 62 34.2 101" stroke="#7a5533" stroke-width="1" opacity=".22"/><path d="M34.2 0 C 36 30 33.4 64 35.2 100" stroke="#fff7e2" stroke-width="1.3" opacity=".38"/>
     <path d="M67.2 -1 C 65.2 34 68.6 66 66.6 101" stroke="#7a5533" stroke-width="1" opacity=".22"/><path d="M68 0 C 66.2 36 69.4 68 67.6 100" stroke="#fff7e2" stroke-width="1.3" opacity=".38"/>
     <path d="M-1 50.8 C 26 49.2 58 52.4 101 50.2" stroke="#7a5533" stroke-width="1" opacity=".2"/><path d="M0 51.6 C 28 50.2 60 53.4 100 51.2" stroke="#fff7e2" stroke-width="1.3" opacity=".36"/>
   </g>
   <g fill="url(#atl-stain)">
-    <ellipse cx="84" cy="15" rx="13" ry="8" transform="rotate(14 84 15)"/>
-    <ellipse cx="11" cy="86" rx="14" ry="9" transform="rotate(-9 11 86)"/>
-    <ellipse cx="56" cy="96" rx="11" ry="6"/>
-    <ellipse cx="46" cy="9" rx="8" ry="5" transform="rotate(5 46 9)"/>
-    <ellipse cx="93" cy="56" rx="6" ry="9"/>
+    <path d="M78.37 22.16C76.01 21.32 74.15 20.36 72.83 18.9C71.51 17.44 71.36 15.02 71.75 13.41C72.14 11.8 73.01 10.14 74.93 8.83C76.85 7.53 79.94 7.79 82.49 7.42C85.04 7.05 88.14 6.78 90.62 7.68C93.11 8.57 94.57 10.15 95.63 11.69C96.69 13.22 97.02 14.53 96.72 16.19C96.41 17.85 95.05 19.39 93.07 20.5C91.08 21.61 88.17 23.2 85.3 23.37C82.43 23.53 80.74 22.99 78.37 22.16Z" transform="rotate(14 84 15)"/>
+    <path d="M13.82 76.99C16.77 77.42 18.03 78.24 20.18 79.48C22.34 80.72 24.06 83 24.62 84.83C25.19 86.66 24.08 88.76 22.7 90.37C21.33 91.98 18.87 93.69 16.18 94.56C13.48 95.43 11.74 95.43 8.77 95.08C5.8 94.73 1.54 93.5 -0.21 91.89C-1.95 90.28 -2.51 88.35 -2.63 86.49C-2.75 84.64 -2.31 83.68 -1.24 81.94C-0.17 80.2 1.8 78.35 4.61 77.5C7.41 76.65 10.88 76.57 13.82 76.99Z" transform="rotate(-9 11 86)"/>
+    <path d="M54.17 90.42C56.36 90.35 58.67 90 60.77 90.56C62.88 91.11 64.23 91.69 65.62 92.75C67.01 93.81 67.99 94.91 67.64 96.24C67.3 97.57 65.64 99.63 63.78 100.43C61.91 101.23 60.06 101.59 57.83 101.73C55.59 101.87 53.08 102.2 50.81 101.69C48.54 101.17 48.39 100.16 47.23 99.14C46.07 98.11 44.2 96.92 44.61 95.62C45.02 94.33 46.42 93.46 47.79 92.53C49.17 91.6 51.98 90.49 54.17 90.42Z"/>
+    <path d="M45.18 4.21C46.79 4.05 49.1 4.13 50.51 4.75C51.93 5.37 52.69 5.88 53.31 6.87C53.93 7.86 54.63 9.07 54.22 10.15C53.81 11.24 52.15 12.26 50.85 12.92C49.54 13.57 48.36 13.69 46.73 13.91C45.1 14.13 42.89 13.67 41.63 13.01C40.38 12.35 39.19 12.29 38.37 11.29C37.54 10.3 38.41 9.37 38.49 8.37C38.57 7.37 39.73 5.65 40.99 4.9C42.25 4.15 43.58 4.37 45.18 4.21Z" transform="rotate(5 46 9)"/>
+    <path d="M98.89 52.98C99.34 54.84 98.78 58.2 98.27 59.89C97.75 61.58 97.05 62.71 95.98 63.67C94.91 64.62 93.79 65.68 92.46 65.49C91.12 65.29 90.22 63.98 89.24 62.83C88.25 61.69 87.59 60.22 87.4 58.4C87.21 56.58 86.94 53.71 87.51 51.97C88.08 50.23 89.07 49.36 90.13 48.43C91.18 47.5 91.86 46.59 93.19 46.53C94.52 46.47 95.97 48.19 96.89 49.43C97.81 50.67 98.44 51.13 98.89 52.98Z"/>
   </g>
   <g fill="none" stroke="#8a5a36" stroke-width=".5" opacity=".4" vector-effect="non-scaling-stroke">
     <path d="M71 31 c 3 1.2 5.4 .8 7.4 -1.2M73 34.6 c 2.4 .6 4.4 .3 5.8 .7"/>
@@ -942,6 +1096,10 @@ export function renderMap(app, selectedRegion = null) {
   const sel = REGIONS[selId];
   const unlocked = new Set(s.world.unlocked);
   const visited = new Set(s.world.visited || []);
+  // Large text sizes widen every name slip past its neighbours on the pinned
+  // map, so at big text the atlas falls back to the phone layout: the painted
+  // strip sits above a clear list of slips instead of pinned positions.
+  const bigText = (s.settings?.textScale || 1) >= 1.15;
   // Hand-drawn railway arcs: each line bows gently to one side so the map
   // reads as a sketched route web instead of a wireframe of straight lines.
   const arc = ([a, b], i) => {
@@ -997,7 +1155,7 @@ export function renderMap(app, selectedRegion = null) {
       </div>`;
   // Ornate ribbon cartouche.
   const bannerSvg = `<svg class="atl-banner" viewBox="0 0 480 104" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <ellipse cx="240" cy="94" rx="196" ry="7" fill="#5a3a1e" opacity=".16"/>
+        <path d="M357.92 88.31C389.61 89.28 402.07 90.61 417.28 91.91C432.48 93.21 449.4 93.97 440.42 95.48C431.45 96.99 396.62 98.37 365.34 99.33C334.05 100.28 303.01 100.86 261.74 100.95C220.48 101.03 179.25 101.05 144.39 100.22C109.53 99.38 64.08 98.45 50.97 96.96C37.85 95.48 46.09 93.75 59.57 92.43C73.05 91.12 95.88 89.5 126.39 88.58C156.91 87.65 174.48 86.99 216.72 86.89C258.96 86.78 326.22 87.33 357.92 88.31Z" fill="#5a3a1e" opacity=".16"/>
         <path d="M64 30 L10 38 L27 58 L6 80 L70 76 Z" fill="#d9a45b" stroke="#7c4a2c" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M416 30 L470 38 L453 58 L474 80 L410 76 Z" fill="#d9a45b" stroke="#7c4a2c" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M64 30 L64 76 L80 70 Z" fill="#8f5a34" opacity=".45"/>
@@ -1021,14 +1179,14 @@ export function renderMap(app, selectedRegion = null) {
   const cardinal = (deg, fill, dark) => `<g transform="rotate(${deg})"><path d="M0 -41 L8 -7 L0 1 L-8 -7 Z" fill="${fill}" stroke="#6e3d29" stroke-width="1.3" stroke-linejoin="round"/><path d="M0 -41 L8 -7 L0 1 Z" fill="${dark}"/></g>`;
   const compassSvg = `<svg class="atl-compass" viewBox="0 0 120 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <g transform="translate(60 80)">
-          <circle r="40" fill="#f8ecd0" fill-opacity=".88" stroke="#77492f" stroke-width="2.2"/>
-          <circle r="35.5" fill="none" stroke="#9a6a4a" stroke-width="1" stroke-dasharray="1.4 3.4"/>
-          <circle r="27" fill="none" stroke="#a8754c" stroke-width=".9"/>
+          <path d="M-27.5 -28.94C-21.72 -35.08 -8.37 -39.4 -0.04 -39.45C8.29 -39.5 12.71 -39.33 20.57 -35.62C28.42 -31.91 35.44 -21.79 37.46 -13.62C39.48 -5.45 41.9 1.12 39.22 9.2C36.53 17.27 33.29 21.97 27.42 27.74C21.54 33.51 13.1 38.51 4.83 38.93C-3.45 39.35 -13.75 37.04 -20.15 32.2C-26.55 27.36 -34.27 20.53 -36.89 12.72C-39.52 4.91 -39.04 1.53 -38.07 -6.57C-37.09 -14.67 -33.28 -22.8 -27.5 -28.94Z" fill="#f8ecd0" fill-opacity=".88" stroke="#77492f" stroke-width="2.2"/>
+          <path d="M23.36 28.94C16.76 33.19 8.55 32.73 1.51 33.51C-5.53 34.3 -11.29 33.5 -17.33 29.53C-23.37 25.56 -30.88 19.74 -33.76 12.69C-36.65 5.64 -35.79 -0.13 -34.94 -7.63C-34.09 -15.13 -27.53 -24.38 -21.31 -28.63C-15.09 -32.88 -10.2 -37.4 -2.32 -37.26C5.57 -37.12 15.51 -35.54 21.71 -30.61C27.91 -25.68 27.95 -19.84 31.11 -13.42C34.28 -7.01 36.73 4.46 34.05 11.57C31.38 18.68 29.97 24.68 23.36 28.94Z" fill="none" stroke="#9a6a4a" stroke-width="1" stroke-dasharray="1.4 3.4"/>
+          <path d="M23.94 14.13C20.6 18.96 17 22.32 11.72 24.64C6.45 26.96 0.91 27.18 -4.6 26.15C-10.11 25.12 -16.96 23.6 -20.43 18.87C-23.9 14.13 -25.91 10.43 -27.04 4.74C-28.16 -0.94 -25.52 -8.27 -22.6 -12.93C-19.68 -17.59 -15.78 -21.92 -10.84 -24.78C-5.9 -27.64 -0.31 -25.94 5.07 -25.2C10.45 -24.47 15.71 -23.03 19.25 -18.62C22.8 -14.22 26.06 -10.85 27.8 -5.14C29.53 0.57 27.28 9.3 23.94 14.13Z" fill="none" stroke="#a8754c" stroke-width=".9"/>
           <g stroke="#77492f" stroke-width="1.2" stroke-linecap="round">${cmpTicks}</g>
           ${ordinal(45)}${ordinal(135)}${ordinal(225)}${ordinal(315)}
           ${cardinal(90, '#e9c987', '#c1904f')}${cardinal(180, '#c06a48', '#7f4a33')}${cardinal(270, '#e9c987', '#c1904f')}${cardinal(0, '#c06a48', '#7f4a33')}
-          <circle r="6.5" fill="#f5e0ae" stroke="#6e3d29" stroke-width="1.4"/>
-          <circle r="2.2" fill="#7f4a33"/>
+          <path d="M5.4 3.84C4.67 5.04 2.67 6.25 1.3 6.67C-0.08 7.1 -0.78 6.69 -2.04 6.15C-3.29 5.6 -4.88 5 -5.71 3.82C-6.55 2.63 -6.08 1.19 -6.15 -0.11C-6.22 -1.4 -5.55 -3.59 -4.63 -4.63C-3.72 -5.67 -2.4 -5.99 -1.09 -6.25C0.23 -6.5 1.56 -6.22 2.71 -5.59C3.87 -4.97 5.13 -4.23 5.86 -3.04C6.58 -1.85 6.51 -1.37 6.55 0.01C6.6 1.4 6.12 2.65 5.4 3.84Z" fill="#f5e0ae" stroke="#6e3d29" stroke-width="1.4"/>
+          <path d="M1.87 -1.28C2.19 -0.92 2.23 -0.07 2.11 0.36C1.98 0.79 2.02 1.06 1.74 1.45C1.45 1.83 0.72 2.13 0.27 2.15C-0.19 2.18 -0.33 2.32 -0.77 2.13C-1.2 1.94 -1.74 1.45 -1.99 1.04C-2.24 0.64 -2.23 0.09 -2.12 -0.35C-2.01 -0.79 -1.78 -1.25 -1.47 -1.59C-1.17 -1.94 -0.82 -2.18 -0.35 -2.22C0.12 -2.26 0.62 -2.08 1.02 -1.88C1.43 -1.68 1.56 -1.65 1.87 -1.28Z" fill="#7f4a33"/>
         </g>
         <path d="M60 2 l3.4 6 l-3.4 4.6 l-3.4 -4.6 Z" fill="#c06a48" stroke="#6e3d29" stroke-width=".9" stroke-linejoin="round"/>
         <g font-family="'Shantell Sans', cursive, sans-serif" font-size="17" font-weight="600" fill="#6b3f2b" text-anchor="middle">
@@ -1039,9 +1197,9 @@ export function renderMap(app, selectedRegion = null) {
     kicker: 'RAILWAY ATLAS',
     title: 'Travel',
     tabs: '',
-    content: `${ATLAS_CSS}<div class="map-layout">
+    content: `${ATLAS_CSS}<div class="map-layout${bigText ? ' atl-list-layout' : ''}">
       <div class="atl-wrap">
-        <div class="map-board atl-board" aria-label="Map of the regions">
+        <div class="map-board atl-board${bigText ? ' atl-list' : ''}" aria-label="Map of the regions">
           ${artSvg}${bannerSvg}${compassSvg}
           ${nodes}
         </div>
@@ -1276,19 +1434,19 @@ const TRAIN_ART = {
   hearth: `
     <path class="ink" d="M47 8.2c-1.8-2.6.2-5.2 3-4.8 1-2.6 4.4-3 6-.6 2-1 4.4.4 4.4 2.6 1.8.2 2.8 1.8 2.2 3.6"/>
     <path class="ink" d="M31.4 12.2c-2-.6-2.6-2.4-1.8-4"/>
-    <ellipse class="fill ink" cx="34" cy="23.2" rx="17.4" ry="9.4"/>
+    <path d="M27.41 15.07C30.7 14.48 33.55 13.72 36.99 14.22C40.44 14.71 45.6 16.29 48 17.77C50.4 19.25 50.89 20.93 50.92 22.86C50.96 24.79 49.93 26.79 48.19 28.53C46.46 30.26 44.82 31.39 41.32 32.28C37.82 33.17 32.47 32.39 29.04 31.88C25.62 31.38 23.21 30.31 21.16 28.79C19.11 27.27 16.03 25.58 16.19 23.55C16.35 21.52 17.88 19.32 20.09 17.77C22.3 16.21 24.12 15.67 27.41 15.07Z" class="fill ink"/>
     <path class="fill2 ink" d="M30.4 14.6c.2-3 2-4.8 4.8-4.8s4.6 1.8 4.8 4.8z"/>
     <path class="fill ink" d="M44.8 15.2l.8-6.8h5.4l.8 6.8z"/>
     <path class="fill2 ink" d="M51.6 26.2V14.4c0-1.6 1-2.6 2.4-2.8l8.6-.6c1.4.2 2.2 1.2 2.2 2.6v12.6z"/>
-    <circle class="fill ink" cx="58" cy="18.4" r="2.7"/>
+    <path d="M55.31 18.97C55.13 18.42 55.33 17.71 55.63 17.24C55.93 16.77 56.25 16.4 56.73 16.12C57.21 15.85 57.72 15.8 58.28 15.81C58.83 15.81 59.33 16.09 59.76 16.44C60.19 16.79 60.59 17.06 60.69 17.65C60.79 18.23 60.68 18.78 60.53 19.33C60.38 19.88 59.97 20.2 59.53 20.55C59.09 20.89 58.39 21 57.84 21.02C57.29 21.03 56.59 20.7 56.16 20.33C55.73 19.97 55.48 19.53 55.31 18.97Z" class="fill ink"/>
     <path class="fill2 ink" d="M15.6 26.2l-6.6 4.6 8.4 1z"/>
-    <circle class="fill ink" cx="26" cy="30.6" r="4.2"/>
-    <circle class="fill ink" cx="41.4" cy="30.6" r="4.4"/>
-    <circle class="fill2 ink" cx="58" cy="31" r="3.3"/>
+    <path d="M29.85 29.3C30.18 30.09 30.09 30.66 29.99 31.52C29.9 32.39 29.34 33.61 28.61 34.2C27.88 34.79 27.09 34.88 26.17 35.03C25.24 35.18 24.37 34.67 23.63 34.15C22.89 33.64 22.26 32.96 21.98 32.1C21.69 31.24 21.86 30.61 22.07 29.79C22.28 28.97 22.42 28.25 23.04 27.62C23.66 26.98 24.94 26.51 25.82 26.41C26.7 26.31 27.41 26.37 28.2 26.84C28.99 27.31 29.51 28.51 29.85 29.3Z" class="fill ink"/>
+    <path d="M45.67 30.06C45.82 30.96 45.79 32.54 45.18 33.31C44.56 34.07 44.02 34.46 43.12 34.77C42.22 35.08 40.91 35.07 39.99 34.86C39.06 34.66 38.77 34.07 38.09 33.45C37.41 32.82 37.02 31.42 36.98 30.49C36.94 29.56 37.27 28.98 37.7 28.15C38.13 27.31 38.52 26.8 39.43 26.47C40.34 26.14 41.53 25.99 42.47 26.18C43.41 26.37 44.16 27.11 44.71 27.83C45.27 28.56 45.51 29.17 45.67 30.06Z" class="fill ink"/>
+    <path d="M55.15 29.28C55.47 28.65 56.28 28.24 56.9 27.98C57.53 27.72 57.94 27.62 58.62 27.78C59.3 27.93 60.09 28.41 60.57 28.91C61.06 29.41 61.12 29.96 61.16 30.63C61.21 31.3 61.26 31.89 60.93 32.51C60.61 33.12 60.01 33.75 59.36 34C58.71 34.25 58.31 34.33 57.65 34.2C56.98 34.06 56.29 33.87 55.84 33.37C55.39 32.86 54.93 32.29 54.73 31.62C54.53 30.94 54.83 29.91 55.15 29.28Z" class="fill2 ink"/>
     <path class="ink" d="M26 30.6l.2-.2M41.4 30.6l-.2.1M58 31v.1"/>
     <path class="fill ink" d="M70 24.6h20l-1.4 7H71.4z"/>
-    <circle class="fill2 ink" cx="75.4" cy="31.4" r="2.9"/>
-    <circle class="fill2 ink" cx="85" cy="31.4" r="2.9"/>
+    <path d="M75.17 28.6C75.76 28.51 76.64 28.58 77.1 29C77.56 29.41 77.89 29.74 78.12 30.31C78.36 30.88 78.22 31.47 78.15 32.07C78.08 32.66 77.51 33.37 77.02 33.69C76.52 34.02 76.05 34.34 75.42 34.36C74.8 34.39 74.35 34.11 73.86 33.78C73.36 33.44 72.92 33.12 72.7 32.55C72.47 31.97 72.41 31.16 72.61 30.58C72.81 30 73.04 29.43 73.57 29.09C74.09 28.76 74.58 28.68 75.17 28.6Z" class="fill2 ink"/>
+    <path d="M83.63 28.96C84.16 28.71 84.54 28.39 85.16 28.45C85.78 28.51 86.49 28.92 86.95 29.31C87.41 29.7 87.94 30.4 87.97 31.03C88 31.66 88.02 32.06 87.74 32.62C87.46 33.19 86.98 33.51 86.46 33.81C85.94 34.1 85.44 34.24 84.84 34.22C84.24 34.2 83.37 33.98 82.93 33.53C82.5 33.08 82.2 32.44 82.18 31.84C82.15 31.23 82.14 30.47 82.47 29.96C82.81 29.44 83.09 29.21 83.63 28.96Z" class="fill2 ink"/>
     <path class="fill2 ink" d="M78.2 24.6l.8-4.8h5l.8 4.8z"/>
     <path class="fill ink" d="M81.6 19.8c-.4-2.6 1.4-4.6 4.4-5.2.4 2.8-1.2 4.8-4.4 5.2z"/>
     <path class="ink" d="M6 33.4c24-1.4 48-1.6 72-1.2s48 .4 68-.8"/>
@@ -1299,16 +1457,16 @@ const TRAIN_ART = {
     <path class="ink" d="M62 13.6l3.6-6.4 3.6 6.4M65.6 7.4V2.8l9.4-1-3 2.8 3 2.8-9.4.4"/>
     <path class="fill ink" d="M13.6 23.6c5.4-4.8 12.6-7.6 22.6-8.8 13.6-1.6 34-1.6 47.6.2 6.2.8 10.6 3.2 13.4 6.2 4.4.2 8.6 1.2 12.2 2.8-3.4 2.6-9 3.6-16 4-15 1-36.6 1-50 .4-12-.4-22.8-.8-29.8-4.8z"/>
     <path class="fill2 ink" d="M26.4 21.2l8.6-4.4 1.4 5-8.8 1.8z"/>
-    <circle class="fill2 ink" cx="46" cy="20" r="3.3"/>
-    <circle class="fill2 ink" cx="58" cy="19.6" r="3.3"/>
-    <circle class="fill2 ink" cx="70" cy="19.6" r="3.3"/>
-    <circle class="fill2 ink" cx="82" cy="20" r="3.1"/>
-    <circle class="fill2 ink" cx="92.4" cy="20.6" r="2.6"/>
+    <path d="M45.53 16.65C46.24 16.64 47.24 16.94 47.85 17.27C48.46 17.61 48.72 17.81 49.01 18.46C49.31 19.11 49.36 20.3 49.17 20.97C48.97 21.65 48.64 22.09 48.12 22.56C47.6 23.04 46.87 23.26 46.18 23.24C45.49 23.23 45.19 23.27 44.51 23.03C43.84 22.79 43.2 21.82 42.98 21.17C42.76 20.53 42.82 19.71 42.95 19.05C43.07 18.39 43.07 18.22 43.55 17.7C44.03 17.17 44.82 16.67 45.53 16.65Z" class="fill2 ink"/>
+    <path d="M54.78 19.2C54.83 18.51 55.04 18.05 55.47 17.5C55.9 16.96 56.47 16.7 57.12 16.53C57.77 16.35 58.96 16.43 59.58 16.73C60.21 17.02 60.72 17.52 60.94 18.17C61.16 18.82 61.22 19.29 61.17 19.96C61.13 20.63 61.03 21.18 60.6 21.74C60.16 22.31 59.1 22.64 58.44 22.77C57.78 22.9 57.05 22.79 56.43 22.49C55.81 22.18 55.54 22.12 55.19 21.49C54.84 20.87 54.72 19.88 54.78 19.2Z" class="fill2 ink"/>
+    <path d="M66.93 20.5C66.81 19.83 66.6 19.2 66.88 18.57C67.15 17.93 67.6 17.29 68.19 16.96C68.78 16.63 69.49 16.17 70.19 16.25C70.9 16.34 71.29 16.6 71.86 16.97C72.43 17.34 72.9 17.66 73.12 18.34C73.33 19.02 73.5 19.96 73.23 20.62C72.96 21.28 72.3 21.85 71.77 22.27C71.23 22.68 70.53 22.89 69.83 22.91C69.13 22.94 68.67 22.87 68.1 22.43C67.53 21.99 67.06 21.16 66.93 20.5Z" class="fill2 ink"/>
+    <path d="M84.49 22C84.01 22.48 83.19 22.81 82.57 22.94C81.95 23.07 81.25 23.08 80.65 22.81C80.04 22.54 79.68 21.95 79.32 21.42C78.96 20.89 78.9 20.11 79.02 19.49C79.13 18.86 79.41 18.4 79.8 17.88C80.19 17.37 80.74 17.28 81.33 17.08C81.93 16.88 82.46 16.76 83.06 17.05C83.65 17.34 84.37 17.8 84.71 18.38C85.04 18.95 85.15 19.71 85.08 20.36C85.01 21.01 84.96 21.52 84.49 22Z" class="fill2 ink"/>
+    <path d="M92.9 17.97C93.46 18.01 94.26 18.66 94.59 19.1C94.93 19.55 94.87 20.1 94.93 20.63C94.98 21.16 95.02 21.51 94.68 21.96C94.34 22.41 93.68 22.95 93.16 23.18C92.64 23.4 92.08 23.39 91.57 23.15C91.05 22.91 90.64 22.54 90.26 22.13C89.89 21.72 89.77 21.21 89.8 20.67C89.83 20.12 89.98 19.47 90.31 19.03C90.64 18.59 91.1 18.32 91.61 18.1C92.12 17.88 92.33 17.92 92.9 17.97Z" class="fill2 ink"/>
     <path class="ink" d="M40 14.2l2.6-4.4c1.8-2.6 5.6-3 7.6-.8 2-1.2 4.8-.2 5.2 2"/>
     <path class="fill ink" d="M56.4 13.2l1-3.8h8l.8 3.8z"/>
-    <circle class="fill2 ink" cx="38" cy="29.6" r="3.5"/>
-    <circle class="fill2 ink" cx="60" cy="29.8" r="3.5"/>
-    <circle class="fill2 ink" cx="84" cy="29.8" r="3.5"/>
+    <path d="M38.01 26.19C38.73 26.24 39.79 26.35 40.33 26.88C40.86 27.41 41.25 27.88 41.45 28.61C41.66 29.34 41.52 30.09 41.29 30.8C41.06 31.5 40.55 32.03 39.94 32.44C39.34 32.85 38.94 33 38.21 33.13C37.47 33.25 36.28 32.87 35.77 32.33C35.25 31.8 34.95 31.16 34.71 30.48C34.47 29.8 34.37 29.15 34.62 28.44C34.86 27.72 35.45 27.07 36.08 26.71C36.72 26.36 37.29 26.14 38.01 26.19Z" class="fill2 ink"/>
+    <path d="M62.04 26.98C62.64 27.4 62.97 27.8 63.29 28.48C63.62 29.15 63.48 30.1 63.26 30.78C63.04 31.47 62.73 32.15 62.12 32.56C61.51 32.97 60.74 33.15 60.02 33.2C59.31 33.25 58.86 33.09 58.23 32.73C57.6 32.38 57.19 32.05 56.91 31.37C56.64 30.69 56.35 29.41 56.56 28.67C56.78 27.94 57.36 27.45 57.94 26.99C58.51 26.53 59.24 26.25 59.99 26.24C60.75 26.23 61.43 26.57 62.04 26.98Z" class="fill2 ink"/>
+    <path d="M81.88 26.99C82.46 26.52 83.32 26.44 84.04 26.37C84.76 26.3 85.69 26.54 86.3 27C86.91 27.46 87.45 28.23 87.53 29C87.61 29.76 87.48 30.37 87.26 31.08C87.04 31.78 86.54 32.34 85.95 32.82C85.35 33.29 84.72 33.2 83.99 33.22C83.27 33.25 82.19 33.01 81.61 32.52C81.02 32.03 80.64 31.16 80.46 30.42C80.28 29.68 80.45 29.01 80.72 28.3C80.98 27.58 81.3 27.46 81.88 26.99Z" class="fill2 ink"/>
     <path class="ink" d="M38 29.6l.2-.2M60 29.8l-.2.1M84 29.8v.1"/>
     <path class="ink" d="M104 14.6c5-.8 10-1.4 16-1.6M108 19.4c4-.6 8-.8 12-1"/>
     <path class="ink" d="M6 33.4c24-1.2 50-1.4 74-1.2s46 .4 66-.6"/>
@@ -1319,20 +1477,20 @@ const TRAIN_ART = {
     <path class="ink" d="M50.6 6.2c1.8-.6 3.8 0 4.8 1.6 1.6.2 2.6 1.6 2.4 3"/>
     <path class="fill2 ink" d="M10 32.4l6.4-9.4 6.6-.4-2 9.8z"/>
     <path class="ink" d="M17.4 23.4l-1.4 4.6M20.6 23l-1.6 5M16.6 28.4l4.4.2M14.6 31l6.4.2"/>
-    <rect class="fill ink" x="22.6" y="16.6" width="26" height="12.4" rx="3.4"/>
+    <path d="M27.15 16.23L45.8 17.02Q48.6 16.6 49.68 19.74L47.72 25.83Q48.6 29 45.21 28.77L26.54 29.08Q22.6 29 22.24 25.98L22.28 19.53Q22.6 16.6 27.15 16.23Z" class="fill ink"/>
     <path class="fill2 ink" d="M28.6 16.6l1.6-8.2h5.4l1.4 8.2z"/>
     <path class="ink" d="M28.8 11.2h8"/>
     <path class="fill2 ink" d="M42 16.4c0-2.8 1.2-4.4 3-4.7 1.8.3 3 1.9 3 4.7z"/>
     <path class="fill ink" d="M48.6 29V14.6l12.2-1.6V29z"/>
     <path class="fill2 ink" d="M51 17h7.4v4.8H51z"/>
     <path class="fill2 ink" d="M55.4 12.4l.8-4.2h4l.8 4.2z"/>
-    <circle class="fill ink" cx="27" cy="30.6" r="4.2"/>
-    <circle class="fill ink" cx="39.6" cy="30.6" r="4.2"/>
-    <circle class="fill2 ink" cx="56.4" cy="30.8" r="3.4"/>
+    <path d="M22.76 30.17C22.88 29.28 23.08 28.49 23.62 27.72C24.16 26.96 25.42 26.7 26.27 26.5C27.13 26.29 27.7 26.25 28.6 26.48C29.51 26.7 30.45 28.13 30.88 28.91C31.3 29.7 31.34 30.64 31.06 31.46C30.77 32.29 30.31 32.93 29.69 33.49C29.08 34.05 28.63 34.46 27.78 34.61C26.93 34.77 26.12 34.66 25.36 34.27C24.6 33.89 23.27 33.35 22.99 32.46C22.7 31.57 22.64 31.07 22.76 30.17Z" class="fill ink"/>
+    <path d="M35.94 32.26C35.54 31.52 35.17 30.93 35.19 29.99C35.21 29.05 36.14 28.09 36.81 27.53C37.48 26.96 37.88 26.68 38.74 26.39C39.6 26.11 40.38 26.45 41.14 26.84C41.91 27.24 43.06 27.88 43.38 28.71C43.69 29.54 43.77 30.6 43.51 31.41C43.26 32.21 43.25 32.69 42.66 33.32C42.07 33.95 41.42 34.48 40.56 34.75C39.7 35.02 38.34 34.78 37.52 34.37C36.71 33.97 36.35 33.01 35.94 32.26Z" class="fill ink"/>
+    <path d="M52.99 30.43C52.99 29.71 53.76 28.84 54.22 28.32C54.69 27.81 55.43 27.29 56.17 27.3C56.91 27.3 57.1 27.56 57.77 27.77C58.44 27.98 59.13 28.59 59.52 29.21C59.9 29.84 59.83 30.46 59.71 31.15C59.58 31.84 59.4 32.63 58.9 33.15C58.4 33.68 57.77 34.1 57.04 34.22C56.32 34.33 55.22 34.21 54.64 33.77C54.06 33.33 53.59 32.9 53.36 32.22C53.14 31.55 53 31.16 52.99 30.43Z" class="fill2 ink"/>
     <path class="ink" d="M27 30.6h12.6M39.6 30.6l.2-.2M56.4 30.8v.1"/>
     <path class="fill ink" d="M67 25.4h31v5.8H67z"/>
-    <circle class="fill2 ink" cx="73.4" cy="31.6" r="2.8"/>
-    <circle class="fill2 ink" cx="90" cy="31.6" r="2.8"/>
+    <path d="M75.43 29.56C75.83 30.02 75.98 30.39 76.1 30.96C76.21 31.53 76.15 32.25 75.88 32.76C75.61 33.27 75.41 33.71 74.9 34.02C74.39 34.33 73.4 34.45 72.84 34.31C72.27 34.16 71.68 33.79 71.3 33.36C70.92 32.92 70.7 32.61 70.66 32.03C70.63 31.44 70.62 30.9 70.92 30.41C71.23 29.92 71.84 29.36 72.35 29.11C72.86 28.86 73.08 28.73 73.69 28.75C74.29 28.78 75.04 29.1 75.43 29.56Z" class="fill2 ink"/>
+    <path d="M91.64 33.76C91.15 34.06 90.33 34.33 89.75 34.33C89.17 34.33 88.56 34.12 88.17 33.68C87.78 33.25 87.51 32.82 87.35 32.26C87.2 31.71 87.22 31.17 87.45 30.65C87.69 30.12 88.06 29.61 88.53 29.26C89.01 28.92 89.41 28.76 90.01 28.76C90.61 28.76 91.17 28.95 91.7 29.25C92.24 29.56 92.52 30.15 92.68 30.72C92.84 31.3 92.7 32.24 92.51 32.8C92.32 33.35 92.13 33.45 91.64 33.76Z" class="fill2 ink"/>
     <path class="ink" d="M82 25.4v-7.4"/>
     <path class="fill2 ink" d="M82 18.4c-4.8.2-7.8-2.2-7.6-5.6 2.6.2 4.6 1 6 2.4.2-2.6 1.6-4.6 4-5.8 2 1.2 3.2 3 3.4 5.6 1.6-1.2 3.6-1.8 5.6-1.8.4 3.2-2.2 5.4-6.6 5.2z"/>
     <path class="ink" d="M6 33.4c24-1.4 48-1.4 72-1.2s46 .4 66-.8"/>
@@ -1343,25 +1501,25 @@ const TRAIN_ART = {
     <path class="fill2 ink" d="M27.4 15.2l.8-7.8h5.6l.8 7.8z"/>
     <path class="ink" d="M28 11.6h5.8"/>
     <path class="ink" d="M42.4 15.2v-5.4c0-2.2 1.8-3.2 3.8-2.4l3.6 1.4"/>
-    <circle class="fill2 ink" cx="51.4" cy="9.4" r="2.2"/>
-    <circle class="fill2 ink" cx="35" cy="21.8" r="4.6"/>
+    <path d="M52.55 7.57C52.94 7.82 53.36 8.09 53.49 8.55C53.63 9.01 53.65 9.58 53.57 10.05C53.48 10.51 53.38 10.66 53.02 10.96C52.65 11.27 52.03 11.51 51.57 11.58C51.11 11.65 50.5 11.51 50.11 11.24C49.71 10.98 49.47 10.59 49.35 10.15C49.23 9.7 49.23 9.53 49.29 9.08C49.36 8.64 49.65 8.11 49.99 7.82C50.33 7.53 50.7 7.24 51.17 7.19C51.64 7.13 52.17 7.32 52.55 7.57Z" class="fill2 ink"/>
+    <path d="M31.47 18.59C32.06 17.78 33.63 17.66 34.53 17.48C35.43 17.29 36.07 17.37 36.91 17.79C37.75 18.2 38.77 19.18 39.22 20.03C39.68 20.89 39.46 21.16 39.44 22.1C39.43 23.04 38.9 23.84 38.34 24.56C37.78 25.28 36.92 26.03 35.99 26.23C35.05 26.42 34.12 26.57 33.18 26.21C32.24 25.84 31.52 24.96 31.06 24.11C30.59 23.26 30.07 22.15 30.2 21.13C30.33 20.12 30.87 19.41 31.47 18.59Z" class="fill2 ink"/>
     <path class="ink" d="M35 16.4v10.8M29.6 21.8h10.8M31.2 18l7.6 7.6M38.8 18l-7.6 7.6"/>
-    <circle class="fill ink" cx="35" cy="21.8" r="1.5"/>
+    <path d="M35 20.3C35.32 20.29 35.63 20.39 35.91 20.56C36.19 20.73 36.27 20.99 36.38 21.28C36.5 21.57 36.48 21.94 36.4 22.24C36.32 22.54 36.15 22.85 35.88 23.01C35.6 23.17 35.32 23.32 35 23.32C34.68 23.33 34.49 23.19 34.23 23.03C33.97 22.86 33.7 22.54 33.57 22.25C33.45 21.95 33.51 21.74 33.59 21.45C33.67 21.15 33.82 20.77 34.09 20.61C34.36 20.44 34.69 20.31 35 20.3Z" class="fill ink"/>
     <path class="ink" d="M25.6 17.2l.2-.2M25.6 20.4l.2-.2M25.6 24.6l.2-.2M47.2 17.2l.2-.2M47.2 20.4l.2-.2M47.2 24.6l.2-.2"/>
     <path class="fill ink" d="M50.8 28.6V13.4h12.8v15.2z"/>
-    <circle class="fill2 ink" cx="57.2" cy="18.6" r="3"/>
+    <path d="M54.58 20.03C54.23 19.5 53.98 18.95 54.12 18.31C54.26 17.68 54.65 17.03 55.07 16.57C55.49 16.12 55.95 15.75 56.58 15.62C57.21 15.5 57.56 15.45 58.18 15.66C58.8 15.87 59.37 16.44 59.78 16.95C60.18 17.45 60.22 18.04 60.27 18.69C60.31 19.33 59.96 19.83 59.58 20.32C59.19 20.81 58.79 21.21 58.19 21.42C57.6 21.63 56.78 21.74 56.18 21.49C55.59 21.24 54.92 20.56 54.58 20.03Z" class="fill2 ink"/>
     <path class="ink" d="M57.2 18.6l1.8-2.2"/>
-    <rect class="fill ink" x="54" y="23.2" width="6" height="3.4" rx=".8"/>
+    <path d="M54.67 23.24L59.25 23.36Q60 23.2 59.99 24.13L59.92 25.97Q60 26.6 59.26 26.64L54.61 26.47Q54 26.6 53.76 25.76L54.2 23.85Q54 23.2 54.67 23.24Z" class="fill ink"/>
     <path class="fill2 ink" d="M13.8 28.2l5.8-4.6 3.4 4.6-2.2 3.6h-6z"/>
-    <circle class="fill ink" cx="27.2" cy="30.6" r="4"/>
-    <circle class="fill ink" cx="41.4" cy="30.6" r="4"/>
+    <path d="M30.14 33.38C29.58 34.03 28.61 34.49 27.77 34.55C26.93 34.6 26.34 34.69 25.54 34.35C24.74 34.02 23.93 32.97 23.58 32.21C23.24 31.45 23.17 31.08 23.16 30.23C23.15 29.37 23.67 28.63 24.15 27.93C24.64 27.22 25.87 26.59 26.73 26.55C27.59 26.5 27.95 26.63 28.7 26.97C29.46 27.32 30.12 27.89 30.61 28.57C31.1 29.24 31.4 30.15 31.28 31.01C31.16 31.87 30.71 32.74 30.14 33.38Z" class="fill ink"/>
+    <path d="M44.46 28.22C44.94 28.88 45.37 29.36 45.41 30.21C45.45 31.06 45.19 31.99 44.75 32.7C44.31 33.42 43.89 34.09 43.07 34.38C42.24 34.67 41.14 34.61 40.31 34.45C39.48 34.29 39.09 34.1 38.46 33.49C37.84 32.88 37.57 32.05 37.4 31.21C37.23 30.38 37.6 29.32 37.97 28.57C38.34 27.81 39.06 27.31 39.81 26.89C40.55 26.47 41.15 26.56 41.99 26.66C42.83 26.76 43.98 27.55 44.46 28.22Z" class="fill ink"/>
     <path class="ink" d="M27.2 30.6h14.2M22 30.6l-2.4 1.6"/>
-    <circle class="fill2 ink" cx="57.6" cy="31" r="3.2"/>
+    <path d="M60.5 32.48C60.17 33.09 59.57 33.44 59.01 33.81C58.46 34.18 57.71 34.38 57.03 34.24C56.35 34.11 55.95 33.84 55.41 33.42C54.86 33 54.87 32.52 54.61 31.91C54.34 31.31 54.45 30.32 54.77 29.75C55.08 29.17 55.22 28.5 55.85 28.2C56.49 27.91 57.13 27.67 57.81 27.76C58.49 27.85 59.27 28.16 59.72 28.65C60.17 29.14 60.54 29.45 60.74 30.11C60.95 30.77 60.82 31.88 60.5 32.48Z" class="fill2 ink"/>
     <path class="fill2 ink" d="M68.2 24.2l1.8-6h18l2 6v7.2h-21.8z"/>
     <path class="ink" d="M68.8 24.2h20.4"/>
     <path class="ink" d="M74 18.2c0-2 1.4-3.4 3.4-3.4s3.4 1.4 3.4 3.4"/>
-    <circle class="fill2 ink" cx="74.4" cy="31.4" r="2.9"/>
-    <circle class="fill2 ink" cx="86" cy="31.4" r="2.9"/>
+    <path d="M77.08 32.51C76.79 33.05 76.69 33.27 76.2 33.63C75.71 33.99 75.23 34.25 74.61 34.37C74 34.49 73.14 34 72.63 33.66C72.13 33.33 71.78 32.88 71.55 32.3C71.31 31.71 71.54 30.83 71.81 30.3C72.08 29.77 72.36 29.38 72.84 29.02C73.32 28.66 73.95 28.54 74.56 28.54C75.16 28.54 75.79 28.76 76.24 29.17C76.68 29.59 77 30.02 77.17 30.61C77.34 31.19 77.37 31.97 77.08 32.51Z" class="fill2 ink"/>
+    <path d="M84.63 28.83C85.2 28.61 85.89 28.57 86.48 28.62C87.07 28.68 87.82 29.14 88.19 29.61C88.55 30.08 88.71 30.65 88.8 31.24C88.9 31.82 88.86 32.34 88.52 32.86C88.18 33.37 87.88 33.68 87.33 33.95C86.79 34.22 86.19 34.41 85.57 34.35C84.94 34.3 84.34 33.7 83.9 33.29C83.47 32.88 83.07 32.22 83.03 31.59C83 30.96 83.13 30.53 83.43 29.99C83.74 29.46 84.06 29.05 84.63 28.83Z" class="fill2 ink"/>
     <path class="ink" d="M6 33.4c22-1.2 46-1.4 70-1.2s48 .4 68-.8"/>
     <path class="ink" d="M16 34l-1.4 1.8M34 33.4l-1 2M52 33.2v2M72 33.2l.6 2M92 33.2l1 2M110 33.3l1.2 1.8"/>
   `,
@@ -1369,18 +1527,18 @@ const TRAIN_ART = {
     <path class="ink" d="M30.4 7.8c-1.8-2.4-.2-4.6 2.4-4.4 1.2-2.4 4.6-2.2 5.2.2 2 .2 2.8 2 2 3.8"/>
     <path class="fill ink" d="M17.4 27.8c-1.8-2-1.8-5 .4-6.8l12.4-9.8c2.2-1.6 4.8-2.4 7.8-2.6l51.6-1.6c4.8-.2 8 1.8 9 5.2l1.4 5.2c.8 3.2.2 6.4-2 8.4-9.8 2.6-24.6 3.2-38.2 3-14.6-.2-29.4-.8-41.6-1.8z"/>
     <path class="fill2 ink" d="M24.6 17.8l1.8-5.2h4.8l1 5.2z"/>
-    <circle class="fill2 ink" cx="21.4" cy="19.6" r="2.7"/>
+    <path d="M23.6 17.93C23.91 18.43 23.99 18.96 24.04 19.52C24.1 20.07 24 20.73 23.64 21.19C23.29 21.65 22.76 22.15 22.19 22.26C21.61 22.38 21.23 22.36 20.66 22.25C20.09 22.14 19.62 21.75 19.29 21.29C18.96 20.82 18.68 20.14 18.74 19.59C18.81 19.03 18.79 18.51 19.14 18.05C19.48 17.58 20.08 17.21 20.61 16.99C21.14 16.77 21.91 16.75 22.42 17.03C22.94 17.3 23.29 17.44 23.6 17.93Z" class="fill2 ink"/>
     <path class="ink" d="M15.4 19.6l-3.2-.6M15.6 21.8l-2.6 1.2M16.6 17.4l-2.2-1.8"/>
     <path class="fill2 ink" d="M17 26.2l-5.6 4.8 8.8 1.2z"/>
-    <rect class="ink" x="36.8" y="17.2" width="8.4" height="6.4" rx="1.6"/>
-    <rect class="fill2 ink" x="49.4" y="17" width="8.4" height="6.4" rx="1.6"/>
-    <rect class="ink" x="62" y="16.8" width="8.4" height="6.4" rx="1.6"/>
-    <rect class="ink" x="74.6" y="16.8" width="8.4" height="6.4" rx="1.6"/>
-    <rect class="ink" x="87.2" y="16.8" width="8.4" height="6.4" rx="1.6"/>
+    <path d="M38.54 17.06L43.9 16.97Q45.2 17.2 45.23 18.85L44.94 21.84Q45.2 23.6 43.31 23.81L38.65 23.6Q36.8 23.6 36.4 22.1L37.16 18.54Q36.8 17.2 38.54 17.06Z" class="ink"/>
+    <path d="M50.62 16.87L56.43 17.29Q57.8 17 58.14 18.88L57.77 22.04Q57.8 23.4 56.41 23.36L50.71 23.37Q49.4 23.4 49.27 21.97L49.79 18.44Q49.4 17 50.62 16.87Z" class="fill2 ink"/>
+    <path d="M63.99 16.52L69.14 16.83Q70.4 16.8 70.23 18.23L70.36 21.81Q70.4 23.2 68.57 22.92L63.78 23.04Q62 23.2 62.13 21.9L61.91 18.71Q62 16.8 63.99 16.52Z" class="ink"/>
+    <path d="M75.9 16.69L81.44 16.53Q83 16.8 82.96 18.2L82.79 21.85Q83 23.2 81.77 23.23L76.23 22.93Q74.6 23.2 74.81 21.76L74.62 18.64Q74.6 16.8 75.9 16.69Z" class="ink"/>
+    <path d="M89.19 16.5L94.29 16.91Q95.6 16.8 95.84 18.53L95.24 21.82Q95.6 23.2 93.62 22.98L88.41 22.95Q87.2 23.2 87.37 21.43L87.12 18.35Q87.2 16.8 89.19 16.5Z" class="ink"/>
     <path class="ink" d="M64 26.6h15.4M75.2 23.8l3.6 2.8-3.6 2.8"/>
-    <circle class="fill ink" cx="31" cy="30.4" r="4.4"/>
-    <circle class="fill2 ink" cx="54.6" cy="31" r="3"/>
-    <circle class="fill ink" cx="80" cy="30.6" r="4.4"/>
+    <path d="M30.35 34.53C29.47 34.44 29.17 34.27 28.5 33.71C27.82 33.14 26.99 32.24 26.8 31.35C26.61 30.46 26.45 29.98 26.72 29.07C26.98 28.16 27.56 27.15 28.36 26.59C29.16 26.03 30.49 25.71 31.46 25.79C32.44 25.86 33.14 26.23 33.95 26.79C34.76 27.35 35.16 28.28 35.36 29.22C35.56 30.15 35.62 30.91 35.29 31.8C34.96 32.69 33.99 33.47 33.25 33.98C32.52 34.48 31.23 34.63 30.35 34.53Z" class="fill ink"/>
+    <path d="M55.02 28.13C55.63 28.16 56.16 28.43 56.62 28.85C57.09 29.26 57.39 29.94 57.46 30.55C57.52 31.15 57.39 32.2 57.02 32.7C56.64 33.2 56.57 33.34 56.02 33.65C55.46 33.96 54.4 33.95 53.81 33.79C53.22 33.62 53.07 33.48 52.58 33.1C52.1 32.72 51.69 31.83 51.69 31.21C51.69 30.59 51.68 30.01 52.05 29.51C52.43 29.01 52.95 28.6 53.5 28.31C54.04 28.03 54.41 28.11 55.02 28.13Z" class="fill2 ink"/>
+    <path d="M82.37 26.79C83.16 27.31 83.64 28.06 83.94 28.91C84.23 29.77 84.7 30.31 84.49 31.25C84.29 32.18 83.44 33.54 82.66 34.01C81.88 34.48 81.05 34.89 80.13 34.99C79.21 35.1 78.74 34.94 77.97 34.44C77.2 33.93 76.52 33.5 76.02 32.7C75.52 31.89 75.37 30.66 75.49 29.7C75.6 28.73 76.38 27.82 77.09 27.18C77.79 26.54 78.49 26.62 79.36 26.47C80.23 26.33 81.58 26.26 82.37 26.79Z" class="fill ink"/>
     <path class="ink" d="M31 30.4l.2-.2M54.6 31v.1M80 30.6l-.2.1"/>
     <path class="ink" d="M6 33.4c24-1.2 50-1.4 74-1.2s46 .4 66-.6"/>
     <path class="ink" d="M22 34l-1.4 1.8M46 33.6l-1 2M70 33.4v2M96 33.4l.8 2M118 33.4l1.2 1.8"/>
@@ -1785,7 +1943,7 @@ export function renderNewJourney(app) {
       <span class="tk-boarding" aria-hidden="true">Boarding</span>
       <span class="tk-chip" aria-hidden="true"></span>
       <span class="tk-chk" aria-hidden="true">CHK</span>
-      <span class="tk-press" aria-hidden="true"><svg viewBox="0 0 40 58" focusable="false"><ellipse cx="20" cy="8" rx="9.5" ry="6" fill="#8b6f5a" stroke="#3a2c22" stroke-width="1.8"/><rect x="17" y="11.5" width="6" height="27" rx="2.4" fill="#a08a72" stroke="#3a2c22" stroke-width="1.8"/><rect x="6" y="36.5" width="28" height="13" rx="4" fill="#b59d80" stroke="#3a2c22" stroke-width="1.8"/><circle cx="20" cy="50.4" r="3.4" fill="#463327" stroke="#3a2c22" stroke-width="1.4"/><path d="M11 40.4h18" stroke="#6f5a45" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span class="tk-press" aria-hidden="true"><svg viewBox="0 0 40 58" focusable="false"><path d="M11.53 6.09C12.35 5.01 12.46 3.96 14.16 3.3C15.85 2.63 17.23 1.91 19.28 1.89C21.33 1.87 24.35 2.25 26.08 3.01C27.8 3.77 28.19 5.1 28.58 6.27C28.97 7.45 29.79 8.92 29.29 10.2C28.78 11.48 27.71 12.09 26.09 12.93C24.47 13.77 22.65 13.57 20.74 13.77C18.83 13.97 16.2 13.83 14.4 13.16C12.61 12.48 11.7 11.52 11.05 10.3C10.39 9.08 10.7 7.17 11.53 6.09Z" fill="#8b6f5a" stroke="#3a2c22" stroke-width="1.8"/><path d="M19.61 12.56L20.71 12.4Q23 11.5 22.81 14.59L22.94 35.81Q23 38.5 20.72 38.42L19.39 39.67Q17 38.5 17.25 36.62L17.27 15.04Q17 11.5 19.61 12.56Z" fill="#a08a72" stroke="#3a2c22" stroke-width="1.8"/><path d="M10 36.58L30.64 36.71Q34 36.5 33.28 40.75L34.82 45.5Q34 49.5 30.29 49.09L8.82 49.46Q6 49.5 5.25 46L6.03 41.12Q6 36.5 10 36.58Z" fill="#b59d80" stroke="#3a2c22" stroke-width="1.8"/><path d="M23.32 51.09C23.17 51.79 22.87 52.25 22.41 52.8C21.95 53.35 20.86 53.83 20.13 53.9C19.39 53.97 18.99 53.75 18.41 53.35C17.83 52.95 17 52.32 16.8 51.63C16.61 50.93 16.56 50.38 16.77 49.71C16.97 49.04 17.36 48.1 17.9 47.59C18.44 47.08 19.06 47.17 19.76 47.04C20.46 46.91 21.31 47.14 21.96 47.49C22.62 47.84 22.82 48.41 23.13 49.06C23.45 49.71 23.47 50.39 23.32 51.09Z" fill="#463327" stroke="#3a2c22" stroke-width="1.4"/><path d="M11 40.4h18" stroke="#6f5a45" stroke-width="1.4" stroke-linecap="round"/></svg></span>
       <span class="tk-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     </button>`;
   }).join('');
@@ -2135,7 +2293,11 @@ export function renderFrontier(app) {
     const [x, z] = pt(n.local || [25, 25]);
     const labelX = Math.max(7.0, Math.min(43.0, x));
     const labelY = Math.max(5.2, Math.min(47.0, z - 4.1));
-    return `<circle cx="${x}" cy="${z}" r="${n.kind === 'apron' ? 3.2 : 1.5}" fill="${n.kind === 'apron' ? '#e2ac52' : '#f2dfbb'}" stroke="#25324c" stroke-width=".7"/><text x="${labelX}" y="${labelY}" text-anchor="middle" font-size="1.9" fill="#27334c" paint-order="stroke" stroke="#f1e5c8" stroke-width=".8" stroke-linejoin="round">${esc(n.kind)}</text>`;
+    // Hand-drawn marker blob (a slightly lopsided loop; never a perfect circle).
+    const r0 = n.kind === 'apron' ? 3.2 : 1.5;
+    const fx = (v) => v.toFixed(2);
+    const dotD = `M${fx(x + r0)} ${fx(z + 0.04)}C${fx(x + r0)} ${fx(z + r0 * 0.56)} ${fx(x + r0 * 0.58)} ${fx(z + r0 * 1.04)} ${fx(x - r0 * 0.06)} ${fx(z + r0 * 0.98)}C${fx(x - r0 * 0.62)} ${fx(z + r0 * 0.92)} ${fx(x - r0 * 1.03)} ${fx(z + r0 * 0.5)} ${fx(x - r0 * 1.02)} ${fx(z - r0 * 0.05)}C${fx(x - r0)} ${fx(z - r0 * 0.58)} ${fx(x - r0 * 0.5)} ${fx(z - r0 * 1.02)} ${fx(x + r0 * 0.08)} ${fx(z - r0 * 0.97)}C${fx(x + r0 * 0.6)} ${fx(z - r0 * 0.92)} ${fx(x + r0 * 1.02)} ${fx(z - r0 * 0.48)} ${fx(x + r0)} ${fx(z + 0.04)}Z`;
+    return `<path d="${dotD}" fill="${n.kind === 'apron' ? '#e2ac52' : '#f2dfbb'}" stroke="#25324c" stroke-width=".7"/><text x="${labelX}" y="${labelY}" text-anchor="middle" font-size="1.9" fill="#27334c" paint-order="stroke" stroke="#f1e5c8" stroke-width=".8" stroke-linejoin="round">${esc(n.kind)}</text>`;
   }).join('');
   const visited = Object.keys(s.frontier.cells || {}).length;
   const grammars = s.frontier.grammarsSeen || [];

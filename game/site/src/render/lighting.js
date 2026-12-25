@@ -29,45 +29,46 @@ const damp = (cur, target, lambda, dt) => cur + (target - cur) * (1 - Math.exp(-
 // neutral values; colours are tints the district identity is blended toward.
 const C = (hex) => new THREE.Color(hex);
 const NIGHT = {
-  key: 0.20, hemi: 0.64, rim: 0.78, amb: 0.56, expo: 0.96, fog: 1.22, lamp: 1.0, cool: 0.66,
-  keyC: C(0x93a4e2), skyC: C(0x0e1634), horC: C(0x262f5c), glowC: C(0x7a86d0), rimC: C(0x7d8fd8),
+  key: 0.20, hemi: 0.64, rim: 0.82, amb: 0.56, expo: 0.96, fog: 1.22, lamp: 1.0, cool: 0.66,
+  keyC: C(0x93a4e2), skyC: C(0x0e1634), horC: C(0x262f5c), glowC: C(0x7a86d0), rimC: C(0x7d95e8),
 };
 const TOD = [
   { h: 0.0, ...NIGHT },
   { h: 4.8, ...NIGHT },
   {
-    h: 6.0, key: 0.72, hemi: 1.0, rim: 0.9, amb: 0.75, expo: 1.02, fog: 1.22, lamp: 0.4, cool: 0.28,
-    keyC: C(0xffb37a), skyC: C(0x3a4a88), horC: C(0xf2a47e), glowC: C(0xffc890), rimC: C(0x9ab0e0),
+    h: 6.0, key: 0.78, hemi: 1.0, rim: 0.95, amb: 0.75, expo: 1.03, fog: 1.2, lamp: 0.4, cool: 0.28,
+    keyC: C(0xffaa6a), skyC: C(0x3a4a88), horC: C(0xf2a47e), glowC: C(0xffc07e), rimC: C(0x9ab4ea),
   },
   {
-    h: 8.0, key: 0.95, hemi: 1.05, rim: 1.0, amb: 0.9, expo: 1.06, fog: 1.0, lamp: 0.06, cool: 0.05,
-    keyC: C(0xfff0d2), skyC: C(0x2f4f8a), horC: C(0xe8c9a8), glowC: C(0xffe6b0), rimC: C(0x9fc4d8),
+    h: 8.0, key: 0.96, hemi: 1.05, rim: 1.04, amb: 0.9, expo: 1.06, fog: 1.0, lamp: 0.06, cool: 0.05,
+    keyC: C(0xfff0d2), skyC: C(0x2f4f8a), horC: C(0xe8c9a8), glowC: C(0xffe6b0), rimC: C(0x9fc8de),
   },
   {
-    h: 12.5, key: 1.0, hemi: 1.08, rim: 1.0, amb: 0.92, expo: 1.08, fog: 0.96, lamp: 0.0, cool: 0.0,
-    keyC: C(0xfff4dc), skyC: C(0x2a5590), horC: C(0xe6d6b8), glowC: C(0xfff0c0), rimC: C(0x8fc8dd),
+    h: 12.5, key: 1.0, hemi: 1.08, rim: 1.06, amb: 0.92, expo: 1.09, fog: 0.96, lamp: 0.0, cool: 0.0,
+    keyC: C(0xfff4dc), skyC: C(0x2a5590), horC: C(0xe6d6b8), glowC: C(0xfff0c0), rimC: C(0x86c6e2),
   },
   {
-    h: 16.2, key: 0.98, hemi: 1.04, rim: 1.0, amb: 0.9, expo: 1.06, fog: 1.02, lamp: 0.08, cool: 0.03,
-    keyC: C(0xffe6b8), skyC: C(0x2e4f86), horC: C(0xf0c090), glowC: C(0xffe2a0), rimC: C(0x90c2d8),
+    h: 16.2, key: 0.98, hemi: 1.04, rim: 1.04, amb: 0.9, expo: 1.06, fog: 1.02, lamp: 0.1, cool: 0.03,
+    keyC: C(0xffe6b8), skyC: C(0x2e4f86), horC: C(0xf0c090), glowC: C(0xffe2a0), rimC: C(0x90c4dc),
   },
   {
-    // Golden hour — where the opening (17:10–18:12) sits.
-    h: 17.5, key: 0.92, hemi: 0.98, rim: 1.05, amb: 0.82, expo: 1.06, fog: 1.1, lamp: 0.62, cool: 0.12,
-    keyC: C(0xffa860), skyC: C(0x3a3a7c), horC: C(0xff9860), glowC: C(0xffcf82), rimC: C(0x9aa0e0),
+    // Golden hour: where the opening (17:10 to 18:12) sits. A deeper amber key
+    // against a cooler rim and a clearer fog so the warm/cool contrast pops.
+    h: 17.5, key: 0.98, hemi: 1.0, rim: 1.12, amb: 0.82, expo: 1.08, fog: 1.06, lamp: 0.66, cool: 0.12,
+    keyC: C(0xff9c52), skyC: C(0x38387e), horC: C(0xff9860), glowC: C(0xffc66e), rimC: C(0x8ea6ea),
   },
   {
-    h: 18.4, key: 0.76, hemi: 0.88, rim: 1.08, amb: 0.74, expo: 1.02, fog: 1.15, lamp: 0.86, cool: 0.26,
-    keyC: C(0xff9558), skyC: C(0x262a66), horC: C(0xe87a5c), glowC: C(0xffb070), rimC: C(0x8f98dc),
+    h: 18.4, key: 0.82, hemi: 0.9, rim: 1.12, amb: 0.74, expo: 1.03, fog: 1.12, lamp: 0.9, cool: 0.26,
+    keyC: C(0xff8c4a), skyC: C(0x262a66), horC: C(0xe87a5c), glowC: C(0xffab64), rimC: C(0x8a9ce8),
   },
   {
     // Blue hour.
-    h: 19.4, key: 0.44, hemi: 0.76, rim: 1.02, amb: 0.64, expo: 0.98, fog: 1.18, lamp: 1.0, cool: 0.44,
-    keyC: C(0xc997c9), skyC: C(0x1a2154), horC: C(0x6a5a9c), glowC: C(0xc8a0e8), rimC: C(0x97a2e2),
+    h: 19.4, key: 0.48, hemi: 0.76, rim: 1.06, amb: 0.64, expo: 0.98, fog: 1.18, lamp: 1.0, cool: 0.44,
+    keyC: C(0xc997c9), skyC: C(0x1a2154), horC: C(0x6a5a9c), glowC: C(0xc8a0e8), rimC: C(0x8fa6f0),
   },
   {
-    h: 20.8, key: 0.26, hemi: 0.66, rim: 0.82, amb: 0.58, expo: 0.95, fog: 1.21, lamp: 1.0, cool: 0.62,
-    keyC: C(0x93a4e2), skyC: C(0x0e1636), horC: C(0x2a3160), glowC: C(0x8a90d8), rimC: C(0x7d8fd8),
+    h: 20.8, key: 0.26, hemi: 0.66, rim: 0.85, amb: 0.58, expo: 0.95, fog: 1.21, lamp: 1.0, cool: 0.62,
+    keyC: C(0x93a4e2), skyC: C(0x0e1636), horC: C(0x2a3160), glowC: C(0x8a90d8), rimC: C(0x7d95e8),
   },
   { h: 22.5, ...NIGHT },
   { h: 24.0, ...NIGHT },
@@ -91,6 +92,7 @@ const _shZ = new THREE.Vector3();
 const _shX = new THREE.Vector3();
 const _shY = new THREE.Vector3();
 const _shSnap = new THREE.Vector3();
+const _sunDir = new THREE.Vector3();
 
 // Quantise a world-space shadow centre to the shadow map's own texel lattice
 // (in the light's view basis). three.js places the directional shadow camera
@@ -143,7 +145,7 @@ function makeTarget() {
     key: 1, hemi: 1, rim: 1, amb: 1, expo: 1, fog: 1, lamp: 0, cool: 0,
     keyC: new THREE.Color(), skyC: new THREE.Color(), horC: new THREE.Color(), glowC: new THREE.Color(), rimC: new THREE.Color(),
     keyI: BASE.key, hemiI: BASE.hemi, rimI: BASE.rim, ambI: BASE.amb, fillI: 0,
-    exposure: 1.1, fogDensity: 0.012, sunEl: 0.2, sev: 0,
+    exposure: 1.1, fogDensity: 0.012, sunEl: 0.2, sev: 0, stars: 0,
     keyCol: new THREE.Color(), hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), rimCol: new THREE.Color(),
     ambCol: new THREE.Color(), fillCol: new THREE.Color(), fogCol: new THREE.Color(), bgCol: new THREE.Color(),
     skyTop: new THREE.Color(), skyHor: new THREE.Color(), skyGlow: new THREE.Color(), moteCol: new THREE.Color(),
@@ -181,6 +183,7 @@ class Lighting {
     this.glowTex = null;
     this.poolGeo = null;
     this.shaftCol = new THREE.Color();
+    this.beamCol = new THREE.Color();
     this.qualityName = gr.qualityName || 'medium';
   }
 
@@ -366,7 +369,7 @@ class Lighting {
     host = accents;
     echoRef = null;
 
-    const data = { lamps: [], beadsMat: null, beadMats: [], shafts: [], echoHosts };
+    const data = { lamps: [], beadsMat: null, beadMats: [], shafts: [], beams: [], echoHosts };
     if (!this.poolGeo) this.poolGeo = new THREE.PlaneGeometry(1, 1);
 
     // Halo sprites + ground light pools for each lantern.
@@ -381,6 +384,18 @@ class Lighting {
       halo.renderOrder = 6;
       lamp.host.add(halo);
 
+      // A second, much wider and fainter sprite: a soft bloom that lifts the
+      // lantern light off its post the way the plates' lamps glow.
+      const wideMat = new THREE.SpriteMaterial({
+        map: tex, color: lamp.color.clone(), transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      });
+      const wide = new THREE.Sprite(wideMat);
+      wide.position.set(lamp.x, lamp.y, lamp.z);
+      wide.scale.setScalar((lamp.lit ? 4.6 : 3.4) * q);
+      wide.renderOrder = 5;
+      lamp.host.add(wide);
+
       const poolMat = new THREE.MeshBasicMaterial({
         map: tex, color: lamp.color.clone(), transparent: true, opacity: 0,
         depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
@@ -392,7 +407,7 @@ class Lighting {
       pool.scale.set(3.6 * q, 2.4 * q, 1);
       pool.renderOrder = 4;
       lamp.host.add(pool);
-      data.lamps.push({ halo, pool, haloMat, poolMat, phase: lamp.phase, lit: lamp.lit, color: lamp.color, echo: lamp.echo || null });
+      data.lamps.push({ halo, pool, haloMat, poolMat, wide, wideMat, phase: lamp.phase, lit: lamp.lit, color: lamp.color, echo: lamp.echo || null });
     }
 
     // One Points cloud for every other bright bead, per host (the district and
@@ -441,6 +456,28 @@ class Lighting {
       data.shafts.push({ mesh, mat, baseX: mesh.position.x, baseY: mesh.position.y, phase: i * 1.7, drift: 0.7 + i * 0.17 });
     }
 
+    // Golden-hour sunbeams: soft warm blades of light slanting across the far
+    // half of the district, the plates' late-evening shafts (driven by the
+    // lamp/cool/storm curve in update so they vanish at midday and in rain).
+    for (let i = 0; i < 4; i += 1) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, opacity: 0, depthWrite: false,
+        blending: THREE.AdditiveBlending, toneMapped: false, fog: false, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(this.poolGeo, mat);
+      const k = (i + 0.5) / 4;
+      mesh.position.set(
+        bounds.minX + (bounds.maxX - bounds.minX) * k + (i % 2 ? -1.1 : 0.9),
+        surfaceY + 4.2,
+        bounds.minZ - 0.9 - (i % 2) * 1.1,
+      );
+      mesh.rotation.set(-0.86, 0, i % 2 ? -0.34 : -0.24);
+      mesh.scale.set(2.6 + (i % 2) * 0.9, 10.5 + (i % 3) * 0.8, 1);
+      mesh.renderOrder = 2;
+      accents.add(mesh);
+      data.beams.push({ mesh, mat, baseX: mesh.position.x, baseY: mesh.position.y, phase: i * 1.9, drift: 0.55 + i * 0.13 });
+    }
+
     gr.scene.add(accents);
     accents.visible = this.active && !gr.invariantMode;
     this.accents = accents;
@@ -460,7 +497,7 @@ class Lighting {
     const el = document.createElement('div');
     el.id = 'light-grade';
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 86% 82% at 50% 45%, rgba(var(--lt-t), 0) 54%, rgba(var(--lt-t), var(--lt-a)) 84%, rgba(var(--lt-e), var(--lt-b)) 100%);';
+    el.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 92% 55% at 50% -8%, rgba(var(--lt-t), var(--lt-g)) 0%, rgba(var(--lt-t), 0) 70%), radial-gradient(ellipse 86% 82% at 50% 45%, rgba(var(--lt-t), 0) 54%, rgba(var(--lt-t), var(--lt-a)) 84%, rgba(var(--lt-e), var(--lt-b)) 100%);';
     try {
       canvas.insertAdjacentElement('afterend', el);
       this.overlay = el;
@@ -525,7 +562,7 @@ class Lighting {
     t.hemiSky.copy(id.hemiSky).lerp(tod.skyC, (0.42 + 0.36 * cool) * (1 - 0.3 * coolId)).lerp(COOL_WASH, 0.2 * sev);
     t.hemiGround.copy(id.hemiGround).lerp(tod.horC, 0.32 + 0.25 * cool).lerp(STORM_WASH, 0.16 * sev);
     t.rimCol.copy(id.rim).lerp(tod.rimC, 0.38 + 0.48 * cool);
-    t.ambCol.copy(id.hemiGround).lerp(tod.skyC, 0.45 + 0.2 * cool);
+    t.ambCol.copy(id.hemiGround).lerp(tod.skyC, 0.5 + 0.22 * cool);
     t.fillCol.copy(id.glow).lerp(WARM_BOUNCE, 0.45).lerp(COOL_WASH, 0.25 * sev);
     t.fogCol.copy(id.fog).lerp(tod.horC, (0.3 + 0.3 * cool) * (1 - 0.45 * coolId)).lerp(STORM_WASH, 0.34 * sev);
     t.bgCol.copy(id.background).lerp(tod.skyC, 0.5 + 0.15 * cool).lerp(STORM_WASH, 0.22 * sev);
@@ -534,11 +571,15 @@ class Lighting {
     t.skyGlow.copy(id.glow).lerp(tod.glowC, 0.68).lerp(COOL_WASH, 0.2 * sev);
     t.moteCol.copy(id.glow).lerp(tod.glowC, 0.6);
 
+    // Stars: only once true night has fallen, and dimmed by a storm.
+    const nightW = hour >= 12 ? clamp((hour - 19.3) / 1.6, 0, 1) : clamp((5.1 - hour) / 1.3, 0, 1);
+    t.stars = nightW * (1 - 0.6 * sev);
+
     // Grade overlay: a warm amber wash at golden hour/dusk, a very faint warm
     // neutral by day, a cool blue wash at night and in rain (never a grey).
     const warmW = clamp(1 - cool * 1.9, 0, 1) * clamp(lamp * 1.5, 0, 1) * (1 - 0.6 * coolId);
     const coolW = clamp(cool * 1.1 + sev * 0.25, 0, 1);
-    const warmC = [255, 182, 112], neutralC = [255, 236, 206], coolC = [126, 148, 222];
+    const warmC = [255, 172, 98], neutralC = [255, 236, 206], coolC = [126, 148, 222];
     for (let i = 0; i < 3; i += 1) {
       const w = neutralC[i] + (warmC[i] - neutralC[i]) * warmW;
       t.gradeTint[i] = clamp(Math.round(w + (coolC[i] - w) * coolW), 0, 255);
@@ -569,7 +610,7 @@ class Lighting {
     const t = this.target;
     const step = dt > 0 ? Math.min(0.1, dt) : 0;
     if (step > 0) {
-      for (const f of ['keyI', 'hemiI', 'rimI', 'ambI', 'fillI', 'exposure', 'fogDensity', 'lamp', 'cool', 'sev', 'sunEl', 'gradeA', 'gradeB']) {
+      for (const f of ['keyI', 'hemiI', 'rimI', 'ambI', 'fillI', 'exposure', 'fogDensity', 'lamp', 'cool', 'sev', 'sunEl', 'stars', 'gradeA', 'gradeB']) {
         c[f] = damp(c[f], t[f], f === 'sunEl' ? 1.2 : 3.2, step);
       }
       for (const f of ['keyCol', 'hemiSky', 'hemiGround', 'rimCol', 'ambCol', 'fillCol', 'fogCol', 'bgCol', 'skyTop', 'skyHor', 'skyGlow', 'moteCol']) {
@@ -622,10 +663,14 @@ class Lighting {
       const flick = 0.86 + Math.sin(time * 7.1) * 0.05 + Math.sin(time * 12.8) * 0.03;
       for (const d of data.lamps) {
         const pulse = 0.8 + 0.2 * Math.sin(time * 5.2 + d.phase * 3.1);
-        d.haloMat.opacity = (d.lit ? 0.5 : 0.36) * lampK * flick * pulse;
-        d.poolMat.opacity = (d.lit ? 0.34 : 0.24) * lampK * pulse;
+        d.haloMat.opacity = (d.lit ? 0.56 : 0.4) * lampK * flick * pulse;
+        d.poolMat.opacity = (d.lit ? 0.38 : 0.26) * lampK * pulse;
         const hs = (d.lit ? 2.1 : 1.6) * (0.94 + 0.08 * pulse) * (0.9 + 0.1 * lampK);
         d.halo.scale.setScalar(hs);
+        if (d.wide) {
+          d.wideMat.opacity = (d.lit ? 0.13 : 0.08) * lampK * flick * pulse;
+          d.wide.scale.setScalar((d.lit ? 4.6 : 3.4) * (0.94 + 0.08 * pulse));
+        }
       }
       for (const bm of data.beadMats && data.beadMats.length ? data.beadMats : (data.beadsMat ? [data.beadsMat] : [])) bm.opacity = clamp(0.22 + 0.62 * lampK, 0, 0.9) * (0.9 + 0.1 * Math.sin(time * 2.1));
       if (data.echoHosts) for (const e of data.echoHosts) e.group.visible = e.echo.visible !== false;
@@ -640,6 +685,15 @@ class Lighting {
         s.mat.opacity = shaftK * (0.7 + 0.3 * Math.sin(time * 0.23 + s.phase));
         s.mat.color.copy(this.shaftCol);
       }
+      // Sunbeams: only while the sun is low and warm, and never in a storm.
+      const beamK = clamp(c.lamp * 1.5 - 0.1, 0, 1) * clamp(1 - c.cool * 2.4, 0, 1) * clamp(1 - c.sev * 1.05, 0, 1);
+      this.beamCol.copy(c.keyCol).lerp(c.skyGlow, 0.55);
+      for (const b of data.beams) {
+        b.mesh.position.x = b.baseX + Math.sin(time * 0.05 + b.phase) * b.drift;
+        b.mesh.position.y = b.baseY + Math.sin(time * 0.09 + b.phase * 2) * 0.06;
+        b.mat.opacity = beamK * 0.11 * (0.72 + 0.28 * Math.sin(time * 0.21 + b.phase));
+        b.mat.color.copy(this.beamCol);
+      }
     }
 
     // Overlay: compare rounded numbers first and only build strings / touch
@@ -650,14 +704,16 @@ class Lighting {
       const tr = Math.round(c.gradeTint[0]), tg = Math.round(c.gradeTint[1]), tb = Math.round(c.gradeTint[2]);
       const er = Math.round(c.gradeEdge[0]), eg = Math.round(c.gradeEdge[1]), eb = Math.round(c.gradeEdge[2]);
       const op = Math.round(clamp(0.72 + 0.28 * clamp(c.lamp, 0, 1), 0, 1) * 100);
+      const glowA = Math.round(clamp(c.gradeA * 1.7 + 0.02, 0, 0.5) * 100);
       const prev = this.overlayKey;
-      if (!prev || prev[0] !== tr || prev[1] !== tg || prev[2] !== tb || prev[3] !== a || prev[4] !== er || prev[5] !== eg || prev[6] !== eb || prev[7] !== b || prev[8] !== op) {
-        this.overlayKey = [tr, tg, tb, a, er, eg, eb, b, op];
+      if (!prev || prev[0] !== tr || prev[1] !== tg || prev[2] !== tb || prev[3] !== a || prev[4] !== er || prev[5] !== eg || prev[6] !== eb || prev[7] !== b || prev[8] !== op || prev[9] !== glowA) {
+        this.overlayKey = [tr, tg, tb, a, er, eg, eb, b, op, glowA];
         const st = this.overlay.style;
         st.setProperty('--lt-t', `${tr},${tg},${tb}`);
         st.setProperty('--lt-a', (a / 100).toFixed(2));
         st.setProperty('--lt-e', `${er},${eg},${eb}`);
         st.setProperty('--lt-b', (b / 100).toFixed(2));
+        st.setProperty('--lt-g', (glowA / 100).toFixed(2));
         st.opacity = (op / 100).toFixed(2);
       }
       const vis = this.active && !gr.invariantMode ? 'block' : 'none';
@@ -693,11 +749,20 @@ class Lighting {
       u.uTop.value.copy(c.skyTop);
       u.uHorizon.value.copy(c.skyHor);
       u.uGlow.value.copy(c.skyGlow);
+      if (u.uStars) u.uStars.value = c.stars ?? 0;
+      if (u.uSunDir && L.key) {
+        _sunDir.copy(L.key.position).sub(L.key.target.position);
+        if (_sunDir.lengthSq() > 1e-6) u.uSunDir.value.copy(_sunDir.normalize());
+      }
     }
     gr.renderer.toneMappingExposure = clamp(c.exposure, 0.72, 1.4);
     if (gr.motes?.material) {
       gr.motes.material.color.copy(c.moteCol);
-      gr.motes.material.opacity = 0.34 + 0.4 * clamp(c.lamp, 0, 1);
+      gr.motes.material.opacity = 0.36 + 0.42 * clamp(c.lamp, 0, 1);
+    }
+    if (gr.bokeh?.material) {
+      gr.bokeh.material.color.copy(c.moteCol);
+      gr.bokeh.material.opacity = 0.1 + 0.26 * clamp(c.lamp, 0, 1);
     }
     if (gr.rain?.material) {
       RAIN_MIX.copy(c.fogCol).lerp(RAIN_WASH, 0.55);

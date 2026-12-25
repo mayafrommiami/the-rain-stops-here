@@ -177,21 +177,44 @@ function openingLead(state) {
   };
 }
 
+// Canopy hints name the landmark the keeper is standing beside: every scene of
+// thread III is a short walk from the living bridge ramp at the centre of the
+// golden path, so the lead says which way to go and not only what to do.
+const CANOPY_LEAD_HINTS = Object.freeze({
+  III1: 'Match the moss prints to a leaf tracing. They lie on the golden path just west of the living bridge ramp.',
+  III2: 'The old boundary fence stands just east of the living bridge ramp. Get past it without hurting the parents.',
+  III3: 'Test one plan on the east-span winch model, a little further east along the path.',
+  III4: 'Wait in the yellow refuge tent on the south side of the path for the crossing.',
+  III5: 'Count the crossing at the visitors’ book and wind organ, east of the winch.',
+});
+
 export function activeLeads(state) {
   const opening = openingLead(state);
   if (opening) return [opening];
-  return THREAD_ORDER.map((threadId) => {
+  const leads = THREAD_ORDER.map((threadId) => {
     const thread = STORY_THREADS[threadId];
-    const scene = activeScene(state, threadId);
-    if (!scene) {
+    const active = activeScene(state, threadId);
+    if (!active) {
       return { thread, scene: null, complete: true, threadName: thread.name, color: thread.color };
     }
-    const req = scenePrerequisite(state, scene.id);
+    const scene = CANOPY_LEAD_HINTS[active.id] ? { ...active, hint: CANOPY_LEAD_HINTS[active.id] } : active;
+    const req = scenePrerequisite(state, active.id);
     return {
       thread, scene, complete: false, ready: req.ok, reason: req.reason || null,
       threadName: thread.name, color: thread.color,
     };
   });
+  // The HUD lead and the pause card show the first incomplete thread. A keeper
+  // standing in a district sees that district's own open scene first, so the
+  // Saffron Canopy's hints (and its living bridge ramp) lead while the keeper
+  // is actually in the canopy. Other threads keep their order and the list
+  // still holds every thread.
+  const here = state?.player?.region;
+  if (here) {
+    const at = leads.findIndex((l) => !l.complete && l.scene?.region === here);
+    if (at > 0) leads.unshift(...leads.splice(at, 1));
+  }
+  return leads;
 }
 
 export function firstActivePublicService(state) {

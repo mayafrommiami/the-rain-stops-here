@@ -105,10 +105,55 @@ const CONNECTION_DEFS = [
 
 // A few authored districts place a landmark or interaction just outside the
 // main deck. These short internal ramps make every anchor physically walkable.
-const LOCAL_LINK_DEFS = [
+//
+// The Saffron Canopy's living bridge is walked, not just watched. The stone
+// ramp climbs from the golden path (0.25) up to the sleeping Bridle's
+// shoulder (2.75); its back is then the crossing itself. The spine links are
+// visual:false because the creature is the floor: they follow the dome's top
+// from the shoulder up to the crown (2.94) and down to the east deck (2.2),
+// which is walked to its broken end. The neck and head rest on the west end,
+// so the crossing leads east. Links are listed bridge-first so the narrow
+// spine heights win over the ramp's round landing where they overlap.
+export const LOCAL_LINK_DEFS = [
   {
-    id: 'canopy-bridle-ramp', region: 'canopy', width: 3.6, kind: 'stone',
-    points: [[0.2, 3.75], [-0.2, 0.85]], startHeight: 0.25, endHeight: 1.05, label: 'Bridle Approach',
+    id: 'canopy-bridle-top', region: 'canopy', width: 2.0, visual: false,
+    points: [[-0.15, -0.2], [-0.15, -0.8]], startHeight: 2.75, endHeight: 2.94, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-west', region: 'canopy', width: 1.9, visual: false,
+    points: [[-0.15, -0.8], [-2.75, -0.8]], startHeight: 2.94, endHeight: 2.67, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-east-1', region: 'canopy', width: 1.9, visual: false,
+    points: [[-0.15, -0.8], [1.0, -0.8]], startHeight: 2.94, endHeight: 2.90, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-east-2', region: 'canopy', width: 1.9, visual: false,
+    points: [[1.0, -0.8], [2.0, -0.8]], startHeight: 2.90, endHeight: 2.78, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-east-3', region: 'canopy', width: 1.9, visual: false,
+    points: [[2.0, -0.8], [2.8, -0.8]], startHeight: 2.78, endHeight: 2.56, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-east-4', region: 'canopy', width: 1.9, visual: false,
+    points: [[2.8, -0.8], [3.45, -0.8]], startHeight: 2.56, endHeight: 2.2, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-viaduct-east', region: 'canopy', width: 2.0, visual: false,
+    points: [[3.45, -0.9], [15.2, -0.9]], startHeight: 2.2, endHeight: 2.2, label: 'East span deck',
+  },
+  {
+    id: 'canopy-bridle-ramp', region: 'canopy', width: 2.8, kind: 'stone',
+    points: [[0.2, 4.5], [-0.15, -0.2]], startHeight: 0.25, endHeight: 2.75, label: 'Bridle Approach',
+  },
+  // The way back down: a stone stair drops from the east deck at (6.2, -0.5)
+  // to the golden path at (6.1, 3.9), closing the crossing into a loop so the
+  // high walk never dead-ends. The south parapet opens at its mouth
+  // (region-kit.js canopyBlock) and brass rails flank the tread.
+  {
+    id: 'canopy-bridle-east-stair', region: 'canopy', width: 2.4, kind: 'stone',
+    points: [[6.2, -0.5], [6.1, 3.9]], startHeight: 2.2, endHeight: 0.25, label: 'Bridle Descent',
   },
   {
     id: 'lungworks-mine-ramp', region: 'lungworks', width: 3.8, kind: 'stone',
@@ -632,12 +677,23 @@ export class OpenWorld {
     }
   }
 
-  curveConnectionPoints(rawPoints, startH, endH) {
+  curveConnectionPoints(rawPoints, startH, endH, evenSpacing = false) {
     const dense = [];
     const waypoints = rawPoints.map(([x, z]) => new THREE.Vector3(x, 0, z));
     const curve = new THREE.CatmullRomCurve3(waypoints, false, 'catmullrom', 0.22);
     const length = curve.getLength();
     const segments = Math.max(8, Math.ceil(length / 2.4));
+    if (evenSpacing) {
+      // Local walk links sample at even arc length: the spline's own parameter
+      // bunches near both ends, which turned a ramped link's heights into a
+      // near-vertical step at its foot (the Bridle ramp) instead of a climb.
+      const spaced = curve.getSpacedPoints(segments);
+      for (let i = 0; i <= segments; i++) {
+        const p = spaced[i];
+        dense.push({ x: p.x, z: p.z, y: startH + (endH - startH) * (i / segments) });
+      }
+      return dense;
+    }
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
       const p = curve.getPoint(t);
@@ -850,7 +906,7 @@ export class OpenWorld {
       const layout = WORLD_LAYOUT[def.region];
       const points = this.curveConnectionPoints(
         def.points.map(([x, z]) => [layout.x + x, layout.z + z]),
-        def.startHeight, def.endHeight,
+        def.startHeight, def.endHeight, true,
       );
       const graph = {
         ...def, points: points.map((p) => [p.x, p.z, p.y]),
@@ -859,10 +915,14 @@ export class OpenWorld {
       const group = new THREE.Group();
       group.name = `LocalLink:${def.id}`;
       graph.group = group;
-      graph.mesh = this.makeRibbonMesh(graph, new Map());
-      group.add(graph.mesh);
-      graph.centerLine = this.makeCenterLine(graph);
-      group.add(graph.centerLine);
+      // Invisible links are walked surfaces the region already draws (the
+      // living bridge's back, the broken viaduct deck): no ribbon, no edge line.
+      if (def.visual !== false) {
+        graph.mesh = this.makeRibbonMesh(graph, new Map());
+        group.add(graph.mesh);
+        graph.centerLine = this.makeCenterLine(graph);
+        group.add(graph.centerLine);
+      }
       this.root.add(group);
       this.localLinks.push(graph);
     }
@@ -1160,11 +1220,20 @@ export class OpenWorld {
   }
 
   localLinkAt(x, z) {
+    let best = null;
+    let bestNorm = Infinity;
     for (const link of this.localLinks) {
       const m = polylineMetrics(link.points, x, z);
-      if (m.dist <= link.width / 2 - 0.26) return { conn: link, metrics: m };
+      const reach = link.width / 2 - 0.26;
+      if (reach <= 0 || m.dist > reach) continue;
+      // Where two walk links overlap (the ramp landing under the Bridle's
+      // spine, or one spine segment's round end under the next), the link
+      // whose centreline is nearest owns the height: chained heights join
+      // smoothly instead of stepping at the first link's end cap.
+      const norm = m.dist / reach;
+      if (norm < bestNorm) { bestNorm = norm; best = { conn: link, metrics: m }; }
     }
-    return null;
+    return best;
   }
 
   // `pad` (default 0) widens every keep-out by that many metres; the route
