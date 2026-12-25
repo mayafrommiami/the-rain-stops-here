@@ -185,3 +185,18 @@ test('the engine film shots frame their actors in the clear on the real floor', 
   checkPlan('levers', FILM_PLANS.levers);
   checkPlan('water-model', FILM_PLANS['water-model']);
 });
+
+test('live walkers stand on the engine raised platforms instead of sinking into them', async () => {
+  const { OpenWorld } = await import('../site/src/render/open-world.js');
+  const world = Object.create(OpenWorld.prototype);
+  world.localLinks = [];
+  world.surfaceHeights = { engine: 0.44 };
+  world.lastState = null;
+  const at = (lx, lz) => world.groundHeightAt(276 + lx, -12 + lz);
+  const near = (a, b, tol = 0.02) => Math.abs(a - b) <= tol;
+  assert.ok(near(at(16.3, 5.2), 0.895), 'far gallery slab');
+  assert.ok(near(at(9.5, 5.2), 0.79), 'far gallery base at its west lip');
+  assert.ok(near(at(5.0, 7.4), 0.82), 'summit platform');
+  assert.ok(near(at(-17.0, 5.2), 0.63), 'calibration approach');
+  assert.ok(near(at(5.9, 5.8), 0.44), 'the lane keeps the district surface height');
+});

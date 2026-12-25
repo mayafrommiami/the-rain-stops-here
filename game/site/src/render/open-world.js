@@ -336,6 +336,25 @@ function stationGroundHeight(lx, lz, base) {
   return base + (CEMETERY_GROUND_Y - base) * t;
 }
 
+// Weather Engine raised platforms (district-local x/z): the gallery top slab
+// and its base, the summit inspection deck and the calibration approach stand
+// above the lane. Purl's feet follow their tops (the film probes the same
+// floors) so she walks on them instead of sinking into them. Numbers mirror
+// engineBlock in render/region-kit.js (top = group y + local y + half height).
+const ENGINE_PLATFORMS = Object.freeze([
+  Object.freeze({ name: 'Far gallery slab', minX: 9.6, maxX: 18.8, minZ: 3.45, maxZ: 6.35, y: 0.895 }),
+  Object.freeze({ name: 'Far gallery base', minX: 9.3, maxX: 19.1, minZ: 3.15, maxZ: 6.65, y: 0.79 }),
+  Object.freeze({ name: 'Summit platform', minX: 2.4, maxX: 7.6, minZ: 6.1, maxZ: 8.7, y: 0.82 }),
+  Object.freeze({ name: 'Calibration approach', minX: -20.9, maxX: -13.7, minZ: 4.0, maxZ: 6.4, y: 0.63 }),
+]);
+
+function engineGroundHeight(lx, lz, base) {
+  for (const p of ENGINE_PLATFORMS) {
+    if (lx >= p.minX && lx <= p.maxX && lz >= p.minZ && lz <= p.maxZ) return p.y;
+  }
+  return base;
+}
+
 function polylineMetrics(points, x, z) {
   let best = Infinity;
   let bestT = 0;
@@ -1213,7 +1232,9 @@ export class OpenWorld {
       const lx = x - layout.x, lz = z - layout.z;
       if (!REGION_WALK_AREAS[id].some((rect) => rectContains(rect, lx, lz, 0.2))) continue;
       const base = this.surfaceHeights[id] ?? 0.4;
-      return id === 'station' ? stationGroundHeight(lx, lz, base) : base;
+      if (id === 'station') return stationGroundHeight(lx, lz, base);
+      if (id === 'engine') return engineGroundHeight(lx, lz, base);
+      return base;
     }
     const found = this.connectionAt(x, z, this.lastState);
     return found ? found.metrics.y : -0.62;
