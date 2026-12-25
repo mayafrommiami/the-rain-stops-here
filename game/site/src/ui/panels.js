@@ -2308,7 +2308,7 @@ export function renderFrontier(app) {
     tabs: '',
     content: `<div class="map-layout">
       <div class="map-board frontier-board">
-        <svg viewBox="-2 -2 54 54" role="img" aria-label="Generated frontier cell schematic">
+        <svg viewBox="-2 -2 54 54" preserveAspectRatio="none" role="img" aria-label="Generated frontier cell schematic">
           <g fill="none" stroke="#59695e" stroke-width=".25" opacity=".3">${grid}</g>
           ${corridors}${nodes}
           <text x="25" y="3.2" text-anchor="middle" font-size="1.9" fill="#27334c">N ↑  •  50 m</text>

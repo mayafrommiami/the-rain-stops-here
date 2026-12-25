@@ -206,3 +206,20 @@ test('the painted route board draws lumpy stop discs, pin and compass instead of
   assert.ok(/lumpyDisc\(g, cx, cy, 27, 26, 5\)/.test(board), 'compass rose rim is a lumpy disc');
   assert.ok(!/g\.ellipse\(x, y, 27, 21\.5/.test(board), 'no perfect node ellipse remains');
 });
+
+test('the frontier survey board is never a perfect square', () => {
+  const css = read('site/src/styles.css');
+  assert.ok(!/aspect-ratio:\s*1\s*;/.test(css), 'no square aspect-ratio remains in the stylesheet');
+  const i = css.indexOf('.frontier-board {\n    display: block;');
+  assert.ok(i >= 0, 'narrow frontier board rule exists');
+  const block = css.slice(i, i + 220);
+  const m = /aspect-ratio:\s*([^;]+);/.exec(block);
+  assert.ok(m, 'frontier board sets an aspect ratio');
+  assert.notEqual(m[1].trim(), '1', 'the narrow frontier board is not square');
+  const [w, h] = m[1].split('/').map((v) => parseFloat(v));
+  assert.ok(Number.isFinite(w) && Number.isFinite(h) && w !== h, `irregular ratio ${m[1]}`);
+  const panels = read('site/src/ui/panels.js');
+  const j = panels.indexOf('class="map-board frontier-board"');
+  assert.ok(j >= 0, 'frontier board markup exists');
+  assert.match(panels.slice(j, j + 300), /preserveAspectRatio="none"/, 'the schematic stretches to the irregular board instead of letterboxing');
+});

@@ -1226,7 +1226,8 @@ body.touch .action-btn kbd, body.touch .context-primary kbd, body.touch .icon-bt
   .frontier-board {
     display: block;
     min-height: 0;
-    aspect-ratio: 1;
+    /* Slightly off-square, hand-cut card: never a perfect square. */
+    aspect-ratio: 27 / 25;
     padding: 0;
   }
   .frontier-board > svg {
