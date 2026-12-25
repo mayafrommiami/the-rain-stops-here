@@ -1581,6 +1581,16 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
         travelTo: 'station', finalEvening: true,
       });
     }
+    if (anchor === 'invariantApproach' && choice === 'invariant_enter') {
+      // The Weather Engine's painted rail interval is the second door into
+      // the Invariant. The prompt "Follow the rail interval" is offered above
+      // (see availableInteractions); without this branch it fell through to
+      // "That action is not available here yet."
+      if (!state.clues.apertureAligned) {
+        return finishResult(state, false, [], { reason: 'Align both gauges at the station vane first.' });
+      }
+      return { ok: true, enterInvariant: true, events: [] };
+    }
     if (choice === 'summit_preview') {
       return finishResult(state, false, [], { dialogue: { speaker: null, text: endingInvitationStatus(state).reason } });
     }

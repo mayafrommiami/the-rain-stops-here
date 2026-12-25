@@ -548,13 +548,13 @@ export function onboardingHint(state, touch = false) {
   const step = state?.onboarding?.step ?? 4;
   if (step >= 4) return null;
   const desktop = [
-    ['Move', 'Walk with W A S D, the arrow keys, or click the ground. Hold Shift to sprint. The platform loops at both ends.'],
+    ['Move', 'Walk with W A S D, the arrow keys, or click the ground. Hold Shift to sprint.'],
     ['The cup', 'Follow the platform east. Take the cracked cup by the station sign.'],
     ['The six-handed plant', 'Carry the cup to the six-handed plant and pour it there.'],
     ['The evening signal', 'The 18:12 signal is coming: stay by the red flag.'],
   ];
   const touchRows = [
-    ['Move', 'Drag the ring to walk, or tap the ground to walk there. Push the ring to the edge to sprint. The platform loops at both ends.'],
+    ['Move', 'Drag the ring to walk, or tap the ground to walk there. Push the ring to the edge to sprint.'],
     ['The cup', 'Follow the platform east and tap the cracked cup by the station sign.'],
     ['The six-handed plant', 'Walk to the six-handed plant and tap it to pour the cup there.'],
     ['The evening signal', 'The 18:12 signal is coming: stay by the red flag.'],

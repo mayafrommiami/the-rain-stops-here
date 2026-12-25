@@ -6573,13 +6573,13 @@ function onboardingHint(state, touch = false) {
   const step = state?.onboarding?.step ?? 4;
   if (step >= 4) return null;
   const desktop = [
-    ['Move', 'Walk with W A S D, the arrow keys, or click the ground. Hold Shift to sprint. The platform loops at both ends.'],
+    ['Move', 'Walk with W A S D, the arrow keys, or click the ground. Hold Shift to sprint.'],
     ['The cup', 'Follow the platform east. Take the cracked cup by the station sign.'],
     ['The six-handed plant', 'Carry the cup to the six-handed plant and pour it there.'],
     ['The evening signal', 'The 18:12 signal is coming: stay by the red flag.'],
   ];
   const touchRows = [
-    ['Move', 'Drag the ring to walk, or tap the ground to walk there. Push the ring to the edge to sprint. The platform loops at both ends.'],
+    ['Move', 'Drag the ring to walk, or tap the ground to walk there. Push the ring to the edge to sprint.'],
     ['The cup', 'Follow the platform east and tap the cracked cup by the station sign.'],
     ['The six-handed plant', 'Walk to the six-handed plant and tap it to pour the cup there.'],
     ['The evening signal', 'The 18:12 signal is coming: stay by the red flag.'],
@@ -9973,6 +9973,16 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
         dialogue: { speaker: null, text: 'The platform waits just short of 18:12. The flag is ready.' },
         travelTo: 'station', finalEvening: true,
       });
+    }
+    if (anchor === 'invariantApproach' && choice === 'invariant_enter') {
+      // The Weather Engine's painted rail interval is the second door into
+      // the Invariant. The prompt "Follow the rail interval" is offered above
+      // (see availableInteractions); without this branch it fell through to
+      // "That action is not available here yet."
+      if (!state.clues.apertureAligned) {
+        return finishResult(state, false, [], { reason: 'Align both gauges at the station vane first.' });
+      }
+      return { ok: true, enterInvariant: true, events: [] };
     }
     if (choice === 'summit_preview') {
       return finishResult(state, false, [], { dialogue: { speaker: null, text: endingInvitationStatus(state).reason } });
@@ -118808,6 +118818,7 @@ class FilmStage {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 2400);
     ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "Shantell Sans", system-ui, sans-serif'; ctx.letterSpacing = '6px';
     ctx.fillText(treatment === 'someone-home' ? 'SOMEONE IS HOME' : treatment === 'last-bloom' ? 'THE LAST BLOOM' : 'STILL ON DUTY', 112, 240);
+    ctx.letterSpacing = '0px';
     ctx.font = '400 208px \"Trattatello\", \"Palatino Linotype\", Georgia, serif'; ctx.fillStyle = '#f7e8c8';
     ctx.fillText('The Rain', 100, 1690); ctx.fillText('Stops Here', 150, 1858);
     ctx.fillStyle = '#e64632'; ctx.fillRect(118, 1900, 520, 18);

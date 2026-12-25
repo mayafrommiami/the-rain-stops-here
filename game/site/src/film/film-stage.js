@@ -1279,6 +1279,7 @@ export class FilmStage {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 2400);
     ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "Shantell Sans", system-ui, sans-serif'; ctx.letterSpacing = '6px';
     ctx.fillText(treatment === 'someone-home' ? 'SOMEONE IS HOME' : treatment === 'last-bloom' ? 'THE LAST BLOOM' : 'STILL ON DUTY', 112, 240);
+    ctx.letterSpacing = '0px';
     ctx.font = '400 208px \"Trattatello\", \"Palatino Linotype\", Georgia, serif'; ctx.fillStyle = '#f7e8c8';
     ctx.fillText('The Rain', 100, 1690); ctx.fillText('Stops Here', 150, 1858);
     ctx.fillStyle = '#e64632'; ctx.fillRect(118, 1900, 520, 18);
