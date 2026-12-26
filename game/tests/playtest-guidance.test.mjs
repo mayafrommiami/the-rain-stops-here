@@ -193,3 +193,49 @@ test('the catch tray offers "Collect All Items" rather than "Close"', () => {
   assert.ok(!/>Close</.test(tray.footer), 'no plain Close button on the tray');
   assert.match(tray.footer, /data-panel-action="close"/, 'the button still puts the panel away');
 });
+
+// ---------------------------------------------------------------------------
+// 5. Field book Found list: the journal line leads, title and note on hover
+
+test('field book Found chips show the journal line with the title and note on hover', async () => {
+  const { renderJournal, esc } = await import('../site/src/ui/panels.js');
+  const { markInspectSpotFound, inspectSpotFound } = await import('../site/src/sim/opening.js');
+  const { ALL_INSPECT_SPOTS } = await import('../site/src/content/anchors.js');
+  const s = fresh();
+  const spots = ALL_INSPECT_SPOTS.slice(0, 4);
+  for (const spot of spots) {
+    assert.equal(inspectSpotFound(s, spot.id), false, `${spot.id} starts unfound`);
+    assert.equal(markInspectSpotFound(s, spot.id), true, `${spot.id} marks as found`);
+  }
+  const html = renderJournal({ state: s }, 'leads').content;
+  for (const spot of spots) {
+    // The chip's visible text is the finding's one-line journal entry.
+    assert.ok(html.includes(`<span>${esc(spot.journal)}</span>`), `${spot.id}: Found chip carries its journal line`);
+    // The fuller title and note wait on hover.
+    assert.ok(html.includes(`title="${esc(`${spot.title}. ${spot.note}`)}"`), `${spot.id}: title and note on hover`);
+    // The old bare-title chip is retired.
+    assert.ok(!html.includes(`title="${esc(spot.note)}"`), `${spot.id}: old title-only chip is gone`);
+  }
+  // Before any finding the list stays quiet.
+  const empty = renderJournal({ state: fresh() }, 'leads').content;
+  for (const spot of spots) assert.ok(!empty.includes(esc(spot.journal)), 'no journal line before the spot is found');
+});
+
+// ---------------------------------------------------------------------------
+// 6. A locked atlas stop keeps its lock-only shape in the phone list layout
+
+test('a locked atlas stop is a padlock with a Locked route caption, never a name', () => {
+  const s = fresh();
+  const html = renderMap({ state: s, mapParent: null }, 'engine').content;
+  const body = nodeHtml(html, 'engine');
+  assert.match(body, /class="map-node-copy is-lock-only"/, 'the lock-only caption span is the only copy');
+  assert.match(body, /<small class="node-status">Locked route<\/small>/, 'the caption reads Locked route');
+  assert.match(html, /data-map-region="engine"[^>]*aria-label="Locked route"/, 'screen readers hear Locked route only');
+  assert.ok(!body.includes(REGIONS.engine.name), 'the locked stop is never named');
+  assert.ok(!/<strong/.test(body), 'no name slip on a locked stop');
+  // The pinned sheet hides the caption (padlock alone); the narrow list layouts reveal it.
+  assert.match(html, /\.atl-board \.map-node \.map-node-copy\.is-lock-only \{ display: none; \}/);
+  assert.match(html, /\.map-board\.atl-board \.map-node \.map-node-copy\.is-lock-only \{ display: block;/);
+  // The enlarged-text list layout repeats the same reveal, so large text never shows a bare padlock with no caption.
+  assert.match(html, /\.map-board\.atl-board\.atl-list \.map-node \.map-node-copy\.is-lock-only \{ display: block;/);
+});

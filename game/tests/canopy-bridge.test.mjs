@@ -150,7 +150,7 @@ test('living bridge: the built canopy raises the viaduct to the Bridle, opens th
     assert.deepEqual(Object.keys(built.anchors).sort(), ['bridle', 'fence', 'prints', 'refuge', 'report', 'rill', 'shelter', 'winch']);
     const anchor = built.anchors.bridle;
     assert.ok(Math.abs(anchor.position.x - (-0.2)) < 0.01 && Math.abs(anchor.position.z - 0.8) < 0.01, 'the bridle anchor stands beside the ramp');
-    assert.equal(anchor.radius, 2.4);
+    assert.equal(anchor.radius, 3.3);
     assert.ok(built.actors.bridle, 'the Bridle actor is present');
 
     built.group.updateMatrixWorld(true);

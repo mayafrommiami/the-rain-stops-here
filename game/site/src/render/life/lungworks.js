@@ -316,7 +316,14 @@ export default function dress(life) {
     if (!carveSafe((x0 + x1) / 2, z, x1 - x0, 0.4, 0.1)) return null;
     const g = ctx.group('Bulb garland');
     for (const x of [x0, x1]) {
-      ctx.cyl(0.045, 0.06, y0 + 0.12, postMat, x, (y0 + 0.12) / 2, z, { parent: g, seg: 6 });
+      // The slim posts stand on the cavern floor in front of the deck face
+      // (groundY), not at y 0: starting them at 0 left their brown feet
+      // hovering 8 cm above the floor with the deck's dark face behind them.
+      // A small stone shoe now seats each one.
+      const foot = groundY;
+      const postH = y0 + 0.12 - foot;
+      ctx.cyl(0.045, 0.06, postH, postMat, x, foot + postH / 2, z, { parent: g, seg: 6 });
+      ctx.cyl(0.1, 0.14, 0.12, m.stoneDark, x, foot + 0.06, z, { parent: g, seg: 7 });
       ctx.sphere(0.06, goldB, x, y0 + 0.16, z, { parent: g, seg: 6, cast: false });
     }
     const pts = [];

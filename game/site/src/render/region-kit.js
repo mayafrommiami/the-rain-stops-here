@@ -5838,10 +5838,10 @@ function canopyBlock(ctx) {
   ctx.tube([[-27, 0.5, -5.8], [-15, 0.26, -3.8], [-5, 0.55, -4.8], [8, 0.3, -4.0], [27, 0.42, -6.0]], 0.32, surf.bark ?? m.woodDark, { segments: 66, radial: 8 });
   ctx.tube([[-26, 0.32, -7.0], [-10, 0.5, -6.3], [4, 0.18, -6.0], [16, 0.52, -5.4], [26, 0.3, -7.5]], 0.24, m.moss, { segments: 54, radial: 7 });
 
-  // Elevated broken viaduct: the deck top stands at 2.2, level with the sleeping
-  // Bridle's own back (equator 2.23, top 2.94), so the creature spans the gap
-  // between the two broken ends and Purl can walk up the approach ramp, over
-  // its back and along the east deck (walkable links: open-world.js).
+  // Elevated broken viaduct: the deck top stands at 2.2; the Bridle spans the
+  // gap between the two broken ends (resting hump 2.94, bent down to 2.20 when
+  // the keeper nears either gap end), and the east deck's stair (x 6.2) climbs
+  // from the golden path. Walkable links: open-world.js LOCAL_LINK_DEFS.
   const viaduct = ctx.group('Broken elevated viaduct', 0, 1.82, -0.9);
   // The east span's south parapet opens at the bridle descent stair (x 6.2).
   const DESCENT_X = 6.2;
@@ -5929,18 +5929,44 @@ function canopyBlock(ctx) {
     ctx.cyl(0.035, 0.05, 0.82, m.brass, x - 0.86, 7.72, z, { rot: [0, 0, Math.PI / 2 - 0.18], seg: 5 });
   }
 
-  // Living bridge: Bridle sleeps across the gap; its fronds leave a soft landing strip below.
+  // Living bridge: the Bridle sleeps across the gap between the two broken
+  // spans, its back humped to 2.94. When the keeper nears either end of the
+  // gap it bends down: the body presses flat until the crown of its back sits
+  // at deck height (2.20) and its back becomes the crossing the walk links in
+  // open-world.js follow (canopy-bridle-* at z -0.8). open-world.js sets
+  // bridle.userData.bendTarget from the gap edges, the same distance from the
+  // west span as from the east span, so the bend works in both directions.
+  // With nobody near, it rests as a hump again.
   const bridle = createCreature('bridle', { materials: m });
   bridle.position.set(-0.15, 1.02, -0.8);
   bridle.scale.setScalar(1.05);
   bridle.rotation.y = Math.PI;
+  // createBridle's body group sits at local (0, 0.95, 0) on the root; the head
+  // is its sibling, so flattening this group bends the body and its fronds
+  // without squashing the head.
+  const bridleBody = bridle.children.find((c) => c.isGroup && Math.abs(c.position.y - 0.95) < 0.001) || bridle.children[0];
+  bridle.userData.bend = 0;
+  bridle.userData.bendTarget = 0;
   ctx.addActor('bridle', bridle, (t) => {
     bridle.userData.animate(t);
-    bridle.position.y = 1.02 + Math.sin(t * 0.55 + 0.4) * 0.035;
+    const target = Math.max(0, Math.min(1, Number(bridle.userData.bendTarget) || 0));
+    const cur = Number(bridle.userData.bend) || 0;
+    const next = cur + (target - cur) * 0.085;
+    bridle.userData.bend = next < 0.0005 && target === 0 ? 0 : next;
+    const b = bridle.userData.bend;
+    const e = b * b * (3 - 2 * b);
+    bridle.position.y = 1.02 + Math.sin(t * 0.55 + 0.4) * 0.035 * (1 - e);
+    if (bridleBody) {
+      // Bent: body scale.y 1 -> 0.15 and body position.y 0.95 -> 0.9918 put the
+      // top of the back at 2.20 (crown) and 2.10 at the gap rims, matching the
+      // bend-down heights of the canopy-bridle-* walk links.
+      bridleBody.scale.y = 1 - 0.85 * e;
+      bridleBody.position.y = 0.95 + 0.0418 * e + Math.sin(t * 0.72) * 0.04 * (1 - e);
+    }
   });
-  // Painted board at the foot of the approach ramp: names the living bridge
-  // and says plainly what the ramp is for.
-  const bridgeSign = signPost({ ctx, m }, { x: -2.05, z: 4.75, y: 0.2, rotY: 0.06, text: 'LIVING BRIDGE', sub: 'walk up its back', w: 1.72, h: 0.72, postH: 1.58 });
+  // Painted board beside the golden path: names the living bridge. There is no
+  // ramp any more: the creature itself bends down to carry the keeper across.
+  const bridgeSign = signPost({ ctx, m }, { x: -2.05, z: 4.75, y: 0.2, rotY: 0.06, text: 'LIVING BRIDGE', sub: 'it bends down for you', w: 1.72, h: 0.72, postH: 1.58 });
   // The name-board test counts one "Painted sign:" per district; this is a local notice, so it carries its own name.
   bridgeSign.name = 'Living bridge sign';
   // Fallen pod offering near the prints.
@@ -6030,7 +6056,7 @@ function canopyBlock(ctx) {
 
   addAnchors(ctx, [
     ['prints', -10.5, 0.72, 4.2, 'Compressed moss impressions', 1.9],
-    ['bridle', -0.2, 1.35, 0.8, 'The living bridge', 2.4],
+    ['bridle', -0.2, 1.35, 0.8, 'The living bridge', 3.3],
     ['refuge', 4.0, 1.05, 9.55, 'Canopy refuge', 2.0],
     ['fence', 2.7, 1.05, 5.95, 'Old boundary fence', 1.85],
     ['winch', 8.7, 1.2, 4.45, 'East span winch', 1.9],

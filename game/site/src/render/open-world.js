@@ -176,7 +176,7 @@ export const LOCAL_LINK_DEFS = [
   },
 ];
 
-const OBSTACLE_DEFS = {
+export const OBSTACLE_DEFS = {
   station: [
     // The bench is an authored rect (OBSTACLE_RECTS) hugging the real seat,
     // backrest and iron armrests: it meets the pillar keep-out to the west
@@ -262,13 +262,16 @@ const OBSTACLE_RECTS = {
     { id: 'leversPlinth', minX: -2.9, maxX: 1.9, minZ: 5.325, maxZ: 6.675 },
   ],
   canopy: [
-    // Real footprints (region-local metres) of the three solids that stand on
-    // the golden path: the boundary fence, the east-span winch and the
-    // visitors' book. Each hugs its prop and is padded only by the 0.36 m
-    // body radius, so the path can be walked left and right past them: south
-    // of the fence (z <= 5.4) and north of the winch (z >= 5.95) and the book
-    // (z >= 4.5), with the open lane at z 6.7 clear from end to end.
-    { id: 'canopyFence', minX: 0.55, maxX: 4.85, minZ: 5.78, maxZ: 6.2 },
+    // Real footprints (region-local metres) of the solids that stand on the
+    // golden path: the boundary fence line (seven posts and the rail along
+    // x 0.62..4.8 at z 5.95), the east-span winch and the visitors' book.
+    // Each hugs its prop and is padded only by the 0.36 m body radius, so the
+    // path can be walked left and right past the living bridge: south of the
+    // fence (z <= 5.4) or north of it (z >= 6.5), north of the winch
+    // (z >= 5.95) and the book (z >= 4.5), with the open lane at z 6.7..6.9
+    // clear from end to end. One entry only: a second `canopy` key would
+    // silently replace this list.
+    { id: 'canopyFenceLine', minX: 0.55, maxX: 4.85, minZ: 5.82, maxZ: 6.08 },
     { id: 'canopyWinch', minX: 7.45, maxX: 9.95, minZ: 3.33, maxZ: 5.58 },
     { id: 'canopyReport', minX: 10.8, maxX: 13.4, minZ: 3.27, maxZ: 4.13 },
   ],
@@ -332,6 +335,15 @@ const SKIP_BLOCKER_GROUPS = new Set([
   'Keeper room interior',
   'Keeper cemetery',
   'Broken terrace fence',
+]);
+
+// The Saffron Canopy's golden path is its one through-route (the playtest
+// note "can't walk right off the ramp or left at all" traced to automatic
+// decor colliders on the path itself). No automatic decor blocker is grown
+// inside this corridor: anything that should really stop Purl keeps an
+// authored keep-out (the anchor circles and the fence rect above).
+const DECOR_CLEAR_LANES = Object.freeze([
+  { region: 'canopy', minX: -17.8, maxX: 19.0, minZ: 4.6, maxZ: 6.95 },
 ]);
 
 // Loose leaf meshes (plants, tree crowns, foreground foliage) share the three
@@ -1064,6 +1076,13 @@ export class OpenWorld {
     }
     group.userData.noBlocker = true;
     group.userData.animateSnakes = (time) => {
+      // The continuous world terrain lies well below the raised bridge decks
+      // (ground.position.y, about -0.78). The snakes used to hang at p.y - 1.25
+      // (about -0.85), i.e. just under that ground plane, so the terrain hid
+      // them. They now glide just above the ground beneath the deck and weave
+      // out past the deck rim (lat reaches beyond conn.width / 2) so a
+      // traveller glimpses them from the path and the high camera angle.
+      const groundY = (this.ground?.position?.y ?? -0.78) + 0.07;
       for (const sn of snakes) {
         const dir = Math.sign(sn.speed) || 1;
         const head = ((sn.start + time * sn.speed) % total + total) % total;
@@ -1071,11 +1090,11 @@ export class OpenWorld {
           const s = ((head - j * 0.36 * dir) % total + total) % total;
           const p = at(s);
           const weave = Math.sin(time * 2.4 + j * 0.85 - sn.phase) * sn.wig * Math.min(1, 0.25 + j * 0.22);
-          const lat = sn.side * (conn.width * 0.5 - 0.05) + weave;
+          const lat = sn.side * (conn.width * 0.5 + 0.04) + weave;
           const nx = -p.tz, nz = p.tx;
           const m = sn.parts[j];
           const bob = Math.sin(time * 1.9 + j * 0.6 + sn.phase) * 0.05;
-          m.position.set(p.x + nx * lat, p.y - 1.25 + bob - 0.02 * j, p.z + nz * lat);
+          m.position.set(p.x + nx * lat, groundY + bob - 0.02 * j, p.z + nz * lat);
           m.rotation.y = Math.atan2(p.tx, p.tz);
           const pulse = 1 + Math.sin(time * 3.1 - j * 0.5 + sn.phase) * 0.08;
           m.scale.set(m.userData.baseScale.x * pulse, m.userData.baseScale.y, m.userData.baseScale.z);
@@ -1272,6 +1291,9 @@ export class OpenWorld {
         const lx = center.x - layout.x, lz = center.z - layout.z;
         if (!playRects.some((rect) => rectContains(rect, lx, lz, 0.15))) return;
         if (anchors.some((a) => Math.hypot(center.x - a.x, center.z - a.z) < (a.radius || 2) + 0.6)) return;
+        // The Saffron Canopy's golden path stays clear of automatic blockers
+        // (see DECOR_CLEAR_LANES).
+        if (DECOR_CLEAR_LANES.some((l) => l.region === id && lx >= l.minX && lx <= l.maxX && lz >= l.minZ && lz <= l.maxZ)) return;
         const pad = 0.26;
         this.decorBlockers.push({
           region: id,

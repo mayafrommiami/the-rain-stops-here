@@ -1336,8 +1336,11 @@ class RainApp {
     // its prompt is silent: a context pill that does nothing when pressed reads
     // as a broken button.
     const mapBoardLocked = !openingDone(state) && ensureOpening(state).stage < OPENING_INDEX.board;
+    // The same goes for the travel gates and skiff before the board is read: they
+    // would answer with an empty context and a "Nothing more to do here" toast.
+    const mapGateLocked = mapBoardLocked ? new Set(['mapBoard', 'ferry', 'wardGate', 'canopyGate', 'ward']) : null;
     for (const a of Object.values(this.renderer.anchors || {})) {
-      if (mapBoardLocked && a.anchorId === 'mapBoard') continue;
+      if (mapGateLocked && mapGateLocked.has(a.anchorId)) continue;
       const radius = a.radius || 2.4;
       const norm = Math.hypot(x - a.x, z - a.z) / radius;
       if (norm <= bestNorm) {
