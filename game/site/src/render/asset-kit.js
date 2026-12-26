@@ -1176,6 +1176,7 @@ export function createPurl(opts = {}) {
   root.userData.wet = false;
   root.userData.walkPhase = 0;
   root.userData.walkBlend = 0;
+  root.userData.swimBlend = 0;
   root.userData.lastTime = null;
 
   const rest = {
@@ -1241,18 +1242,24 @@ export function createPurl(opts = {}) {
     return { pitch: 0, weight: 0, hop: 0.03 * Math.sin(Math.PI * u) * (1 - u) };
   };
 
-  root.userData.animate = (time, speed = 0, airborne = false) => {
+  root.userData.animate = (time, speed = 0, airborne = false, swimming = false) => {
     const dt = root.userData.lastTime === null ? 0 : Math.max(0, Math.min(0.1, time - root.userData.lastTime));
     root.userData.lastTime = time;
     const pace = Math.min(1, Math.max(0, speed / 4.55));
     // Run factor (0 at a walk, 1 at a full sprint) drives the skippy bounce,
     // bigger arm pump, swept feelers and flag streaming behind.
     const run = Math.max(0, Math.min(1, (pace - 0.72) / 0.28));
+    // Swim blend: 1 while Purl is standing in water (the ferry walk, the
+    // dragon pond), eased in and out so the walk pose melts into the stroke.
+    const swimTarget = swimming && !airborne && !fall.active ? 1 : 0;
+    const prevSwim = root.userData.swimBlend || 0;
+    root.userData.swimBlend = prevSwim + (swimTarget - prevSwim) * (dt > 0 ? Math.min(1, dt * 5.5) : 1);
+    const swim = root.userData.swimBlend;
 
     // Rare stumble timer: counts only time actually spent walking or running,
     // so standing still never trips Purl and the first spill comes after a
-    // good while on the move.
-    if (!fall.active && !airborne && speed > 1.2) {
+    // good while on the move. Nobody trips over their own boots while swimming.
+    if (!fall.active && !airborne && !swimming && speed > 1.2) {
       root.userData.movingFor += dt;
       if (root.userData.movingFor >= root.userData.tripIn) root.userData.trip();
     }
@@ -1273,7 +1280,7 @@ export function createPurl(opts = {}) {
 
     // The stepping gait reads clearly already at walking speed (~2.4 m/s):
     // each foot lifts, swings forward and plants while the other stays down.
-    const targetBlend = (airborne || fw > 0.4) ? 0 : Math.min(1, pace * 1.75);
+    const targetBlend = (airborne || fw > 0.4 || swimming) ? 0 : Math.min(1, pace * 1.75);
     const previousBlend = root.userData.walkBlend || 0;
     root.userData.walkBlend = previousBlend + (targetBlend - previousBlend) * (dt > 0 ? Math.min(1, dt * 14) : 1);
     const blend = root.userData.walkBlend;
@@ -1425,6 +1432,44 @@ export function createPurl(opts = {}) {
       bodyRoot.rotation.z = 0;
       bodyRoot.position.y = 0;
       bodyRoot.position.z = 0;
+    }
+    // Swim stroke (stacked on the walk pose so it can ease in and out): on
+    // water Purl leans forward and sinks to the shoulders, keeps its head up,
+    // paddles both arms in a breaststroke, scissor-kicks the boots behind and
+    // bobs on the swell, feelers and flag trailing in the wake.
+    if (swim > 0.001) {
+      const sw = swim;
+      const stroke = Math.sin(time * 3.6);
+      const kick = Math.sin(time * 6.8);
+      const swell = Math.sin(time * 2.3);
+      bodyRoot.position.y += (-0.15 + swell * 0.028) * sw;
+      bodyRoot.rotation.x += (0.62 + swell * 0.045) * sw;
+      bob.rotation.x += (0.05 + stroke * 0.03) * sw;
+      bob.rotation.z += Math.sin(time * 1.7) * 0.05 * sw;
+      headPivot.rotation.x -= (0.58 + swell * 0.05) * sw;
+      headPivot.rotation.z += Math.sin(time * 1.9) * 0.06 * sw;
+      const reach = Math.max(0, stroke);
+      arms.L.pivot.rotation.x = arms.L.pivot.rotation.x * (1 - sw) + (-1.35 - stroke * 0.55) * sw;
+      arms.R.pivot.rotation.x = arms.R.pivot.rotation.x * (1 - sw) + (-1.35 - stroke * 0.55) * sw;
+      arms.L.pivot.rotation.z = arms.L.pivot.rotation.z * (1 - sw) + (rest.armLZ - 0.55 - stroke * 0.45) * sw;
+      arms.R.pivot.rotation.z = arms.R.pivot.rotation.z * (1 - sw) + (rest.armRZ + 0.55 + stroke * 0.45) * sw;
+      arms.L.forearm.rotation.x = arms.L.forearm.rotation.x * (1 - sw) + (0.35 + reach * 0.7) * sw;
+      arms.R.forearm.rotation.x = arms.R.forearm.rotation.x * (1 - sw) + (0.35 + reach * 0.7) * sw;
+      feet.L.pivot.rotation.x = feet.L.pivot.rotation.x * (1 - sw) + (0.55 + kick * 0.45) * sw;
+      feet.R.pivot.rotation.x = feet.R.pivot.rotation.x * (1 - sw) + (0.55 - kick * 0.45) * sw;
+      feet.L.pivot.position.y = feet.L.pivot.position.y * (1 - sw) + (FOOT.restY + 0.02 + Math.max(0, kick) * 0.05) * sw;
+      feet.R.pivot.position.y = feet.R.pivot.position.y * (1 - sw) + (FOOT.restY + 0.02 + Math.max(0, -kick) * 0.05) * sw;
+      feet.L.pivot.position.z = feet.L.pivot.position.z * (1 - sw) + (-0.09) * sw;
+      feet.R.pivot.position.z = feet.R.pivot.position.z * (1 - sw) + (-0.09) * sw;
+      for (const side of ['L', 'R']) {
+        const dir = side === 'L' ? -1 : 1;
+        const f = feelers[side];
+        f.pivot.rotation.x += (0.34 + Math.sin(time * 2.6 + dir) * 0.1) * sw;
+        f.pivot.rotation.z += dir * 0.12 * sw;
+      }
+      flagPivot.rotation.x -= 0.22 * sw;
+      wingL.rotation.y -= 0.12 * sw;
+      wingR.rotation.y += 0.12 * sw;
     }
     // One-shot gestures: a small hop and a flag wave (stacked on the pose).
     if (gesture.hopT >= 0) {

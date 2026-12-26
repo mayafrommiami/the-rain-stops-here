@@ -67,7 +67,7 @@
           <span id="health-petals" class="petals" title="Health"></span>
           <span class="meter energy" title="Energy"><i id="energy-fill"></i></span>
           <span class="meter hunger" title="Hunger"><i id="hunger-fill"></i></span>
-          <span class="water-chip" title="Watering can"><b id="water-charge">2</b><i></i></span>
+          <span class="water-chip" id="water-chip" title="Watering can: 4 of 4 pours"><b id="water-charge">4</b><span class="water-pips" id="water-pips" aria-hidden="true"><i class="full"></i><i class="full"></i><i class="full"></i><i class="full"></i></span><em class="water-refill" id="water-refill">Refill</em></span>
         </div>
         <div id="region-chip" class="region-chip">
           <span id="region-kicker">THE LAST PLATFORM</span>
@@ -225,6 +225,14 @@
       <div class="rest-copy">
         <span class="rest-kicker" id="rest-kicker">THE DAY SETTLES</span>
         <strong class="rest-title" id="rest-title">Resting until morning</strong>
+      </div>
+    </div>
+    <div id="travel-transition" class="travel-transition" hidden aria-hidden="true" role="status" aria-live="polite" aria-label="Travelling">
+      <div class="travel-card" aria-hidden="true">
+        <span class="travel-kicker" id="travel-kicker">THE VALLEY LINE</span>
+        <span class="travel-track"><i class="travel-dot"></i></span>
+        <strong class="travel-title" id="travel-title">Travelling</strong>
+        <span class="travel-sub" id="travel-sub"></span>
       </div>
     </div>
     <div id="fade" class="fade" aria-hidden="true"></div>

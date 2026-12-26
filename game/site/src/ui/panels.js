@@ -3,7 +3,7 @@ import {
   SPECIES, RESIDENTS, OPTIONAL_QUESTS, ACHIEVEMENTS, SHOP_MATERIALS, SMALL_STORIES, WATER_CAN_MAX,
 } from '../content/world.js';
 import { activeLeads, endingInvitationStatus, summitChecklist, allThreadsComplete } from '../sim/story.js';
-import { plotPreview, canCook } from '../sim/agronomy.js';
+import { plotPreview, canCook, waterCanState } from '../sim/agronomy.js';
 import { achievementViews } from '../sim/achievements.js';
 import { buildFilmEdit, validateEdit } from '../sim/film-model.js';
 import { formatClock, weatherAt, nextSignalAbsolute, dayFromAbsolute, minuteFromAbsolute } from '../sim/clock.js';
@@ -43,11 +43,12 @@ const PANEL_TABS = [
 ];
 
 // Stops are spread so each paper slip (emblem + name) keeps clear of its
-// neighbours and of the torn page edges at every two-column window width.
+// neighbours, of the torn page edges and of the painted ridges, woods and
+// reeds: every name sits on open paper at every two-column window width.
 const MAP_POS = {
-  station: [48, 54], ward: [24, 70], canopy: [27, 25], lungworks: [60, 22],
-  salt: [80, 40], orchard: [85, 22], engine: [72, 72],
-  sound: [15, 45], northIce: [16, 9], southCoast: [86, 89],
+  station: [48, 54], ward: [20, 61], canopy: [26, 20.5], lungworks: [55, 39],
+  salt: [82, 36], orchard: [85, 19], engine: [73, 70],
+  sound: [17, 43], northIce: [16, 9], southCoast: [86, 89],
 };
 
 const MAP_LINKS = [
@@ -214,7 +215,9 @@ function renderLeads(state) {
   if (state.clues.drawings.length) state.clues.drawings.forEach((d) => clue('tab', 'guide', `Drawing: ${d}`));
   for (const spot of ALL_INSPECT_SPOTS) {
     if (inspectSpotFound(state, spot.id)) {
-      clueItems.push(`<span class="ichip clue-chip" title="${esc(spot.note)}">${ci('misc', 'eye')}<span>${esc(spot.title)}</span></span>`);
+      // Found reads as the field book's own notes: each chip is the finding's
+      // one-line journal entry, and the title with the fuller note sits on hover.
+      clueItems.push(`<span class="ichip clue-chip" title="${esc(`${spot.title}. ${spot.note}`)}">${ci('misc', 'eye')}<span>${esc(spot.journal)}</span></span>`);
     }
   }
   if (state.clues.echoArch) clue('region', 'salt', 'Salt echo: right arch');
@@ -268,6 +271,7 @@ function renderLeads(state) {
 
 function renderGarden(state) {
   const previews = state.plots.map((p) => plotPreview(state, p.id));
+  const can = waterCanState(state);
   const selected = state.inventory.selectedSeed || Object.keys(state.inventory.seeds).find((k) => state.inventory.seeds[k] > 0) || 'pocket_bean';
   const selCrop = CROPS[selected];
   const seedButtons = Object.entries(state.inventory.seeds).map(([id, count]) =>
@@ -299,7 +303,7 @@ function renderGarden(state) {
       <td data-label="Moisture">${p.unlocked ? `<span class="moisture-bar"><i style="width:${moisture}%"></i></span>${moisture}%` : `<span class="locked-tag">${lockMark()}locked</span>`}</td>
       <td data-label="Growth">${p.unlocked ? `${Math.round(v.growth * 100)}%` : '·'}</td>
       <td data-label="Food">${p.unlocked ? `${Math.round(v.nutrients * 100)}%` : '·'}</td>
-      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}" ${careAttrs} data-plot-id="${p.id}">${pen(careIcon)}<span>${careLabel}</span></button>` : '·'}</td>
+      <td data-label="Care">${p.unlocked ? `<button class="btn btn-small care-btn care-${care}${emptyCan ? ' care-empty' : ''}" ${careAttrs} data-plot-id="${p.id}">${pen(careIcon)}<span>${careLabel}</span></button>` : '·'}</td>
     </tr>`;
   }).join('');
   const itemChip = (kind, id, n) => `<span class="ichip item-chip">${ci(kind, id)}<span>${esc(CROPS[id]?.name || RECIPES[id]?.name || id)}</span><b>×${n}</b></span>`;
@@ -314,7 +318,7 @@ function renderGarden(state) {
         <div class="garden-legend" aria-label="Garden guide">
           <span class="ichip legend-chip">${ci('mark', 'open')}<span>Squares 1-4 are starters</span></span>
           <span class="ichip legend-chip">${ci('misc', 'drop')}<span>1 drink a day</span></span>
-          <span class="ichip legend-chip">${ci('tab', 'garden')}<span>can holds ${WATER_CAN_MAX}</span></span>
+          <span class="ichip legend-chip">${ci('tab', 'garden')}<span>can: ${WATER_CAN_MAX} pours, then refill</span></span>
         </div>
         <table class="garden-table">
           <thead><tr><th>#</th><th>Plant</th><th>Moisture</th><th>Growth</th><th>Food</th><th>Care</th></tr></thead>
@@ -357,10 +361,11 @@ function renderGarden(state) {
       <section class="journal-section">
         <h3>Water</h3>
         <div class="progress-list">
-          <div class="progress-item"><span class="num">${pen('can')}</span><span>Can</span><small>${state.player.water} of ${WATER_CAN_MAX} pours</small></div>
+          <div class="progress-item can-row ${can.tone}" data-water-state="${can.tone}"><span class="num">${pen('can')}</span><span>Can</span><small><span class="can-pips" aria-hidden="true">${can.pours.map((full) => `<i class="${full ? 'is-full' : ''}"></i>`).join('')}</span> ${esc(can.label)}</small></div>
           <div class="progress-item"><span class="num">${ci('building', 'cistern')}</span><span>Tank</span><small>${Math.floor(state.inventory.tank.charge)}/${state.inventory.tank.capacity} fills</small></div>
           <div class="progress-item"><span class="num">${ci('misc', 'cloud')}</span><span>${esc(weather.name)}</span><small>${weather.rain > 0 ? `${Math.round((weather.rain || 0) * 1000)} rain/h` : 'dry'}</small></div>
         </div>
+        <p class="can-cue ${can.tone}"${can.empty ? ' role="status"' : ''}>${pen('can')}<span>${esc(can.cue)}</span></p>
       </section>
     </div>
   </div>`;
@@ -682,6 +687,7 @@ const ATLAS_CSS = `<style>
   transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
   transform-origin: 50% 40%;
   transition: transform 150ms ease;
+  z-index: 2;
 }
 .atl-board .map-node .map-node-icon {
   position: relative; z-index: 1; flex: 0 0 auto;
@@ -708,6 +714,9 @@ const ATLAS_CSS = `<style>
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+/* A locked stop is its padlock emblem alone: the caption that the narrow list
+   layouts print under the lock stays out of the pinned sheet. */
+.atl-board .map-node .map-node-copy.is-lock-only { display: none; }
 .atl-board .map-node.state-current { z-index: 3; }
 .atl-board .map-node.state-current .map-node-icon {
   border-color: #ad563e;
@@ -729,20 +738,37 @@ const ATLAS_CSS = `<style>
   font-family: var(--sans); font-size: 0.56rem; font-weight: 800; line-height: 1.15; color: #2f6b5e; text-align: center;
 }
 .atl-board .map-node.state-open .map-node-copy { border-color: #b07e2f; }
-.atl-board .map-node.locked .map-node-icon { filter: grayscale(0.5); opacity: 0.74; }
+/* Shut routes: the sheet fades .map-node.locked to 62% and greys it, which
+   on the atlas let the drawn mountains and trees show through the name. Keep
+   the node solid, hold the padlock in a cool grey emblem, and give its slip
+   the same opaque paper as every other stop with a clear dashed edge. */
+.atl-board .map-node.locked { opacity: 1; filter: none; cursor: pointer; }
+.atl-board .map-node.locked .map-node-icon {
+  filter: none; opacity: 1; color: #4f4739;
+  background: radial-gradient(circle at 34% 26%, #fdfaf2 0%, #efe8d9 58%, #d9ceba 100%);
+  border-color: #9b8a72;
+  box-shadow: 2px 3px 0 rgba(98, 84, 66, 0.24), 0 5px 9px rgba(79, 54, 32, 0.16);
+}
 .atl-board .map-node.locked .map-node-copy {
-  border-style: dashed; border-color: rgba(110, 96, 80, 0.62); background: rgba(244, 233, 211, 0.9);
-  color: #6c665a; box-shadow: 2px 3px 0 rgba(122, 104, 86, 0.16);
+  border-style: dashed; border-color: #93816a; background: #f0e4cb;
+  color: #463e32; box-shadow: 2px 3px 0 rgba(106, 88, 66, 0.24), 0 5px 9px rgba(79, 54, 32, 0.1);
 }
 .atl-board .map-node.locked:hover .map-node-copy { border-color: #8a6a4c; }
 .atl-board .map-node:hover { transform: translate(-50%, -54%) rotate(0deg); z-index: 6; }
 .atl-board .map-node:hover .map-node-icon, .atl-board .map-node:hover .map-node-copy { border-color: #a2513a; }
 .atl-board .map-node:hover .map-node-copy { background: #fff7e4; box-shadow: 2px 5px 0 rgba(122, 74, 46, 0.28), 0 10px 16px rgba(79, 54, 32, 0.18); }
+.atl-board .map-node.locked:hover .map-node-icon { border-color: #a2513a; }
+.atl-board .map-node.locked:hover .map-node-copy {
+  border-color: #8a6a4c; background: #f8eedb;
+  box-shadow: 2px 4px 0 rgba(106, 88, 66, 0.26), 0 8px 13px rgba(79, 54, 32, 0.16);
+}
 .atl-board .map-node.is-picked { z-index: 4; }
 .atl-board .map-node.is-picked .map-node-copy { border-color: #ad563e; box-shadow: 0 0 0 3px rgba(173, 86, 62, 0.16), 2px 4px 0 rgba(122, 74, 46, 0.24); }
-.atl-board .map-node.is-picked.locked .map-node-copy { background: #f4e8d1; }
+.atl-board .map-node.is-picked .map-node-icon { border-color: #ad563e; box-shadow: 0 0 0 3px rgba(173, 86, 62, 0.18), 2px 3px 0 rgba(122, 74, 46, 0.26); }
+.atl-board .map-node.is-picked.locked .map-node-copy { background: #f3e7d0; border-color: #8a6a4c; }
 .atl-board .map-node:focus-visible { outline: none; }
 .atl-board .map-node:focus-visible .map-node-copy { outline: 2.5px dashed #a8442c; outline-offset: 3px; }
+.atl-board .map-node:focus-visible .map-node-icon { outline: 2.5px dashed #a8442c; outline-offset: 3px; }
 /* Detail column */
 .map-detail.atl-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .map-detail .map-detail-head { align-items: center; gap: 14px; margin-bottom: 0; }
@@ -753,12 +779,16 @@ const ATLAS_CSS = `<style>
   border: 2px solid #c79a5e; box-shadow: 0 4px 10px rgba(79, 54, 32, 0.16), inset 0 0 0 4px rgba(255, 255, 255, 0.5);
 }
 .map-detail .map-emblem .ci { width: 44px; height: 44px; }
+.map-detail .map-emblem.is-locked {
+  background: radial-gradient(circle at 34% 26%, #fdfaf2 0%, #efe8d9 58%, #d9ceba 100%);
+  border-color: #9b8a72; color: #4f4739;
+}
 .map-detail .map-title-row { min-width: 0; }
 .map-detail .map-title-row .map-tag {
   display: inline-block; background: rgba(173, 86, 62, 0.12); border: 1px solid rgba(173, 86, 62, 0.3);
   border-radius: 10px 13px 9px 12px / 12px 9px 13px 10px; padding: 2px 10px; font-size: 0.6rem;
 }
-.map-detail .map-title-row h3 { margin: 5px 0 0; }
+.map-detail .map-title-row h3 { margin: 5px 0 0; text-wrap: balance; }
 .map-detail .detail-tagline { margin: 0; font-family: var(--hand); font-weight: 700; font-size: 1.18rem; line-height: 1.2; color: #5c4a38; }
 .map-detail .detail-tagline strong { color: #3a2c1f; font-weight: 700; }
 .map-detail .palette-row { display: flex; align-items: center; gap: 7px; }
@@ -814,6 +844,11 @@ const ATLAS_CSS = `<style>
   .map-board.atl-board .map-node .map-node-icon .ci { width: 19px; height: 19px; }
   .map-board.atl-board .map-node .map-node-icon::before, .map-board.atl-board .map-node .map-node-icon::after { content: none; }
   .map-board.atl-board .map-node .map-node-copy { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .map-board.atl-board .map-node .map-node-copy.is-lock-only { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+  .map-board.atl-board .map-node.locked .map-node-copy.is-lock-only .node-status {
+    position: static; display: block; width: auto; height: auto; margin: 0; padding: 0;
+    overflow: visible; clip-path: none; white-space: nowrap; color: #6c665a; font-size: 0.62rem; line-height: 1.2;
+  }
   .map-board.atl-board .map-node strong { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; }
   .map-board.atl-board .map-node small.node-status {
     position: static; display: block; width: auto; height: auto; margin: 1px 0 0; padding: 0;
@@ -821,8 +856,8 @@ const ATLAS_CSS = `<style>
     font-family: var(--sans); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2;
   }
   .map-board.atl-board .map-node.locked {
-    background: rgba(244, 233, 211, 0.9); border-style: dashed; border-color: rgba(110, 96, 80, 0.62);
-    color: #6c665a; box-shadow: 2px 3px 0 rgba(122, 104, 86, 0.16);
+    background: #f0e4cb; border-style: dashed; border-color: #93816a;
+    color: #463e32; box-shadow: 2px 3px 0 rgba(106, 88, 66, 0.24), 0 5px 9px rgba(79, 54, 32, 0.1);
   }
   .map-board.atl-board .map-node.state-current { background: #fff0d0; border: 2px solid #ad563e; }
   .map-board.atl-board .map-node.is-picked .map-node-copy { box-shadow: none; }
@@ -855,6 +890,11 @@ const ATLAS_CSS = `<style>
   .map-board.atl-board.atl-list .map-node .map-node-icon .ci { width: 19px; height: 19px; }
   .map-board.atl-board.atl-list .map-node .map-node-icon::before, .map-board.atl-board.atl-list .map-node .map-node-icon::after { content: none; }
   .map-board.atl-board.atl-list .map-node .map-node-copy { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .map-board.atl-board.atl-list .map-node .map-node-copy.is-lock-only { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+  .map-board.atl-board.atl-list .map-node.locked .map-node-copy.is-lock-only .node-status {
+    position: static; display: block; width: auto; height: auto; margin: 0; padding: 0;
+    overflow: visible; clip-path: none; white-space: nowrap; color: #6c665a; font-size: 0.62rem; line-height: 1.2;
+  }
   .map-board.atl-board.atl-list .map-node strong { font-size: 0.92rem; white-space: normal; overflow-wrap: anywhere; }
   .map-board.atl-board.atl-list .map-node small.node-status {
     position: static; display: block; width: auto; height: auto; margin: 1px 0 0; padding: 0;
@@ -862,13 +902,20 @@ const ATLAS_CSS = `<style>
     font-family: var(--sans); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2;
   }
   .map-board.atl-board.atl-list .map-node.locked {
-    background: rgba(244, 233, 211, 0.9); border-style: dashed; border-color: rgba(110, 96, 80, 0.62);
-    color: #6c665a; box-shadow: 2px 3px 0 rgba(122, 104, 86, 0.16);
+    background: #f0e4cb; border-style: dashed; border-color: #93816a;
+    color: #463e32; box-shadow: 2px 3px 0 rgba(106, 88, 66, 0.24), 0 5px 9px rgba(79, 54, 32, 0.1);
   }
   .map-board.atl-board.atl-list .map-node.state-current { background: #fff0d0; border: 2px solid #ad563e; }
   .map-board.atl-board.atl-list .map-node.is-picked .map-node-copy { box-shadow: none; }
   .atl-list-layout .map-detail .map-emblem { width: 54px; height: 54px; }
   .atl-list-layout .map-detail .map-emblem .ci { width: 34px; height: 34px; }
+/* Atlas header: the eyebrow is a small quiet stamp above the title, with a
+   little air between the two, instead of a second heading crowding "Travel". */
+#panel-card[data-panel="map"] .panel-kicker {
+  display: block; font-family: var(--sans); font-size: 0.62rem; font-weight: 600;
+  letter-spacing: 0.2em; line-height: 1.1; color: #9a7a60;
+}
+#panel-card[data-panel="map"] .panel-header h2 { margin-top: 6px; }
 </style>`;
 
 // Soft land washes, ink stains and cup rings under the illustration.
@@ -1133,12 +1180,23 @@ export function renderMap(app, selectedRegion = null) {
     const isVisited = visited.has(id) || isCurrent;
     const state = isCurrent ? 'current' : isUnlocked ? (isVisited ? 'visited' : 'open') : 'locked';
     const statusText = { current: 'You are here', visited: 'visited', open: 'open', locked: 'locked' }[state];
-    return `<button class="map-node state-${state}${isSelected ? ' is-picked' : ''}${isUnlocked ? '' : ' locked'}" style="left:${p[0]}%;top:${p[1]}%;--tilt:${tilts[i % tilts.length]}deg" data-map-region="${id}" aria-pressed="${isSelected}">
-      <span class="map-node-icon">${isUnlocked ? ci('region', id) : contentIcon('mark', 'locked', 'ui-icon ci')}</span>
+    // A route the valley has not opened yet wears a padlock and nothing else:
+    // no name slips onto the sheet to be read before it is earned. The pinned
+    // map shows the lone lock emblem; the narrow list layouts, where each stop
+    // is a row card, add a tiny "Locked route" caption (never the name).
+    if (!isUnlocked) {
+      return `<button class="map-node state-locked locked${isSelected ? ' is-picked' : ''}" style="left:${p[0]}%;top:${p[1]}%;--tilt:${tilts[i % tilts.length]}deg" data-map-region="${id}" aria-pressed="${isSelected}" aria-label="Locked route" title="Locked route">
+      <span class="map-node-icon">${contentIcon('mark', 'locked', 'ui-icon ci')}</span>
+      <span class="map-node-copy is-lock-only"><small class="node-status">Locked route</small></span>
+    </button>`;
+    }
+    return `<button class="map-node state-${state}${isSelected ? ' is-picked' : ''}" style="left:${p[0]}%;top:${p[1]}%;--tilt:${tilts[i % tilts.length]}deg" data-map-region="${id}" aria-pressed="${isSelected}">
+      <span class="map-node-icon">${ci('region', id)}</span>
       <span class="map-node-copy"><strong>${esc(r.name)}</strong><small class="node-status">${statusText}</small></span>
     </button>`;
   }).join('');
-  const leads = activeLeads(s).filter((l) => l.scene?.region === selId && !l.complete);
+  const selLocked = !unlocked.has(selId);
+  const leads = selLocked ? [] : activeLeads(s).filter((l) => l.scene?.region === selId && !l.complete);
   const leadHtml = leads.map((l) => `<div class="lead-mini">
       <span class="lead-thread-mark small" style="background:${l.color}">${contentIcon('thread', l.thread.id, 'ui-icon ci', { mono: true })}</span>
       <div><strong>${l.scene.id} • ${esc(l.scene.title)}</strong>${l.ready ? '<small>ready</small>' : `<small>${esc(l.reason)}</small>`}</div>
@@ -1166,7 +1224,7 @@ export function renderMap(app, selectedRegion = null) {
           <path d="M88 52 l3.4 3.4 l-3.4 3.4 l-3.4 -3.4 Z"/><path d="M392 52 l3.4 3.4 l-3.4 3.4 l-3.4 -3.4 Z"/>
         </g>
         <path d="M98 55 c 5 -7 12 -7 14 -1 c -2 6 -9 6 -14 1 M382 55 c -5 -7 -12 -7 -14 -1 c 2 6 9 6 14 1" fill="none" stroke="#a25c3d" stroke-width="1.5" stroke-linecap="round"/>
-        <text x="240" y="61" text-anchor="middle" font-family="'Shantell Sans', cursive, sans-serif" font-size="25" font-weight="600" letter-spacing="4.2" fill="#5e3524">THE VALLEY LINE</text>
+        <text x="240" y="61" text-anchor="middle" font-family="'Kalam', cursive, sans-serif" font-size="25" font-weight="600" letter-spacing="4.2" fill="#5e3524">THE VALLEY LINE</text>
         <path d="M150 73 Q 200 70 240 73 T 330 72" fill="none" stroke="#b07e58" stroke-width="1.4" stroke-dasharray="1 5" stroke-linecap="round"/>
       </svg>`;
   // Ornate eight-point compass rose with N/E/S/W.
@@ -1189,11 +1247,12 @@ export function renderMap(app, selectedRegion = null) {
           <path d="M1.87 -1.28C2.19 -0.92 2.23 -0.07 2.11 0.36C1.98 0.79 2.02 1.06 1.74 1.45C1.45 1.83 0.72 2.13 0.27 2.15C-0.19 2.18 -0.33 2.32 -0.77 2.13C-1.2 1.94 -1.74 1.45 -1.99 1.04C-2.24 0.64 -2.23 0.09 -2.12 -0.35C-2.01 -0.79 -1.78 -1.25 -1.47 -1.59C-1.17 -1.94 -0.82 -2.18 -0.35 -2.22C0.12 -2.26 0.62 -2.08 1.02 -1.88C1.43 -1.68 1.56 -1.65 1.87 -1.28Z" fill="#7f4a33"/>
         </g>
         <path d="M60 2 l3.4 6 l-3.4 4.6 l-3.4 -4.6 Z" fill="#c06a48" stroke="#6e3d29" stroke-width=".9" stroke-linejoin="round"/>
-        <g font-family="'Shantell Sans', cursive, sans-serif" font-size="17" font-weight="600" fill="#6b3f2b" text-anchor="middle">
+        <g font-family="'Kalam', cursive, sans-serif" font-size="17" font-weight="600" fill="#6b3f2b" text-anchor="middle">
           <text x="60" y="36">N</text><text x="112" y="86">E</text><text x="60" y="146">S</text><text x="9" y="86">W</text>
         </g>
       </svg>`;
   return {
+    type: 'map',
     kicker: 'RAILWAY ATLAS',
     title: 'Travel',
     tabs: '',
@@ -1205,7 +1264,15 @@ export function renderMap(app, selectedRegion = null) {
         </div>
       </div>
       <aside class="map-detail atl-detail">
-        <div class="map-detail-head">
+        ${selLocked ? `<div class="map-detail-head">
+          <span class="map-emblem is-locked" aria-hidden="true">${contentIcon('mark', 'locked', 'ui-icon ci')}</span>
+          <div class="map-title-row">
+            <span class="map-tag">Locked</span>
+            <h3>Not open yet</h3>
+          </div>
+        </div>
+        <p class="detail-tagline"><strong>A route the valley keeps for later.</strong></p>
+        <div class="notice map-notice">${lockMark()}<span>Follow an open line to find the way in.</span></div>` : `<div class="map-detail-head">
           <span class="map-emblem">${ci('region', selId)}</span>
           <div class="map-title-row">
             <span class="map-tag">${sel.chapter === 'frontier' ? 'Frontier' : `Chapter ${sel.chapter}`}</span>
@@ -1221,8 +1288,7 @@ export function renderMap(app, selectedRegion = null) {
           <span class="leads-card-tape" aria-hidden="true"></span>
           <span class="panel-kicker">Leads here</span>
           <div class="lead-mini-list">${leadHtml}</div>
-        </div>` : ''}
-        ${unlocked.has(selId) ? '' : `<div class="notice map-notice">${lockMark()}<span>Route locked.</span></div>`}
+        </div>` : ''}`}
         <button class="btn btn-primary travel-btn${isHere ? ' is-here' : ''}" data-travel-go="${selId}" ${canGo ? '' : 'disabled'}>${travelLabel}</button>
       </aside>
     </div>`,
@@ -1254,28 +1320,37 @@ export function renderWheel(app, previewTool) {
   const selectedMeta = WHEEL_META[selected.id] || WHEEL_FALLBACK;
   const previewOwned = owned.has(preview);
   const previewEquipped = preview === s.tools.selected;
+  const can = waterCanState(s);
+  const canEmpty = can.empty;
   const tools = TOOLS.map((tool, i) => {
     const m = WHEEL_META[tool.id] || WHEEL_FALLBACK;
     const isOwned = owned.has(tool.id);
     const isEquipped = tool.id === s.tools.selected;
     const isPreview = preview === tool.id;
-    const state = isEquipped ? 'in hand' : isOwned ? 'ready' : 'on the peg';
-    const stateAria = isEquipped ? 'in hand' : isOwned ? 'ready in the kit' : 'on the peg, not in the kit yet';
-    return `<button class="wheel-tool ${isPreview ? 'previewed' : ''} ${isEquipped ? 'equipped' : ''} ${isOwned ? '' : 'locked'}" type="button" ${['pick', 'can'].includes(tool.id) ? `data-qa="${tool.id}" ` : ''}data-wheel-tool="${tool.id}" aria-pressed="${isPreview}" aria-label="${esc(tool.name)}: ${stateAria}. Preview tool." style="--tilt:${m.tilt};--soft:${m.soft};--dy:${m.dy};--wash:${m.wash};--tape:${m.tape};--tape-tilt:${m.tapeTilt};--i:${i}">
+    const canDry = tool.id === 'can' && isOwned && canEmpty;
+    const state = canDry ? (isEquipped ? 'in hand · empty' : 'empty · refill') : isEquipped ? 'in hand' : isOwned ? 'ready' : 'on the peg';
+    const stateAria = canDry ? 'empty, refill at the gutter or rain tank' : isEquipped ? 'in hand' : isOwned ? 'ready in the kit' : 'on the peg, not in the kit yet';
+    return `<button class="wheel-tool ${isPreview ? 'previewed' : ''} ${isEquipped ? 'equipped' : ''} ${isOwned ? '' : 'locked'} ${canDry ? 'is-empty' : ''}" type="button" ${['pick', 'can'].includes(tool.id) ? `data-qa="${tool.id}" ` : ''}data-wheel-tool="${tool.id}" aria-pressed="${isPreview}" aria-label="${esc(tool.name)}: ${stateAria}. Preview tool." style="--tilt:${m.tilt};--soft:${m.soft};--dy:${m.dy};--wash:${m.wash};--tape:${m.tape};--tape-tilt:${m.tapeTilt};--i:${i}">
       <span class="wheel-tape" aria-hidden="true"></span>
       <span class="wheel-patch" aria-hidden="true"><span class="wheel-icon">${icon(TOOL_ICON[tool.id] || 'spark')}</span></span>
       <span class="wheel-copy">
         <span class="wheel-name">${esc(m.label)}</span>
         <span class="wheel-state ${isEquipped ? 'is-hand' : isOwned ? 'is-ready' : 'is-peg'}">${isOwned ? '' : icon('lock', 'ui-icon wheel-lock')}<span>${state}</span></span>
+        ${tool.id === 'can' && isOwned ? `<span class="wheel-pours" aria-hidden="true">${can.pours.map((full) => `<i class="${full ? 'is-full' : ''}"></i>`).join('')}</span>` : ''}
       </span>
       ${isPreview ? '<span class="wheel-pick" aria-hidden="true">this one!</span>' : ''}
     </button>`;
   }).join('');
   const tagTone = previewEquipped ? 'is-hand' : previewOwned ? 'is-ready' : 'is-peg';
-  const tagState = previewEquipped ? 'in hand' : previewOwned ? 'ready when you are' : 'still on the peg';
-  const quip = previewOwned ? selectedMeta.quip : 'Not in the kit yet. Soon, perhaps.';
+  const previewCanDry = preview === 'can' && previewOwned && canEmpty;
+  const tagState = previewEquipped
+    ? (previewCanDry ? 'in hand, empty' : 'in hand')
+    : previewOwned ? (previewCanDry ? 'empty, needs a refill' : 'ready when you are') : 'still on the peg';
+  const quip = previewOwned
+    ? (previewCanDry ? 'Empty. Refill at the gutter or rain tank.' : selectedMeta.quip)
+    : 'Not in the kit yet. Soon, perhaps.';
   const takeLabel = previewEquipped ? 'In your hand' : previewOwned ? 'Take it' : 'Not in the kit yet';
-  const center = `<button class="wheel-center ${previewEquipped ? 'is-equipped' : ''} ${previewOwned ? '' : 'is-locked'} ${tagTone}" type="button" data-wheel-equip="${preview}" style="--wash:${selectedMeta.wash};--accent:${selectedMeta.accent}" aria-label="${previewOwned ? (previewEquipped ? `${esc(selected.name)} is equipped` : `Equip ${esc(selected.name)}`) : `${esc(selected.name)} is not in the kit yet`}">
+  const center = `<button class="wheel-center ${previewEquipped ? 'is-equipped' : ''} ${previewOwned ? '' : 'is-locked'} ${previewCanDry ? 'is-empty' : ''} ${tagTone}" type="button" data-wheel-equip="${preview}" style="--wash:${selectedMeta.wash};--accent:${selectedMeta.accent}" aria-label="${previewOwned ? (previewEquipped ? `${esc(selected.name)} is equipped` : `Equip ${esc(selected.name)}`) : `${esc(selected.name)} is not in the kit yet`}">
     <svg class="wheel-tag-string" viewBox="0 0 96 34" aria-hidden="true" focusable="false">
       <path d="M 48 9 C 45 18 41 25 38 33" />
       <path d="M 48 9 C 52 18 55 25 58 33" />
@@ -1583,8 +1658,8 @@ const TICKET_CSS = `<style>
 .tk-line { font-family: var(--sans); font-size: 0.52rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #82604a; white-space: nowrap; }
 .tk-serial { font-family: var(--hand); font-size: 1rem; font-weight: 700; line-height: 1; color: #84594a; transform: rotate(-3deg); }
 .tk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 1px; }
-.tk-name { font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.95rem; font-weight: 600; line-height: 1; color: #332a22; letter-spacing: 0.012em; white-space: nowrap; }
-.tk-blurb { display: block; font-family: "Shantell Sans", system-ui, sans-serif; font-size: 0.82rem; font-weight: 500; line-height: 1.28; color: #5a4d40; }
+.tk-name { font-family: "Kalam", cursive, sans-serif; font-size: 1.95rem; font-weight: 600; line-height: 1; color: #332a22; letter-spacing: 0.012em; white-space: nowrap; }
+.tk-blurb { display: block; font-family: "Kalam", system-ui, sans-serif; font-size: 0.82rem; font-weight: 500; line-height: 1.28; color: #5a4d40; }
 .tk-stub {
   position: relative; flex: 0 0 58px; display: flex; flex-direction: column; align-items: center;
   justify-content: space-between; padding: 9px 2px 8px;
@@ -1601,7 +1676,7 @@ const TICKET_CSS = `<style>
 .tk-stub-text { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--sans); font-size: 0.49rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #75594a; white-space: nowrap; }
 .oneway .tk-stub-text { font-size: 0.45rem; letter-spacing: 0.1em; }
 .tk-stamp {
-  flex: 0 0 auto; font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.06rem; font-weight: 600; letter-spacing: 0.1em;
+  flex: 0 0 auto; font-family: "Kalam", cursive, sans-serif; font-size: 1.06rem; font-weight: 600; letter-spacing: 0.1em;
   text-transform: uppercase; line-height: 1; color: #8f5546; border: 2px solid currentColor;
   border-radius: 7px 11px 8px 10px; padding: 3px 7px 2px 9px; box-shadow: inset 0 0 0 1px rgba(165, 63, 40, 0.55);
   transform: rotate(-6deg) translateY(1px); opacity: 0.3; mix-blend-mode: multiply; white-space: nowrap; pointer-events: none;
@@ -1805,7 +1880,7 @@ const TICKET_CSS = `<style>
 .tk-ticket.selected .tk-hole { box-shadow: 0 0 0 2.5px #e7d7b8, 0 0 0 3.8px rgba(140, 86, 74, 0.7), inset 0 2px 2px rgba(0, 0, 0, 0.55); }
 .tk-boarding {
   position: absolute; z-index: 6; right: 40px; top: 50%; margin-top: -15px; pointer-events: none;
-  font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.34rem; font-weight: 600; line-height: 1;
+  font-family: "Kalam", cursive, sans-serif; font-size: 1.34rem; font-weight: 600; line-height: 1;
   letter-spacing: 0.06em; text-transform: uppercase; color: #94564a; white-space: nowrap;
   padding: 3px 9px 4px; border: 3px double #94564a; border-radius: 7px 11px 8px 10px;
   background: rgba(255, 246, 226, 0.3); mix-blend-mode: multiply;
@@ -1820,7 +1895,7 @@ const TICKET_CSS = `<style>
 .tk-picked {
   position: absolute; left: 12px; top: -12px; z-index: 7; display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 12px 3px 10px; pointer-events: none;
-  font-family: "Shantell Sans", cursive, sans-serif; font-size: 1.04rem; font-weight: 600; line-height: 1.1; color: #f6f1e3;
+  font-family: "Kalam", cursive, sans-serif; font-size: 1.04rem; font-weight: 600; line-height: 1.1; color: #f6f1e3;
   background: #94564a; border: 1.5px solid #4d3b35;
   clip-path: polygon(0 16%, 6% 0, 94% 5%, 100% 18%, 96% 100%, 4% 95%);
   transform: rotate(-2.5deg); opacity: 0; transition: opacity 160ms ease;
@@ -2090,11 +2165,20 @@ export function renderGaugePanel() {
     kicker: 'V2 • RETURN POSTAGE',
     title: 'Align the two gauges',
     tabs: '',
-    content: `<div class="notice">${ci('ticket', 'wanderer', 'ui-icon ci notice-ic')}<span>Match the aperture to both cuts.</span></div>
+    content: `<div class="notice">${ci('ticket', 'wanderer', 'ui-icon ci notice-ic')}<span>The station vane carries two brass gauges. Set each gauge to the line it reads, then seat the aperture.</span></div>
       <div class="tuner-grid">
-        <div class="tuner-field"><label>Straight line</label><label class="inline-check"><input id="gauge-straight" type="checkbox"> Line up the human cut and its gauges</label><small>Ends at the closed gate drawing.</small></div>
-        <div class="tuner-field"><label>Curling approach</label><label class="inline-check"><input id="gauge-curling" type="checkbox"> Align the curling approach</label><small>Points at the calibration vane.</small></div>
-      </div>`,
+        <div class="tuner-field">
+          <label>Gauge 1 • Straight cut</label>
+          <label class="inline-check"><input id="gauge-straight" type="checkbox"> Gauge 1 reads true</label>
+          <small>Follow the straight rail that ends at the closed gate drawing. When the cut and the drawing line up, tick this gauge.</small>
+        </div>
+        <div class="tuner-field">
+          <label>Gauge 2 • Curling approach</label>
+          <label class="inline-check"><input id="gauge-curling" type="checkbox"> Gauge 2 reads true</label>
+          <small>Follow the rail that bends back toward the calibration vane. When it points at the two brass marks, tick this gauge.</small>
+        </div>
+      </div>
+      <p class="field-note">Both gauges must read true before the aperture seats. The charcoal rubbing from the Lungworks shows both lines: two contacts, a closed gate, a curved approach.</p>`,
     footer: `<button class="btn btn-small" data-panel-action="close">Not yet</button><button class="btn btn-primary" data-special="gauge-submit">${pen('confirm')} Seat the aperture</button>`,
   };
 }
@@ -2406,6 +2490,9 @@ export function renderCatchTrayPanel(state) {
     content: `<div class="tray-panel">
       <div class="tray-grid" role="list" aria-label="Catch tray contents">${tiles}</div>
     </div>`,
-    footer: `<span class="fact-stamp">${held.length} of ${TRAY_ITEMS.length} found</span><button class="btn btn-small" data-panel-action="close">Close</button>`,
+    // The keepsakes are already in the satchel when the tray opens, so the one
+    // button gathers them into it and puts the panel away: "Collect All
+    // Items", not a flat "Close" that reads like the tray is being dismissed.
+    footer: `<span class="fact-stamp">${held.length} of ${TRAY_ITEMS.length} found</span><button class="btn btn-primary" data-panel-action="close">Collect All Items</button>`,
   };
 }

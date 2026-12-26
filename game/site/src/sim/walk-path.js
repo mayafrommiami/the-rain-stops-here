@@ -359,10 +359,34 @@ export function stationLoopWrap(prevX, prevZ, nextX, nextZ, options = {}) {
 // the platform walks Purl to that end, over the edge and on to the mirrored
 // spot at the other end: the same distance in from the far edge as the click
 // was from the near one. The seam wraps unconditionally at both ends.
+// The two ends do not start their loop zone at the same place: the east end
+// begins at the Hand-Tow arch (x 20.2 on the 43 m tile), which is the visible
+// threshold the player clicks, while the west end keeps the plain 2.2 m edge.
 export const STATION_LOOP_EDGE = 2.2;
+export const STATION_LOOP_EDGE_EAST = 3.8; // 24.0 - the east arch at 20.2
 export const STATION_LOOP_INSET = 0.15;
 export const STATION_LOOP_PORTAL = 0.25;
 export const STATION_LOOP_MAX_RANGE = 60;
+
+// Which loop threshold a tile-local point falls in: 1 at the east end, -1 at
+// the west end, 0 between them (or off the platform band in z). Same numbers
+// planStationLoop walks toward, so pointer clicks and the planner agree where
+// "past the threshold" begins. Pass edgeWest / edgeEast (or edge) to override.
+export function stationLoopThreshold(x, z, options = {}) {
+  const band = options.band || STATION_LOOP;
+  const layoutX = Number.isFinite(options.layoutX) ? options.layoutX : 0;
+  const layoutZ = Number.isFinite(options.layoutZ) ? options.layoutZ : 0;
+  const pick = (v) => (Number.isFinite(v) && v > 0 ? v : null);
+  const optEdge = pick(options.edge);
+  const edgeW = pick(options.edgeWest) ?? optEdge ?? STATION_LOOP_EDGE;
+  const edgeE = pick(options.edgeEast) ?? optEdge ?? STATION_LOOP_EDGE_EAST;
+  const lx = x - layoutX, lz = z - layoutZ;
+  if (!Number.isFinite(lx) || !Number.isFinite(lz)) return 0;
+  if (lz < band.minZ - 0.05 || lz > band.maxZ + 0.05) return 0;
+  if (lx >= band.maxX - edgeE) return 1;
+  if (lx <= band.minX + edgeW) return -1;
+  return 0;
+}
 
 /**
  * Plan a looping click-to-move route on the Last Platform.
@@ -372,7 +396,10 @@ export const STATION_LOOP_MAX_RANGE = 60;
  *     is used if present, else stationLoopWrap is emulated from
  *     world.isWalkable. The seam wraps unconditionally at both ends; open
  *     connectors never turn an edge click into an exit.
- *   options.edge / inset / portal: threshold and seam geometry overrides
+ *   options.edge / edgeWest / edgeEast / inset / portal: threshold and seam
+ *     geometry overrides (edgeWest and edgeEast default to edge, which
+ *     defaults to STATION_LOOP_EDGE; the east end normally uses
+ *     STATION_LOOP_EDGE_EAST so the loop starts at the arch).
  * Returns { ok, loop, path, goal, portalIndex, wrapDx, dir, reason }.
  *
  * The path is a normal list of {x, z} waypoints with two extra tags:
@@ -391,7 +418,10 @@ export function planStationLoop(world, start, click, state, options = {}) {
   const band = options.band || STATION_LOOP;
   const layoutX = Number.isFinite(options.layoutX) ? options.layoutX : 0;
   const layoutZ = Number.isFinite(options.layoutZ) ? options.layoutZ : 0;
-  const edge = Number.isFinite(options.edge) && options.edge > 0 ? options.edge : STATION_LOOP_EDGE;
+  const pick = (v) => (Number.isFinite(v) && v > 0 ? v : null);
+  const optEdge = pick(options.edge);
+  const edgeW = pick(options.edgeWest) ?? optEdge ?? STATION_LOOP_EDGE;
+  const edgeE = pick(options.edgeEast) ?? optEdge ?? STATION_LOOP_EDGE_EAST;
   const inset = Number.isFinite(options.inset) && options.inset >= 0 ? options.inset : STATION_LOOP_INSET;
   const portalOut = Number.isFinite(options.portal) && options.portal > 0 ? options.portal : STATION_LOOP_PORTAL;
   const sx = start.x - layoutX, sz = start.z - layoutZ;
@@ -400,8 +430,8 @@ export function planStationLoop(world, start, click, state, options = {}) {
   if (sz < band.minZ - 0.02 || sz > band.maxZ + 0.02) return fail('outside-band');
   if (cz < band.minZ - 0.05 || cz > band.maxZ + 0.05) return fail('outside-band');
   let dir = 0;
-  if (cx >= band.maxX - edge) dir = 1;
-  else if (cx <= band.minX + edge) dir = -1;
+  if (cx >= band.maxX - edgeE) dir = 1;
+  else if (cx <= band.minX + edgeW) dir = -1;
   if (!dir) return fail('inside');
   const z = Math.max(band.minZ + 0.05, Math.min(band.maxZ - 0.05, cz));
   const seamX = dir > 0 ? band.maxX : band.minX;
@@ -410,7 +440,13 @@ export function planStationLoop(world, start, click, state, options = {}) {
   const wrapDx = -dir * band.period;
   // Mirror the click across the seam: the spot the same distance from the far
   // edge as the click was from the near one (the tile repeats every 43 m).
-  const goalMirror = dir > 0 ? band.minX + (band.maxX - cx) : band.maxX - (cx - band.minX);
+  // A click that lands past the tile edge itself (the 5 cm walk-rect lip or
+  // the visible echo of the loop on the same screen) is already a point on the
+  // repeated tile: translate it by one period instead of clamping it onto the
+  // seam, so the walk ends at the echo the player actually clicked.
+  const goalMirror = cx > band.maxX ? cx - band.period
+    : cx < band.minX ? cx + band.period
+      : dir > 0 ? band.minX + (band.maxX - cx) : band.maxX - (cx - band.minX);
   const goalX = Math.max(band.minX + inset, Math.min(band.maxX - inset, goalMirror));
   const walkableLocal = (x, zz) => {
     try { return world.isWalkable(layoutX + x, layoutZ + zz, state) === true; } catch { return false; }
@@ -423,17 +459,43 @@ export function planStationLoop(world, start, click, state, options = {}) {
         layoutX, layoutZ, band,
         walkable: (wx, wz) => { try { return world.isWalkable(wx, wz, state) === true; } catch { return false; } },
       });
-  // The crossing itself must wrap and land on a free spot on the far side.
-  if (!wrapAt(seamX - dir * 0.01, z, seamX + dir * 0.02, z)) return fail('no-wrap');
-  // Every spot a crossing step could land on (the overshoot is at most PORTAL)
-  // has to be walkable, as does the portal waypoint's shifted position.
-  for (let k = 0; k < 4; k += 1) {
-    if (!walkableLocal(seamX - dir * band.period + dir * (0.005 + k * (portalOut / 4)), z)) return fail('landing-blocked');
+  // The crossing itself must wrap and land on a free spot on the far side, and
+  // every spot a crossing step could land on (the overshoot is at most PORTAL)
+  // has to be walkable, as does the portal waypoint's shifted position. A prop
+  // or a gate sitting on the seam at the clicked z used to fail the whole loop
+  // plan here, and the caller then fell back to a plain walk that stopped at
+  // the threshold. Instead, look for the nearest clear lane across the seam
+  // (within 1.5 m of the clicked z) and cross there, then walk along the far
+  // side to the mirrored goal.
+  const seamClearAt = (zz) => {
+    if (zz < band.minZ + 0.05 || zz > band.maxZ - 0.05) return false;
+    if (!wrapAt(seamX - dir * 0.01, zz, seamX + dir * 0.02, zz)) return false;
+    for (let k = 0; k < 4; k += 1) {
+      if (!walkableLocal(seamX - dir * band.period + dir * (0.005 + k * (portalOut / 4)), zz)) return false;
+    }
+    return walkableLocal(landingX, zz) && walkableLocal(seamX - dir * 0.06, zz);
+  };
+  let seamZ = z;
+  if (!seamClearAt(seamZ)) {
+    let found = null;
+    for (let d = 0.25; d <= 1.5 + 1e-9 && found === null; d += 0.25) {
+      if (seamClearAt(z + d)) found = z + d;
+      else if (seamClearAt(z - d)) found = z - d;
+    }
+    if (found === null) {
+      // Nothing clear within reach: report the reason the single-point check
+      // gave, so the caller still knows why the seam cannot be crossed.
+      if (!wrapAt(seamX - dir * 0.01, z, seamX + dir * 0.02, z)) return fail('no-wrap');
+      for (let k = 0; k < 4; k += 1) {
+        if (!walkableLocal(seamX - dir * band.period + dir * (0.005 + k * (portalOut / 4)), z)) return fail('landing-blocked');
+      }
+      return fail('seam-blocked');
+    }
+    seamZ = found;
   }
-  if (!walkableLocal(landingX, z) || !walkableLocal(seamX - dir * 0.06, z)) return fail('seam-blocked');
 
-  // Leg 1: from where Purl stands to just inside the seam.
-  const seamTarget = { x: layoutX + seamX - dir * 0.06, z: layoutZ + z };
+  // Leg 1: from where Purl stands to just inside the seam at the clear lane.
+  const seamTarget = { x: layoutX + seamX - dir * 0.06, z: layoutZ + seamZ };
   const leg1 = planWalkPath(world, { x: start.x, z: start.z }, seamTarget, state, {
     ...(options.plan || {}),
     maxRange: Math.max(Number.isFinite(options.maxRange) ? options.maxRange : STATION_LOOP_MAX_RANGE, 4),
@@ -442,18 +504,18 @@ export function planStationLoop(world, start, click, state, options = {}) {
   if (Math.hypot(leg1.goal.x - seamTarget.x, leg1.goal.z - seamTarget.z) > 0.1) return fail('unreachable');
 
   // Leg 2: from where the crossing lands to the mirrored spot at the far end.
-  const landing = { x: layoutX + landingX, z: layoutZ + z };
+  const landing = { x: layoutX + landingX, z: layoutZ + seamZ };
   const wanted = { x: layoutX + goalX, z: layoutZ + z };
   const leg2 = planWalkPath(world, landing, wanted, state, { ...(options.plan || {}) });
   const goal = leg2.ok ? { x: leg2.goal.x, z: leg2.goal.z } : { x: landing.x, z: landing.z };
 
   const path = leg1.path.map((p) => ({ x: p.x, z: p.z }));
   const portalIndex = path.length;
-  path.push({ x: layoutX + portalX, z: layoutZ + z, portal: true });
+  path.push({ x: layoutX + portalX, z: layoutZ + seamZ, portal: true });
   if (leg2.ok) for (const p of leg2.path) path.push({ x: p.x, z: p.z, afterWrap: true });
   const last = path[path.length - 1];
   if (Math.hypot(last.x - goal.x, last.z - goal.z) > 0.06) path.push({ x: goal.x, z: goal.z, afterWrap: true });
-  return { ok: true, loop: true, path, goal, portalIndex, wrapDx, dir, reason: null };
+  return { ok: true, loop: true, path, goal, portalIndex, wrapDx, dir, reason: null, seamZ };
 }
 
 // ---------------------------------------------------------------------------

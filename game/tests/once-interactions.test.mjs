@@ -278,3 +278,48 @@ test('save and reload keeps a retired look retired', () => {
   assert.equal(interact(reloaded, 'gutter', 'gutter_inspect').ok, false);
   assert.ok(hasEvent(state, 'gutter_scrap'));
 });
+
+// ---------- playtest 2026-12-24: the two named prompts must never come back ----------
+
+test('playtest examples: "Sit with the first plant" and "Inspect the clear gutter" are offered once and never again', () => {
+  // Sit with the first plant: the prompt appears after the first pour, is read
+  // once, and the prompt slot falls through to the daily watering.
+  const plant = fresh();
+  plant.player.carrying = 'cup';
+  plant.station.cupTaken = true;
+  assert.equal(interact(plant, 'plant', 'plant_pour_cup').ok, true);
+  assert.equal(plant.plant.firstCause, 'cup');
+  const firstPrompt = primaryInteraction(plant, 'station', 'plant');
+  assert.equal(firstPrompt.id, 'plant_visit');
+  assert.equal(firstPrompt.label, 'Sit with the first plant');
+  assert.equal(interact(plant, 'plant', 'plant_visit').ok, true);
+  // Gone the very next time the HUD asks, and it stays gone for a new day, a
+  // refilled can and a save round-trip.
+  assert.notEqual(primaryInteraction(plant, 'station', 'plant')?.id, 'plant_visit');
+  assert.equal(ids(plant, 'station', 'plant').includes('plant_visit'), false);
+  plant.calendar.day += 1;
+  plant.player.water = 4;
+  assert.equal(ids(plant, 'station', 'plant').includes('plant_visit'), false, 'still gone the next day');
+  const reloadedPlant = JSON.parse(JSON.stringify(plant));
+  assert.equal(ids(reloadedPlant, 'station', 'plant').includes('plant_visit'), false, 'still gone after a reload');
+  assert.equal(interact(plant, 'plant', 'plant_visit').ok, false, 'a stale press is refused');
+  assert.equal(interact(plant, 'plant', 'plant_visit').reason, 'You have already had a good look at this.');
+
+  // Inspect the clear gutter: offered once the leaf is cleared, the scrap is
+  // gathered and the can is full; read once, then the gutter offers nothing.
+  const gutter = fresh();
+  assert.equal(interact(gutter, 'gutter', 'gutter_clear').ok, true);
+  assert.equal(interact(gutter, 'gutter', 'gutter_gather').ok, true);
+  gutter.player.water = 4;
+  const clearPrompt = primaryInteraction(gutter, 'station', 'gutter');
+  assert.equal(clearPrompt.id, 'gutter_inspect');
+  assert.equal(clearPrompt.label, 'Inspect the clear gutter');
+  assert.equal(interact(gutter, 'gutter', 'gutter_inspect').ok, true);
+  assert.equal(primaryInteraction(gutter, 'station', 'gutter'), null, 'no prompt at all after the one read');
+  assert.deepEqual(ids(gutter, 'station', 'gutter'), []);
+  gutter.calendar.day += 1;
+  assert.deepEqual(ids(gutter, 'station', 'gutter'), [], 'still nothing the next day');
+  const reloadedGutter = JSON.parse(JSON.stringify(gutter));
+  assert.deepEqual(ids(reloadedGutter, 'station', 'gutter'), [], 'still nothing after a reload');
+  assert.equal(interact(gutter, 'gutter', 'gutter_inspect').ok, false);
+});

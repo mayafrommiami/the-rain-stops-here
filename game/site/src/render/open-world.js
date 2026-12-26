@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildRegion } from './region-kit.js';
 import { createLamp, createTree, createPainterlyMaterials } from './asset-kit.js';
+import { inDragonPond } from './world-wilds.js';
 import { REGIONS, REGION_ORDER } from '../content/world.js';
 import { STATION_LOOP, stationLoopWrap } from '../sim/walk-path.js';
 
@@ -86,8 +87,12 @@ const CONNECTION_DEFS = [
     points: [[197.2, 35.2], [201.2, 35.2], [229.0, 35.2], [229.0, -6.5], [257.7, -6.5], [261.5, -6.5]], label: 'The Calibration Stair',
   },
   {
+    // The Engine Aqueduct ends on the Weather Engine's north lane (local z 2.8)
+    // instead of curling 4.2 m into the deck to local (0, 7.0). That old tail
+    // drove the road, its ribbon and its walkable swath through the final-lever
+    // plinth and inside the levers anchor circle.
     id: 'orchard-engine', a: 'orchard', b: 'engine', width: 4.5, kind: 'high',
-    points: [[198.0, -48.7], [202.0, -48.7], [229.0, -48.7], [229.0, -9.2], [276.0, -9.2], [276.0, -5.0]], label: 'The Engine Aqueduct',
+    points: [[198.0, -48.7], [202.0, -48.7], [229.0, -48.7], [229.0, -9.2], [276.0, -9.2]], label: 'The Engine Aqueduct',
   },
   {
     id: 'ward-sound', a: 'ward', b: 'sound', width: 4.7, kind: 'water',
@@ -104,52 +109,58 @@ const CONNECTION_DEFS = [
 ];
 
 // A few authored districts place a landmark or interaction just outside the
-// main deck. These short internal ramps make every anchor physically walkable.
+// main deck. These short internal walks make every anchor physically walkable.
 //
-// The Saffron Canopy's living bridge is walked, not just watched. The stone
-// ramp climbs from the golden path (0.25) up to the sleeping Bridle's
-// shoulder (2.75); its back is then the crossing itself. The spine links are
-// visual:false because the creature is the floor: they follow the dome's top
-// from the shoulder up to the crown (2.94) and down to the east deck (2.2),
-// which is walked to its broken end. The neck and head rest on the west end,
-// so the crossing leads east. Links are listed bridge-first so the narrow
-// spine heights win over the ramp's round landing where they overlap.
+// The Saffron Canopy's living bridge is the Bridle creature itself. It lies
+// across the gap between the two broken viaduct spans; when the keeper nears
+// either end of the gap it bends down flat, and the top of its back becomes
+// the crossing (2.20 at the crown, easing to 2.09 at the gap rims). The links
+// below follow that bent back from the west span (x -3.45) over the crown to
+// the east span (x 3.45); they are visual:false because the creature is the
+// floor. There is no stone ramp: the golden path runs clear left and right
+// under the bridge, and the crossing is reached by the east descent stair
+// (x 6.2) and walked both ways, east to west and west to east. The heights
+// are the same from either side, so the bend works in both directions.
 export const LOCAL_LINK_DEFS = [
   {
-    id: 'canopy-bridle-top', region: 'canopy', width: 2.0, visual: false,
-    points: [[-0.15, -0.2], [-0.15, -0.8]], startHeight: 2.75, endHeight: 2.94, label: 'The living bridge',
+    id: 'canopy-viaduct-west', region: 'canopy', width: 2.0, visual: false,
+    points: [[-15.2, -0.9], [-3.45, -0.9]], startHeight: 2.2, endHeight: 2.2, label: 'The living bridge',
   },
   {
-    id: 'canopy-bridle-west', region: 'canopy', width: 1.9, visual: false,
-    points: [[-0.15, -0.8], [-2.75, -0.8]], startHeight: 2.94, endHeight: 2.67, label: 'The living bridge',
+    id: 'canopy-bridle-west-rim', region: 'canopy', width: 1.9, visual: false,
+    points: [[-3.45, -0.8], [-2.8, -0.8]], startHeight: 2.2, endHeight: 2.152, label: 'The living bridge',
   },
   {
-    id: 'canopy-bridle-east-1', region: 'canopy', width: 1.9, visual: false,
-    points: [[-0.15, -0.8], [1.0, -0.8]], startHeight: 2.94, endHeight: 2.90, label: 'The living bridge',
+    id: 'canopy-bridle-west-seat', region: 'canopy', width: 1.9, visual: false,
+    points: [[-2.8, -0.8], [-2.0, -0.8]], startHeight: 2.152, endHeight: 2.179, label: 'The living bridge',
   },
   {
-    id: 'canopy-bridle-east-2', region: 'canopy', width: 1.9, visual: false,
-    points: [[1.0, -0.8], [2.0, -0.8]], startHeight: 2.90, endHeight: 2.78, label: 'The living bridge',
+    id: 'canopy-bridle-west-crown', region: 'canopy', width: 1.9, visual: false,
+    points: [[-2.0, -0.8], [-1.2, -0.8]], startHeight: 2.179, endHeight: 2.2, label: 'The living bridge',
   },
   {
-    id: 'canopy-bridle-east-3', region: 'canopy', width: 1.9, visual: false,
-    points: [[2.0, -0.8], [2.8, -0.8]], startHeight: 2.78, endHeight: 2.56, label: 'The living bridge',
+    id: 'canopy-bridle-crown', region: 'canopy', width: 1.9, visual: false,
+    points: [[-1.2, -0.8], [1.2, -0.8]], startHeight: 2.2, endHeight: 2.2, label: 'The living bridge',
   },
   {
-    id: 'canopy-bridle-east-4', region: 'canopy', width: 1.9, visual: false,
-    points: [[2.8, -0.8], [3.45, -0.8]], startHeight: 2.56, endHeight: 2.2, label: 'The living bridge',
+    id: 'canopy-bridle-east-crown', region: 'canopy', width: 1.9, visual: false,
+    points: [[1.2, -0.8], [2.0, -0.8]], startHeight: 2.2, endHeight: 2.179, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-east-seat', region: 'canopy', width: 1.9, visual: false,
+    points: [[2.0, -0.8], [2.8, -0.8]], startHeight: 2.179, endHeight: 2.152, label: 'The living bridge',
+  },
+  {
+    id: 'canopy-bridle-east-rim', region: 'canopy', width: 1.9, visual: false,
+    points: [[2.8, -0.8], [3.45, -0.8]], startHeight: 2.152, endHeight: 2.2, label: 'The living bridge',
   },
   {
     id: 'canopy-viaduct-east', region: 'canopy', width: 2.0, visual: false,
     points: [[3.45, -0.9], [15.2, -0.9]], startHeight: 2.2, endHeight: 2.2, label: 'East span deck',
   },
-  {
-    id: 'canopy-bridle-ramp', region: 'canopy', width: 2.8, kind: 'stone',
-    points: [[0.2, 4.5], [-0.15, -0.2]], startHeight: 0.25, endHeight: 2.75, label: 'Bridle Approach',
-  },
-  // The way back down: a stone stair drops from the east deck at (6.2, -0.5)
-  // to the golden path at (6.1, 3.9), closing the crossing into a loop so the
-  // high walk never dead-ends. The south parapet opens at its mouth
+  // The way up and back down: a stone stair drops from the east deck at
+  // (6.2, -0.5) to the golden path at (6.1, 3.9), so the crossing is a loop
+  // and the high walk never dead-ends. The south parapet opens at its mouth
   // (region-kit.js canopyBlock) and brass rails flank the tread.
   {
     id: 'canopy-bridle-east-stair', region: 'canopy', width: 2.4, kind: 'stone',
@@ -183,7 +194,12 @@ const OBSTACLE_DEFS = {
     ['mapBoard', 0.72], ['calibration', 0.85], ['ferry', 1.0],
   ],
   ward: [['bell', 0.8], ['tray', 0.85], ['ledge', 1.2], ['liftDial', 1.05], ['stones', 0.6], ['fen', 0.95]],
-  canopy: [['prints', 0.5], ['refuge', 1.1], ['shelter', 1.1], ['fence', 1.35], ['winch', 1.15], ['report', 0.85], ['rill', 1.0]],
+  // The canopy props along the golden path (prints, fence, winch, report,
+  // rill) hug their own feet: the old wide rings (fence 1.35, winch 1.15,
+  // rill 1.0) plus the body pad walled the path off, so walking left or
+  // right past the living bridge stopped at the first prop. Snug rings keep
+  // each prop solid while leaving the path lane open end to end.
+  canopy: [['prints', 0.45], ['refuge', 1.1], ['shelter', 1.1], ['fence', 0.35], ['winch', 0.55], ['report', 0.45], ['rill', 0.5]],
   lungworks: [['mine', 1.1], ['vent', 1.15], ['rubbing', 0.65], ['heat', 1.1], ['drum', 0.95], ['table', 1.5], ['assembly', 1.25], ['bypass', 1.05]],
   salt: [['mosaic', 1.45], ['echo', 1.55], ['negative', 1.05], ['bench', 1.35], ['cast', 0.85], ['gallery', 1.05], ['chair', 1.05]],
   orchard: [['casts', 1.55], ['tuner', 1.3], ['bench', 1.55], ['bloom', 0.9], ['stand', 0.78], ['drawers', 1.2], ['sedgespot', 1.05]],
@@ -236,6 +252,25 @@ const OBSTACLE_RECTS = {
     { id: 'keeperBunk', minX: -9.93, maxX: -8.03, minZ: 7.52, maxZ: 8.16 },
     { id: 'keeperTable', minX: -9.37, maxX: -8.75, minZ: 8.55, maxZ: 8.97 },
     { id: 'keeperChest', minX: -5.95, maxX: -5.33, minZ: 8.07, maxZ: 8.97 },
+  ],
+  engine: [
+    // The final-lever plinth: the iron base under the levers and the large
+    // distribution wheel (local x -2.90..1.90, z 5.325..6.675, top 1.12). The
+    // 'levers' circle (r 1.3) only covers its middle, so both ends stayed
+    // walkable and the keeper could stand waist-deep in the ironwork. The
+    // rect hugs the real base; the circle stays for the wheel and lever arms.
+    { id: 'leversPlinth', minX: -2.9, maxX: 1.9, minZ: 5.325, maxZ: 6.675 },
+  ],
+  canopy: [
+    // Real footprints (region-local metres) of the three solids that stand on
+    // the golden path: the boundary fence, the east-span winch and the
+    // visitors' book. Each hugs its prop and is padded only by the 0.36 m
+    // body radius, so the path can be walked left and right past them: south
+    // of the fence (z <= 5.4) and north of the winch (z >= 5.95) and the book
+    // (z >= 4.5), with the open lane at z 6.7 clear from end to end.
+    { id: 'canopyFence', minX: 0.55, maxX: 4.85, minZ: 5.78, maxZ: 6.2 },
+    { id: 'canopyWinch', minX: 7.45, maxX: 9.95, minZ: 3.33, maxZ: 5.58 },
+    { id: 'canopyReport', minX: 10.8, maxX: 13.4, minZ: 3.27, maxZ: 4.13 },
   ],
 };
 
@@ -337,22 +372,78 @@ function stationGroundHeight(lx, lz, base) {
 }
 
 // Weather Engine raised platforms (district-local x/z): the gallery top slab
-// and its base, the summit inspection deck and the calibration approach stand
-// above the lane. Purl's feet follow their tops (the film probes the same
-// floors) so she walks on them instead of sinking into them. Numbers mirror
-// engineBlock in render/region-kit.js (top = group y + local y + half height).
+// and its base, the gallery bridge across the gap, the summit inspection deck
+// and the calibration approach stand above the lane. Purl's feet follow their
+// tops (the film probes the same floors) so she walks on them instead of
+// sinking into them. Numbers mirror engineBlock in render/region-kit.js
+// (top = group y + local y + half height).
 const ENGINE_PLATFORMS = Object.freeze([
   Object.freeze({ name: 'Far gallery slab', minX: 9.6, maxX: 18.8, minZ: 3.45, maxZ: 6.35, y: 0.895 }),
   Object.freeze({ name: 'Far gallery base', minX: 9.3, maxX: 19.1, minZ: 3.15, maxZ: 6.65, y: 0.79 }),
   Object.freeze({ name: 'Summit platform', minX: 2.4, maxX: 7.6, minZ: 6.1, maxZ: 8.7, y: 0.82 }),
+  // The raised gallery bridge: its deck top (group y 0.80 + 0.02) sits level
+  // with the summit deck and just above the gallery base, so the crossing
+  // reads as one walk between the two raised floors.
+  Object.freeze({ name: 'Gallery bridge', minX: 7.6, maxX: 9.3, minZ: 5.325, maxZ: 7.075, y: 0.82 }),
   Object.freeze({ name: 'Calibration approach', minX: -20.9, maxX: -13.7, minZ: 4.0, maxZ: 6.4, y: 0.63 }),
 ]);
+
+// The timber lane (top 0.42, treads 0.475) runs the length of the deck inside
+// the plate; elsewhere on the plate the floor is the plate top itself (0.36).
+// Returning the old flat 0.44 everywhere left Purl hovering ~8 cm over the
+// plate off the lane. The lane keeps its standing height of 0.44; the plate
+// returns its real surface.
+const ENGINE_LANE = Object.freeze({ minX: -18.5, maxX: 18.5, minZ: 3.4, maxZ: 7.1, y: 0.44 });
+const ENGINE_PLATE_Y = 0.36;
 
 function engineGroundHeight(lx, lz, base) {
   for (const p of ENGINE_PLATFORMS) {
     if (lx >= p.minX && lx <= p.maxX && lz >= p.minZ && lz <= p.maxZ) return p.y;
   }
-  return base;
+  if (lx >= ENGINE_LANE.minX && lx <= ENGINE_LANE.maxX && lz >= ENGINE_LANE.minZ && lz <= ENGINE_LANE.maxZ) return ENGINE_LANE.y;
+  return ENGINE_PLATE_Y;
+}
+
+// The Saffron Canopy's living bridge. The Bridle lies across the gap between
+// the two broken viaduct spans (west span ends at local x -3.5, east span
+// starts at 3.2; the creature is centred on local x -0.15, z -0.8). At rest
+// its back humps up to 2.94; when the keeper comes within reach of either gap
+// end it bends down flat until the crown of its back sits at deck height
+// (2.20), matching the walk links in LOCAL_LINK_DEFS. The response is
+// symmetric in x, so approaching from the west span and from the east span
+// bend it the same way, and the crossing can be walked in both directions.
+export const CANOPY_BRIDLE = Object.freeze({
+  x: WORLD_LAYOUT.canopy.x - 0.15,
+  z: WORLD_LAYOUT.canopy.z - 0.8,
+  gapWest: WORLD_LAYOUT.canopy.x - 3.5,
+  gapEast: WORLD_LAYOUT.canopy.x + 3.2,
+  // Along the viaduct: how far from an end of the gap the bend starts and
+  // where it is fully down.
+  reach: 2.8,
+  full: 0.8,
+  // Half-depth of the viaduct walk (the deck is 2.5 m deep, the walk strip
+  // 1.9 m wide on its centre line).
+  halfWidth: 1.35,
+});
+
+// How far down the Bridle should be for a keeper standing at world (x, z):
+// 1 on the bridge itself or at a gap edge, easing to 0 (resting hump) two
+// metres back along the span. 0 anywhere off the viaduct (the golden path
+// below stays clear and the creature stays asleep).
+export function canopyBridleBendAt(x, z) {
+  const lx = x - WORLD_LAYOUT.canopy.x;
+  const lz = z - WORLD_LAYOUT.canopy.z;
+  if (!Number.isFinite(lx) || !Number.isFinite(lz)) return 0;
+  if (Math.abs(z - CANOPY_BRIDLE.z) > CANOPY_BRIDLE.halfWidth) return 0;
+  const westEdge = CANOPY_BRIDLE.gapWest - WORLD_LAYOUT.canopy.x;
+  const eastEdge = CANOPY_BRIDLE.gapEast - WORLD_LAYOUT.canopy.x;
+  // Over the gap (west edge .. east edge) the creature is already down.
+  if (lx >= westEdge && lx <= eastEdge) return 1;
+  // On a span: distance back from the gap edge, eased from reach to full.
+  const d = lx < westEdge ? westEdge - lx : lx - eastEdge;
+  if (d >= CANOPY_BRIDLE.reach) return 0;
+  const t = Math.min(1, Math.max(0, (CANOPY_BRIDLE.reach - d) / (CANOPY_BRIDLE.reach - CANOPY_BRIDLE.full)));
+  return t * t * (3 - 2 * t);
 }
 
 function polylineMetrics(points, x, z) {
@@ -690,6 +781,8 @@ export class OpenWorld {
       for (const col of graph.columns) group.add(col);
       graph.trees = this.makeRoadsideTrees(graph);
       for (const tree of graph.trees) group.add(tree);
+      graph.snakes = this.makeShadowSnakes(graph);
+      group.add(graph.snakes);
       graph.gate = this.makeGate(graph);
       group.add(graph.gate);
       this.connections.push(graph);
@@ -914,6 +1007,93 @@ export class OpenWorld {
   // the spawn and read as stray red beams on the tiles (and their posts stood
   // inside the walkable lane), so a closed route now simply has no road yet:
   // the gate object stays (updateAccess still toggles it) but carries nothing.
+  // Shadow snakes: dark soft serpents that slither in the gloom under the
+  // raised district bridges (the high orchard path, the warm pipe walk and
+  // their kin), weaving in and out of the deck's shadow so a traveller catches
+  // them at the edge of sight. Pure mood: no collider, no interaction. Each is
+  // a tapering chain of flat dark segments with two pale blinking eyes,
+  // animated from the connector loop in update().
+  makeShadowSnakes(conn) {
+    const group = new THREE.Group();
+    group.name = `Shadow snakes:${conn.id}`;
+    if (!['high', 'pipe', 'bridge'].includes(conn.kind)) return group;
+    const pts = conn.points;
+    const cum = [0];
+    for (let i = 1; i < pts.length; i += 1) {
+      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    }
+    const total = Math.max(0.001, cum[cum.length - 1]);
+    const at = (s) => {
+      const d = Math.max(0, Math.min(total, s));
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < d) i += 1;
+      const a = pts[i - 1], b = pts[i];
+      const seg = Math.max(0.0001, cum[i] - cum[i - 1]);
+      const u = (d - cum[i - 1]) / seg;
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const len = Math.hypot(dx, dz) || 1;
+      return { x: a[0] + dx * u, z: a[1] + dz * u, y: a[2] + (b[2] - a[2]) * u, tx: dx / len, tz: dz / len };
+    };
+    const hide = new THREE.MeshBasicMaterial({ color: 0x070b14, transparent: true, opacity: 0.78, depthWrite: false });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd9f58a, transparent: true, opacity: 0.95, depthWrite: false });
+    const geo = new THREE.SphereGeometry(0.5, 8, 6);
+    const snakes = [];
+    const SEGS = 11;
+    const count = conn.kind === 'pipe' ? 2 : 3;
+    for (let n = 0; n < count; n += 1) {
+      const parts = [];
+      for (let j = 0; j < SEGS; j += 1) {
+        const m = new THREE.Mesh(geo, hide);
+        m.renderOrder = 1;
+        const taper = 1 - (j / SEGS) * 0.72;
+        m.scale.set(0.34 * taper + 0.08, 0.07, 0.54 * taper + 0.1);
+        m.userData.baseScale = m.scale.clone();
+        group.add(m);
+        parts.push(m);
+      }
+      const eyes = [new THREE.Mesh(geo, eyeMat), new THREE.Mesh(geo, eyeMat)];
+      for (const e of eyes) { e.scale.setScalar(0.05); e.renderOrder = 2; group.add(e); }
+      snakes.push({
+        parts, eyes,
+        side: n % 2 === 0 ? 1 : -1,
+        start: (n * 0.27 + 0.12) * total,
+        speed: (n % 2 === 0 ? 1 : -1) * (0.85 + n * 0.14),
+        wig: 0.36 + n * 0.05,
+        phase: n * 2.1,
+      });
+    }
+    group.userData.noBlocker = true;
+    group.userData.animateSnakes = (time) => {
+      for (const sn of snakes) {
+        const dir = Math.sign(sn.speed) || 1;
+        const head = ((sn.start + time * sn.speed) % total + total) % total;
+        for (let j = 0; j < sn.parts.length; j += 1) {
+          const s = ((head - j * 0.36 * dir) % total + total) % total;
+          const p = at(s);
+          const weave = Math.sin(time * 2.4 + j * 0.85 - sn.phase) * sn.wig * Math.min(1, 0.25 + j * 0.22);
+          const lat = sn.side * (conn.width * 0.5 - 0.05) + weave;
+          const nx = -p.tz, nz = p.tx;
+          const m = sn.parts[j];
+          const bob = Math.sin(time * 1.9 + j * 0.6 + sn.phase) * 0.05;
+          m.position.set(p.x + nx * lat, p.y - 1.25 + bob - 0.02 * j, p.z + nz * lat);
+          m.rotation.y = Math.atan2(p.tx, p.tz);
+          const pulse = 1 + Math.sin(time * 3.1 - j * 0.5 + sn.phase) * 0.08;
+          m.scale.set(m.userData.baseScale.x * pulse, m.userData.baseScale.y, m.userData.baseScale.z);
+        }
+        const hp = sn.parts[0].position;
+        const blink = Math.sin(time * 0.9 + sn.phase) > 0.975 ? 0 : 1;
+        const yaw = sn.parts[0].rotation.y;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        for (let e = 0; e < 2; e += 1) {
+          const sideE = e === 0 ? -1 : 1;
+          sn.eyes[e].position.set(hp.x + fx * 0.32 - fz * sideE * 0.11, hp.y + 0.03, hp.z + fz * 0.32 + fx * sideE * 0.11);
+          sn.eyes[e].scale.setScalar(0.06 * blink);
+        }
+      }
+    };
+    return group;
+  }
+
   makeGate(conn) {
     const group = new THREE.Group();
     group.name = `Route gate:${conn.id}`;
@@ -1169,6 +1349,7 @@ export class OpenWorld {
       for (const child of conn.lights || []) child.visible = showRoad;
       for (const child of conn.columns || []) child.visible = showRoad;
       for (const child of conn.trees || []) child.visible = showRoad;
+      if (conn.snakes) conn.snakes.visible = showRoad;
       if (conn.group) conn.group.userData.open = conn.open;
     }
     // Both platform ends now wrap unconditionally on the same level, so the
@@ -1395,6 +1576,21 @@ export class OpenWorld {
     return null;
   }
 
+  // True when (x, z) stands in water rather than on a deck, stair or path:
+  // the Outer Sound ferry walk (its ribbon is open sea) which Purl wades and
+  // swims across, and the dragon pond beside the cemetery. The renderer asks
+  // this each frame so Purl's swim stroke blends in on water and out on land.
+  waterAt(x, z) {
+    for (const conn of [...this.connections, ...this.localLinks]) {
+      if (conn.kind !== 'water') continue;
+      if (!conn.internal && !conn.open) continue;
+      const m = polylineMetrics(conn.points, x, z);
+      if (m.dist <= conn.width / 2 - 0.1) return true;
+    }
+    return inDragonPond(x, z, -0.12);
+  }
+
+
   update(time, dt, state, activeRegion) {
     this.lastState = state;
     this.updateAccess(state);
@@ -1414,12 +1610,24 @@ export class OpenWorld {
       ) < 66;
       group.visible = conn.open ? near : near;
     }
+    // The living bridge bends down for the keeper near either end of the gap.
+    // region-kit's Bridle actor eases toward this target each frame (0 = the
+    // sleeping hump at rest, 1 = flat at deck height: the crossing).
+    {
+      const canopy = this.regions.get('canopy');
+      const bridle = canopy?.actors?.bridle || canopy?.group?.getObjectByName?.('Bridle');
+      if (bridle?.userData) {
+        bridle.userData.bendTarget = state?.player?.region === 'canopy'
+          ? canopyBridleBendAt(state.player.x, state.player.z) : 0;
+      }
+    }
     for (const [id, region] of this.regions) {
       if (nearby.has(id) || id === activeRegion) region.update(time, dt, state);
     }
     for (const conn of this.connections) {
       if (!conn.group.visible) continue;
       for (const lamp of conn.lights) lamp.userData.animate?.(time + lamp.position.x * 0.02);
+      if (conn.snakes?.visible) conn.snakes.userData.animateSnakes?.(time);
     }
   }
 

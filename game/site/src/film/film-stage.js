@@ -334,9 +334,15 @@ const PLANS = {
     residents: [{ id: 'ilex', anchor: 'benchTest', offset: [1.9, 1.62], yaw: -0.9 }], drift: [0.42, -0.28, -0.28],
   },
   'far-shape': {
-    region: 'engine', anchor: 'gallery', cam: [-2.8, 3.0, 5.9], look: [0.35, 0.3, 0], fov: 36,
-    residents: [{ id: 'oru', anchor: 'gallery', offset: [-0.85, 0.85] }, { id: 'spindle', anchor: 'gallery', offset: [1.75, 0.55] }],
-    drift: [0.38, -0.06, -0.4],
+    // Close on the two far-gallery residents at Oru's colony, east of the
+    // gallery's side screen. The old camera looked straight across the plain
+    // screen panel, which filled the left of the frame; the pair now stands on
+    // the open east half of the gallery with the camera east of the screen, so
+    // the panel falls outside the lens (screen right edge at NDC x -1.07, even
+    // at the widest drift and arc) and Oru's filaments hold the left half.
+    region: 'engine', anchor: 'gallery', cam: [0.8, 1.6, 5.0], look: [2.6, -0.1, 0.7], fov: 30,
+    residents: [{ id: 'oru', anchor: 'gallery', offset: [1.6, 0.9] }, { id: 'spindle', anchor: 'gallery', offset: [2.4, 1.0] }],
+    drift: [-0.22, -0.03, -0.32],
   },
   'water-model': {
     region: 'engine', anchor: 'model', cam: [-2.0, 4.8, 7.5], look: [-0.9, 0.22, 1.05], fov: 38,
@@ -508,7 +514,7 @@ function makeTextCardTexture(kind, edit) {
     brushBackground(ctx, w, h, kind === 'title' ? '#14213d' : '#16233e', '#243752');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#e2ac52';
-    ctx.font = '700 26px "Shantell Sans", system-ui, sans-serif';
+    ctx.font = '700 26px "Kalam", system-ui, sans-serif';
     ctx.letterSpacing = '6px';
     if (kind === 'title') {
       ctx.fillText('A LIVING FILM • THIRTY-SIX FIXED BREATHS', 96, 126);
@@ -535,7 +541,7 @@ function makeTextCardTexture(kind, edit) {
       ctx.fillText('The Rain Stops Here', 92, 292);
       // 28px: the bundled hand-lettered face runs wider than the old sans and
       // wrapped the final word onto a line of its own.
-      ctx.font = '500 28px "Shantell Sans", system-ui, sans-serif';
+      ctx.font = '500 28px "Kalam", system-ui, sans-serif';
       ctx.fillStyle = '#d5ded6';
       wrapCanvasText(ctx, 'Original procedural world, character, film imagery and score', 98, 370, w - 196, 40);
       ctx.fillText('Three.js 0.180.0 • MIT', 98, 456);
@@ -549,7 +555,7 @@ function makeTextCardTexture(kind, edit) {
       ctx.fillText(edit.subtitle || 'What We Watered', 94, 304);
       ctx.fillStyle = '#e2ac52';
       ctx.fillRect(96, 350, 420, 8);
-      ctx.font = '600 28px "Shantell Sans", system-ui, sans-serif';
+      ctx.font = '600 28px "Kalam", system-ui, sans-serif';
       ctx.fillText('THE LAST PLATFORM • 18:12', 98, 418);
       drawStitchedFlower(ctx, w - 148, h - 140, 68, true);
     }
@@ -1277,13 +1283,13 @@ export class FilmStage {
     const grad = ctx.createLinearGradient(0, 0, 1600, 0);
     grad.addColorStop(0, 'rgba(9,16,35,.88)'); grad.addColorStop(.58, 'rgba(9,16,35,.2)'); grad.addColorStop(1, 'rgba(9,16,35,.04)');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1600, 2400);
-    ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "Shantell Sans", system-ui, sans-serif'; ctx.letterSpacing = '6px';
+    ctx.fillStyle = '#f2dfbb'; ctx.font = '700 38px "Kalam", system-ui, sans-serif'; ctx.letterSpacing = '6px';
     ctx.fillText(treatment === 'someone-home' ? 'SOMEONE IS HOME' : treatment === 'last-bloom' ? 'THE LAST BLOOM' : 'STILL ON DUTY', 112, 240);
     ctx.letterSpacing = '0px';
     ctx.font = '400 208px \"Trattatello\", \"Palatino Linotype\", Georgia, serif'; ctx.fillStyle = '#f7e8c8';
     ctx.fillText('The Rain', 100, 1690); ctx.fillText('Stops Here', 150, 1858);
     ctx.fillStyle = '#e64632'; ctx.fillRect(118, 1900, 520, 18);
-    ctx.font = '600 40px "Shantell Sans", system-ui, sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
+    ctx.font = '600 40px "Kalam", system-ui, sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText(this.edit.subtitle, 116, 2030);
     ctx.font = '400 38px \"Trattatello\", \"Palatino Linotype\", Georgia, serif'; ctx.fillStyle = '#d8e0d8'; ctx.fillText(this.edit.credit, 116, 2255);
     ctx.restore();
     return c.toDataURL('image/png');
@@ -1300,7 +1306,7 @@ export class FilmStage {
     ctx.fillStyle = '#f7e8c8'; ctx.font = '400 110px \"Trattatello\", \"Palatino Linotype\", Georgia, serif';
     ctx.fillText('The Rain', 64, 460); ctx.fillText('Stops Here', 82, 550);
     ctx.fillStyle = '#e64632'; ctx.fillRect(70, 574, 310, 10);
-    ctx.font = '700 22px "Shantell Sans", system-ui, sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);
+    ctx.font = '700 22px "Kalam", system-ui, sans-serif'; ctx.fillStyle = '#e2ac52'; ctx.fillText('AN ANIMATED SHORT FILM', 64, 102);
     return c.toDataURL('image/png');
   }
 

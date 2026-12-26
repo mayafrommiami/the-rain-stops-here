@@ -1,10 +1,22 @@
-import { TOOLS, CROPS, MODES, REGIONS } from '../content/world.js';
-import { activeLeads } from '../sim/story.js';
+import { TOOLS, CROPS, MODES, REGIONS, WATER_CAN_MAX } from '../content/world.js';
+import { activeLeads, districtObjective, homeLead, homeNudge, leadsPrompt } from '../sim/story.js';
 import { formatClock, weatherAt } from '../sim/clock.js';
 import { openingGoal, openingFeature } from '../sim/opening.js';
 import { icon, contentIcon, TOOL_ICON, TOOL_SHORT } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
+
+// Short crossings that stay inside one district: the Saffron Canopy's living
+// bridge (approach ramp, the Bridle's back, east deck and descent stair), the
+// Lungworks mine ramp and the Salt Cathedral's gallery stair. Their labels
+// reach the HUD through the same corridor field as the inter-district roads,
+// so the region card keeps the district's own name for them instead of
+// claiming the keeper has left the district. (Labels mirror LOCAL_LINK_DEFS
+// in render/open-world.js.)
+const DISTRICT_CORRIDOR_LABELS = new Set([
+  'Bridle Approach', 'The living bridge', 'East span deck', 'Bridle Descent',
+  'Mine Ramp', 'Salt Gallery Stair',
+]);
 
 export class Shell {
   constructor(app) {
@@ -13,6 +25,7 @@ export class Shell {
     for (const id of [
       'loading', 'loading-text', 'loading-progress', 'title-screen', 'hud', 'world', 'vignette', 'weather-veil',
       'clock-pill', 'clock-time', 'clock-day', 'health-petals', 'energy-fill', 'hunger-fill', 'water-charge',
+      'water-chip', 'water-pips', 'water-refill',
       'region-chip', 'region-kicker', 'region-tagline', 'btn-journal', 'btn-map', 'btn-build', 'btn-pause',
       'lead-chip', 'lead-icon', 'lead-thread', 'lead-title', 'lead-hint', 'save-stamp', 'signal-banner', 'signal-banner-text',
       'signal-resolve', 'migration-banner', 'migration-fill', 'migration-text', 'row-preview', 'context-primary',
@@ -28,8 +41,10 @@ export class Shell {
       'opening-why', 'opening-live',
       'goal-bubble', 'goal-bubble-icon',
       'rest-transition', 'rest-kicker', 'rest-title',
+      'travel-transition', 'travel-kicker', 'travel-title', 'travel-sub',
     ]) this.el[id] = $(id);
     this._resting = null;
+    this._travelling = null;
     this._cueTimers = {};
     // The guide card's little "why" line (a handwritten line between the
     // title and the control hint). The static HTML may not carry it yet, so
@@ -248,10 +263,10 @@ export class Shell {
     return true;
   }
 
-  // Full-screen rest transition. Darkens the whole screen, sets a sun behind
-  // the hills with stars and a moon, awaits runMid() (the sleep/save work)
-  // while it is dark, then raises a dawn sun and fades back to the game.
-  // Reduced motion still darkens and still runs runMid(), just as a short
+  // Full-screen rest transition. The whole screen fades up to a bright warm
+  // white, holds there while runMid() (the sleep/save work) runs, then fades
+  // back onto the new morning. No sun, stars or hills: just light and two
+  // short lines. Reduced motion still runs runMid() behind a short plain
   // fade. The overlay is torn down in finally, so a throwing runMid never
   // leaves it stuck. Returns whatever runMid() returns (awaited).
   async restTransition(runMid) {
@@ -272,7 +287,7 @@ export class Shell {
       el.hidden = false;
       el.classList.remove('is-out');
       el.classList.toggle('is-reduced', reduced);
-      el.dataset.phase = reduced ? 'fade' : 'dusk';
+      el.dataset.phase = reduced ? 'fade' : 'toWhite';
       el.setAttribute('aria-hidden', 'false');
       el.setAttribute('aria-busy', 'true');
       if (kicker) kicker.textContent = 'THE DAY SETTLES';
@@ -284,16 +299,22 @@ export class Shell {
           await wait(60);
           return await mid();
         }
-        await wait(1050);
+        // Fade the whole screen up to bright white (see .rest-transition in
+        // styles.css: 900 ms opacity climb with the glow opening past the
+        // screen edges), hold one breath of white, then let the night pass.
+        await wait(900);
+        await wait(260);
         const result = await mid();
-        el.dataset.phase = 'dawn';
+        // Still under the white: swap the two lines to the morning and let
+        // the light fade back onto the new day.
+        el.dataset.phase = 'fromWhite';
         if (kicker) kicker.textContent = 'A NEW MORNING';
         if (title) title.textContent = 'Waking at six';
-        await wait(1200);
+        await wait(1050);
         return result;
       } finally {
         el.classList.add('is-out');
-        await wait(reduced ? 90 : 400);
+        await wait(reduced ? 90 : 620);
         el.hidden = true;
         el.classList.remove('is-on', 'is-out', 'is-reduced');
         el.setAttribute('aria-hidden', 'true');
@@ -303,6 +324,65 @@ export class Shell {
       }
     })();
     return this._resting;
+  }
+
+  // District travel transition. The screen dips to deep ink while a small
+  // hand-drawn route card names the road and the destination, a carriage dot
+  // rides the line to the new name, and the ink lifts onto the district. The
+  // work of travelling (the travel command and the region load) runs under
+  // the dip. With no overlay element the work still runs; reduced motion gets
+  // a short plain dip. Returns whatever runMid() returns (awaited).
+  async travelTransition(meta, runMid) {
+    if (this._travelling) return this._travelling;
+    const el = this.el['travel-transition'];
+    const mid = typeof runMid === 'function' ? runMid : () => undefined;
+    const state = this.app?.state;
+    const reduced = Boolean(
+      state?.settings?.reducedMotion
+      || document.body.classList.contains('reduced-motion')
+      || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches),
+    );
+    if (!el) return mid();
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    this._travelling = (async () => {
+      const kicker = this.el['travel-kicker'];
+      const title = this.el['travel-title'];
+      const sub = this.el['travel-sub'];
+      if (kicker) kicker.textContent = meta?.road || 'THE VALLEY LINE';
+      if (title) title.textContent = meta?.title || 'Travelling';
+      if (sub) sub.textContent = meta?.sub || '';
+      el.setAttribute('aria-label', meta?.title ? `Travelling to ${meta.title}` : 'Travelling');
+      el.hidden = false;
+      el.classList.remove('is-out');
+      el.classList.toggle('is-reduced', reduced);
+      el.setAttribute('aria-hidden', 'false');
+      el.setAttribute('aria-busy', 'true');
+      void el.offsetWidth;
+      el.classList.add('is-on');
+      try {
+        if (reduced) {
+          await wait(60);
+          const result = await mid();
+          await wait(40);
+          return result;
+        }
+        // The ink comes down over 360 ms, holds while the card is read and the
+        // travel work runs, then lifts over 520 ms onto the new district.
+        await wait(600);
+        const result = await mid();
+        await wait(540);
+        return result;
+      } finally {
+        el.classList.add('is-out');
+        await wait(reduced ? 80 : 520);
+        el.hidden = true;
+        el.classList.remove('is-on', 'is-out', 'is-reduced');
+        el.setAttribute('aria-hidden', 'true');
+        el.removeAttribute('aria-busy');
+        this._travelling = null;
+      }
+    })();
+    return this._travelling;
   }
 
   bindStick(handlers) {
@@ -353,6 +433,33 @@ export class Shell {
     window.addEventListener('blur', () => { if (pointerId !== null) clear(); });
   }
 
+  // Watering can charge chip: four drops, one per pour. Writes only when the
+  // level changes so the per-frame HUD refresh stays cheap.
+  updateWaterChip(level) {
+    const max = WATER_CAN_MAX;
+    const water = Math.max(0, Math.min(max, Math.trunc(Number(level) || 0)));
+    const chip = this.el['water-chip'];
+    const pipsEl = this.el['water-pips'];
+    const charge = this.el['water-charge'];
+    if (charge && charge.textContent !== String(water)) charge.textContent = String(water);
+    if (pipsEl && this._waterPips !== water) {
+      this._waterPips = water;
+      let html = '';
+      for (let i = 0; i < max; i += 1) html += `<i class="${i < water ? 'full' : 'empty'}"></i>`;
+      pipsEl.innerHTML = html;
+    }
+    if (chip) {
+      chip.classList.toggle('is-empty', water === 0);
+      chip.classList.toggle('is-low', water === 1);
+      chip.dataset.level = String(water);
+      const tip = water === 0
+        ? 'Watering can empty. Refill at the gutter or rain tank.'
+        : `Watering can: ${water} of ${max} pours`;
+      if (chip.getAttribute('title') !== tip) chip.setAttribute('title', tip);
+      if (chip.getAttribute('aria-label') !== tip) chip.setAttribute('aria-label', tip);
+    }
+  }
+
   updateHud(state, context = null) {
     const weather = weatherAt(state);
     this.el['clock-time'].textContent = formatClock(state.calendar.minute);
@@ -362,7 +469,10 @@ export class Shell {
     const region = REGIONS[state.player.region];
     if (region) {
       if (state.player.corridorLabel) {
-        this.el['region-kicker'].textContent = 'BETWEEN DISTRICTS';
+        // A crossing inside the district keeps the district's own name as the
+        // kicker; only a road between two districts reads BETWEEN DISTRICTS.
+        const ownCrossing = DISTRICT_CORRIDOR_LABELS.has(state.player.corridorLabel);
+        this.el['region-kicker'].textContent = ownCrossing ? region.name.toUpperCase() : 'BETWEEN DISTRICTS';
         this.el['region-tagline'].textContent = state.player.corridorLabel;
       } else {
         this.el['region-kicker'].textContent = region.name.toUpperCase();
@@ -400,7 +510,10 @@ export class Shell {
     petalsEl.setAttribute('aria-label', `Health ${Math.max(0, Math.round(hp))} of 6`);
     this.el['energy-fill'].style.width = `${Math.max(0, Math.min(100, state.player.energy))}%`;
     this.el['hunger-fill'].style.width = `${Math.max(0, Math.min(100, state.player.hunger))}%`;
-    this.el['water-charge'].textContent = state.player.water;
+    // Watering can charge: four drops per fill. The chip shows each pour as its
+    // own drop, turns amber on the last one and pulses REFILL when empty, so
+    // running dry is readable at a glance without counting.
+    this.updateWaterChip(state.player.water);
     const tool = TOOLS.find((t) => t.id === state.tools.selected) || TOOLS[0];
     const toolIcon = TOOL_ICON[tool.id] || 'can';
     const contextIconName = context?.icon || ({
@@ -493,16 +606,30 @@ export class Shell {
     ]) document.body.classList.toggle(cls, !openingFeature(state, feature));
     this.el['clock-pill'].classList.toggle('signal-soon', Boolean(goal?.pulse));
     const leads = activeLeads(state);
-    const lead = leads.find((l) => !l.complete) || leads.find((l) => !l.complete && l.ready);
+    // Where the keeper stands decides what leads: the district's own open
+    // thread scene, or its next concrete step (Lungworks, Salt, the outer
+    // rings). Away from any local step the first open thread leads, as before.
+    const localLead = districtObjective(state);
+    const lead = localLead || leads.find((l) => !l.complete) || leads.find((l) => !l.complete && l.ready);
+    // The keeper's own thread (cooking, the greenhouse choice, building, a
+    // kitchen meal) is not one of the five valley threads; it rides along as
+    // one short "At home" line in the lead detail and as one toast per step.
+    const home = homeLead(state);
     if (goal) {
       // The guide card carries the goal while the opening runs.
       this.el['lead-thread'].textContent = goal.kicker;
       this.el['lead-title'].textContent = goal.title;
       this.el['lead-hint'].textContent = goal.hint;
     } else if (lead) {
-      this.el['lead-thread'].textContent = `${lead.thread.id} • ${lead.threadName.toUpperCase()}`;
+      this.el['lead-thread'].textContent = lead.thread.id ? `${lead.thread.id} • ${lead.threadName.toUpperCase()}` : lead.threadName.toUpperCase();
       this.el['lead-title'].textContent = lead.scene.title;
-      this.el['lead-hint'].textContent = lead.ready ? lead.scene.hint : (lead.reason || lead.scene.hint);
+      const leadLine = lead.ready ? lead.scene.hint : (lead.reason || lead.scene.hint);
+      this.el['lead-hint'].textContent = home && !lead.home ? `${leadLine} • At home: ${home.scene.title}` : leadLine;
+    } else if (home) {
+      // Every thread is closed; the table still has a next step.
+      this.el['lead-thread'].textContent = `${home.thread.id} • ${home.threadName.toUpperCase()}`;
+      this.el['lead-title'].textContent = home.scene.title;
+      this.el['lead-hint'].textContent = home.scene.hint;
     } else {
       this.el['lead-thread'].textContent = 'ALL THREADS CLOSED';
       this.el['lead-title'].textContent = 'An afternoon off';
@@ -536,6 +663,19 @@ export class Shell {
       if (iconEl && !iconEl.dataset.filled) {
         iconEl.innerHTML = contentIcon('tab', 'leads', 'ui-icon ci');
         iconEl.dataset.filled = '1';
+      }
+    }
+    // One quiet prompt for the Leads menu when the opening hands over, then
+    // one short toast per home step the first time it becomes the next thing
+    // (see sim/story.js). Each is shown once and remembered in oneShots.
+    if (!goal) {
+      const prompt = leadsPrompt(state);
+      const cue = prompt || homeNudge(state, home);
+      if (cue) {
+        state.oneShots ||= {};
+        for (const key of cue.keys) state.oneShots[key] = true;
+        this.toast(cue.text, 'info', 6200);
+        if (cue.pulse) this.pulseControl?.(cue.pulse, 5200);
       }
     }
     const signal = Boolean(state.calendar.signalPending);

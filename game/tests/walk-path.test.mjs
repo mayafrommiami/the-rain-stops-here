@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   planWalkPath, stationLoopWrap, STATION_LOOP, planStationLoop, resolveStep, STATION_LOOP_EDGE,
+  STATION_LOOP_EDGE_EAST, stationLoopThreshold,
 } from '../site/src/sim/walk-path.js';
 
 // A small deterministic world: a 24 × 12 m deck with circular obstacles and an
@@ -289,11 +290,71 @@ test('loop click west: mirrors east, and the threshold is exactly the edge zone'
   assert.ok(Math.hypot(run.end.x - plan.goal.x, run.end.z - plan.goal.z) < 0.12);
 
   // Just inside the threshold loops; a metre further in is an ordinary walk.
-  assert.equal(planStationLoop(world, start, { x: STATION_LOOP.maxX - STATION_LOOP_EDGE + 0.05, z: 2.8 }, {}).ok, true);
-  const inside = planStationLoop(world, start, { x: STATION_LOOP.maxX - STATION_LOOP_EDGE - 0.2, z: 2.8 }, {});
-  assert.equal(inside.ok, false);
-  assert.equal(inside.reason, 'inside');
+  // The west end keeps the plain EDGE zone; the east end starts its zone at
+  // the Hand-Tow arch (STATION_LOOP_EDGE_EAST), so a click at the arch loops.
+  assert.equal(planStationLoop(world, start, { x: STATION_LOOP.minX + STATION_LOOP_EDGE - 0.05, z: 2.8 }, {}).ok, true);
+  const insideWest = planStationLoop(world, start, { x: STATION_LOOP.minX + STATION_LOOP_EDGE + 0.2, z: 2.8 }, {});
+  assert.equal(insideWest.ok, false);
+  assert.equal(insideWest.reason, 'inside');
+  assert.equal(planStationLoop(world, start, { x: STATION_LOOP.maxX - STATION_LOOP_EDGE_EAST + 0.05, z: 2.8 }, {}).ok, true);
+  const insideEast = planStationLoop(world, start, { x: STATION_LOOP.maxX - STATION_LOOP_EDGE_EAST - 0.2, z: 2.8 }, {});
+  assert.equal(insideEast.ok, false);
+  assert.equal(insideEast.reason, 'inside');
   assert.equal(planStationLoop(world, start, { x: 10, z: 2.8 }, {}).reason, 'inside');
+});
+
+test('the east loop threshold starts at the arch and past-edge clicks translate onto the repeated tile', () => {
+  const world = makeLoopWorld();
+  // x 20.2 is the Hand-Tow arch on the 43 m tile; a click at or past it loops.
+  const atArch = planStationLoop(world, { x: 16, z: 2.8 }, { x: 20.3, z: 2.8 }, {});
+  assert.equal(atArch.ok, true);
+  assert.equal(atArch.dir, 1);
+  assert.deepEqual(atArch.goal, { x: -15.3, z: 2.8 });
+  assert.equal(walkLoopPlan(world, { x: 16, z: 2.8 }, atArch).wrapped, true);
+  // The west threshold is unchanged: a click 2.5 m in from the west edge is an ordinary walk.
+  assert.equal(planStationLoop(world, { x: -10, z: 2.8 }, { x: -16.5, z: 2.8 }, {}).reason, 'inside');
+  // The pointer helper agrees with the planner about where each zone begins.
+  assert.equal(stationLoopThreshold(20.2, 2.8), 1);
+  assert.equal(stationLoopThreshold(20.1, 2.8), 0);
+  assert.equal(stationLoopThreshold(-16.8, 2.8), -1);
+  assert.equal(stationLoopThreshold(-16.7, 2.8), 0);
+  assert.equal(stationLoopThreshold(24.6, 2.8), 1, 'the echo past the east seam is loop surface');
+  assert.equal(stationLoopThreshold(24.6, 7.5), 0, 'off the platform band is not loop surface');
+  // Clicks past the seam itself land on the echo the player saw: the click is
+  // translated by one period, not clamped onto the rim.
+  const pastEast = planStationLoop(world, { x: 16, z: 2.8 }, { x: 24.3, z: 2.8 }, {});
+  assert.equal(pastEast.ok, true);
+  assert.deepEqual(pastEast.goal, { x: -18.7, z: 2.8 });
+  assert.equal(walkLoopPlan(world, { x: 16, z: 2.8 }, pastEast).wrapped, true);
+  const pastWest = planStationLoop(world, { x: -10, z: 2.8 }, { x: -19.3, z: 2.8 }, {});
+  assert.equal(pastWest.ok, true);
+  assert.deepEqual(pastWest.goal, { x: 23.7, z: 2.8 });
+  assert.equal(walkLoopPlan(world, { x: -10, z: 2.8 }, pastWest).wrapped, true);
+});
+
+test('a prop on the clicked seam lane is stepped around: the loop crosses at the nearest clear lane', () => {
+  // A crate sits on the east seam at z 2.3..3.3: a click at z 2.8 cannot cross
+  // there, but the loop must not fall back to a plain walk that stops on the
+  // threshold. It crosses at the nearest clear lane instead.
+  const world = makeLoopWorld({ walls: [{ minX: 23.4, maxX: 24.01, minZ: 2.3, maxZ: 3.3 }] });
+  const plan = planStationLoop(world, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {});
+  assert.equal(plan.ok, true);
+  assert.equal(plan.loop, true);
+  assert.equal(plan.dir, 1);
+  assert.ok(Number.isFinite(plan.seamZ), 'reports the lane it crossed in');
+  assert.notEqual(plan.seamZ, 2.8);
+  assert.ok(Math.abs(plan.seamZ - 2.8) <= 1.5, 'crosses within reach of the clicked lane');
+  const portal = plan.path[plan.portalIndex];
+  assert.equal(portal.portal, true);
+  assert.ok(Math.abs(portal.z - plan.seamZ) < 1e-9, 'the portal sits in the clear lane');
+  const run = walkLoopPlan(world, { x: 16, z: 2.8 }, plan);
+  assert.equal(run.wrapped, true);
+  assert.ok(Math.hypot(run.end.x - plan.goal.x, run.end.z - plan.goal.z) < 0.12, 'ends at the mirrored goal');
+  // Every seam lane blocked -> still refuses, and the caller falls back.
+  const sealed = makeLoopWorld({ walls: [{ minX: 23.4, maxX: 24.01, minZ: -0.4, maxZ: 5.4 }] });
+  const refused = planStationLoop(sealed, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {});
+  assert.equal(refused.ok, false);
+  assert.equal(refused.loop, false);
 });
 
 test('loop clicks from far away work; clicks off the band do not, and open connectors still loop', () => {
@@ -328,11 +389,51 @@ test('loop clicks from far away work; clicks off the band do not, and open conne
   assert.equal(westPlan.dir, -1);
   assert.deepEqual(westPlan.goal, { x: 23.5, z: 2.0 });
   assert.equal(walkLoopPlan(openEdge, { x: -10, z: 2.0 }, westPlan).wrapped, true);
-  // A blocked landing spot refuses the loop (the click falls back to a plain walk).
-  const blockedLanding = makeLoopWorld({ walls: [{ minX: -18.99, maxX: -18.7, minZ: 1, maxZ: 4 }] });
+  // A blocked landing spot refuses the loop when no clear lane exists within
+  // reach of the clicked height (the click falls back to a plain walk).
+  const blockedLanding = makeLoopWorld({ walls: [{ minX: -18.99, maxX: -18.7, minZ: -0.5, maxZ: 5.5 }] });
   const refused = planStationLoop(blockedLanding, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {});
   assert.equal(refused.ok, false);
   assert.equal(refused.loop, false);
+});
+
+test('loop click: a landing blocked only at the clicked lane shifts to the nearest clear lane instead of stopping at the threshold', () => {
+  // The landing at the west end is blocked between z 1 and 4: the clicked lane
+  // (z 2.8) cannot be crossed, but z 4.05 is clear within 1.5 m.
+  const world = makeLoopWorld({ walls: [{ minX: -18.99, maxX: -18.7, minZ: 1, maxZ: 4 }] });
+  assert.equal(world.isWalkable(-18.75, 2.8), false, 'the clicked lane is blocked at the landing');
+  const plan = planStationLoop(world, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {});
+  assert.equal(plan.ok, true, plan.reason || 'a clear lane exists within 1.5 m');
+  assert.equal(plan.loop, true);
+  assert.equal(plan.dir, 1);
+  assert.notEqual(plan.seamZ, 2.8, 'the crossing moved off the blocked lane');
+  assert.ok(Math.abs(plan.seamZ - 2.8) <= 1.5 + 1e-9, `seam z ${plan.seamZ} stays within 1.5 m of the click`);
+  assert.equal(world.isWalkable(-18.75, plan.seamZ), true, 'the landing at the chosen lane is clear');
+  assert.equal(plan.path[plan.portalIndex].portal, true);
+  assert.equal(plan.path[plan.portalIndex].z, plan.seamZ, 'the portal waypoint uses the clear lane');
+  assert.equal(plan.path[plan.portalIndex].x, STATION_LOOP.maxX + 0.25);
+  assert.deepEqual(plan.goal, { x: -18.6, z: 2.8 }, 'the walk still ends at the mirrored goal');
+  const run = walkLoopPlan(world, { x: 16, z: 2.8 }, plan);
+  assert.equal(run.wrapped, true);
+  assert.ok(Math.hypot(run.end.x - plan.goal.x, run.end.z - plan.goal.z) < 0.12, 'the follower arrives after the wrap');
+});
+
+test('loop click past the tile edge lands on the echo point, not clamped onto the seam', () => {
+  // Clicks just past either end (the 5 cm lip or the visible echo of the loop)
+  // are points on the repeated tile: translate by one period (43 m).
+  const world = makeLoopWorld({ beyondEdge: true });
+  const east = planStationLoop(world, { x: 16, z: 2.8 }, { x: 24.3, z: 2.8 }, {});
+  assert.equal(east.ok, true, east.reason || '');
+  assert.equal(east.dir, 1);
+  assert.deepEqual(east.goal, { x: -18.7, z: 2.8 }, 'past the east edge maps straight to the echo spot');
+  const west = planStationLoop(world, { x: -10, z: 2.8 }, { x: -19.3, z: 2.8 }, {});
+  assert.equal(west.ok, true, west.reason || '');
+  assert.equal(west.dir, -1);
+  assert.deepEqual(west.goal, { x: 23.7, z: 2.8 }, 'past the west edge maps straight to the echo spot');
+  // Inside the band nothing changes: 23.6 mirrors to 0.4 m in from the west
+  // edge, and 23.99 still clamps to the 0.15 m inset.
+  assert.deepEqual(planStationLoop(world, { x: 16, z: 2.8 }, { x: 23.6, z: 2.8 }, {}).goal, { x: -18.6, z: 2.8 });
+  assert.deepEqual(planStationLoop(world, { x: 16, z: 2.8 }, { x: 23.99, z: 2.8 }, {}).goal, { x: -18.85, z: 2.8 });
 });
 
 test('loop routes detour around a middle obstacle and snap a blocked landing-side goal', () => {

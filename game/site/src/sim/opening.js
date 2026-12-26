@@ -116,13 +116,13 @@ export const OPENING_STAGE_DEFS = Object.freeze([
   },
   {
     id: 'plant', title: 'Plant a seed', target: 'beds', icon: ['crop', 'pocket_bean'],
-    why: 'Pick a numbered square and sow it.',
+    why: 'Four numbered squares, four painted numbers.',
     hint: 'A numbered square • press E', hintTouch: 'Tap a numbered square',
     done: (s) => (s.farm?.starterPlanted || 0) >= 1,
   },
   {
     id: 'water', title: 'Water the seed', target: 'beds', icon: ['misc', 'drop'],
-    why: 'One drink a day is enough.',
+    why: 'It drinks once a day. The soil is dry now.',
     hint: 'The planted square • press E', hintTouch: 'Tap the square again',
     done: (s) => (s.farm?.rowsWatered || 0) >= 1,
   },
@@ -146,7 +146,7 @@ export const OPENING_STAGE_DEFS = Object.freeze([
   },
   {
     id: 'heat', title: 'Heat the kettle', target: 'kettle', icon: ['misc', 'flame'],
-    why: 'Steam opens Ward and Canopy.',
+    why: 'The kettle’s steam has somewhere to go.',
     hint: 'The kettle stove again • press E', hintTouch: 'Tap the kettle stove again',
     done: (s) => Boolean(s.station?.kettleHeated),
   },
@@ -158,12 +158,12 @@ export const OPENING_INDEX = Object.freeze(Object.fromEntries(OPENING_STAGE_IDS.
 
 // Small celebration lines for the moments a feature is handed over.
 export const OPENING_UNLOCKS = Object.freeze({
-  cup: 'E acts, C inspects. Try both by the station sign.',
-  pour: 'Watering can unlocked. Q switches tools.',
+  cup: 'The cup fits your hand. E uses it; C looks closer.',
+  pour: 'The watering can hangs heavy at Purl’s side. Four pours in it, no more.',
   flag: 'Signal answered. Time to turn in.',
   rest: 'Morning! The station has chores.',
-  board: 'Map and journal unlocked. M or E at the board.',
-  heat: 'First day done. Ward and Canopy are open!',
+  board: 'The route board unrolls the whole valley. The field book remembers it.',
+  heat: 'The kettle sings. Below the platform a lift knocks back; past the fence a hand-tow takes up its rope.',
 });
 
 export function defaultOpeningState() {

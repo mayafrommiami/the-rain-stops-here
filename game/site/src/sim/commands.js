@@ -16,7 +16,17 @@ import {
 } from './story.js';
 import { evaluateAchievements } from './achievements.js';
 import { advanceInvariant } from './invariant.js';
-import { openingStage, OPENING_TARGETS, FLAG_REACH } from './opening.js';
+import {
+  openingStage, openingFeature, ensureOpening, OPENING_INDEX, OPENING_TARGETS, FLAG_REACH,
+} from './opening.js';
+
+// The travel atlas is earned at the route board: before that beat openMap()
+// refuses, so no gate, skiff or board may offer an "Open the travel map"
+// prompt that would be pressed for nothing. At the board beat itself the map
+// opens (and marks the step read), exactly as openMap() allows.
+function travelMapEarned(state) {
+  return openingFeature(state, 'map') || ensureOpening(state).stage >= OPENING_INDEX.board;
+}
 
 export function emit(state, type, data = {}) {
   const event = {
@@ -105,6 +115,25 @@ function onceChoiceKey(region, anchor, choice) {
     ? `seen:${region}:${anchor}:${choice}`
     : `seen:${region}:${choice}`;
 }
+
+// Ilex is met early: the knock on the pressure hatch is their first scene,
+// with the kettle pipe and the first morning carrying their own versions of
+// the introduction if the hatch was never knocked. `lastSeenDay` is the field
+// the field guide's Residents list already reads for "met", so the first
+// scene writes it and the guide stops saying "Not met yet".
+function ilexIntroduced(state) {
+  const r = state.residents?.ilex;
+  return Boolean(r && ((r.lastSeenDay || 0) > 0 || (r.trust || 0) > 0));
+}
+
+function markIlexIntroduced(state) {
+  const r = state.residents?.ilex;
+  if (r && !((r.lastSeenDay || 0) > 0)) r.lastSeenDay = state.calendar.day;
+}
+
+// Ilex's first words at the pressure hatch: who is behind the wall, what they
+// keep, and the one thing to do next.
+const ILEX_AT_THE_HATCH = 'Two knocks answer from inside the wall. A warm voice through the brass: Ilex. I keep the warm ledger, and you must be the new keeper. Clear the leaf from the roof gutter and the water will run.';
 
 function addItem(state, id, n = 1) {
   state.inventory.items[id] = Math.max(0, (state.inventory.items[id] || 0) + n);
@@ -249,24 +278,26 @@ export function availableInteractions(state, region, anchor) {
       else if (!onceDone(state, 'station:far-bank')) add('lamp_inspect', 'Look at the far bank', 'One light returns without a reflection.');
       else add('lamp_inspect_quiet', 'Inspect the kitchen lantern', 'The shutter is closed. The far bank keeps its one light.');
     } else if (a === 'calibration') {
-      if (state.story.V.cursor === 1 && !state.clues.apertureAligned) add('gauge_align', 'Align aperture with both gauges', 'One straight cut, one curling approach.');
+      if (state.story.V.cursor === 1 && !state.clues.apertureAligned) add('gauge_align', 'Align the 2 gauges for the aperture', 'Gauge 1: the straight cut, which ends at the closed gate drawing. Gauge 2: the curling approach, which points at this vane.');
       else if (state.clues.apertureAligned && !state.invariant.completed) add('invariant_enter', 'Enter the Invariant', 'The room with the unchanging minute.');
       else if (state.invariant.completed && !state.clues.calibration.tuned) add('vane_tune', 'Tune the exterior supports', 'Hold two cycles against the unchanging minute.');
       else if (state.clues.calibration.tuned) add('calibration_inspect', 'Inspect the calibrated vane', 'The mark is filled. Both mechanisms agree.');
       else add('calibration_inspect', 'Inspect the station vane', 'Two gauges wait for a straight cut and a curling approach.');
     } else if (a === 'mapBoard') {
-      add('open_map', 'Open the route board', 'Live leads, open routes and three next steps.');
+      if (travelMapEarned(state)) add('open_map', 'Open the route board', 'Live leads, open routes and three next steps.');
       add('shop_open', 'Visit the seed counter', 'Seeds, repair parts and a patient seed bench.');
       if (state.story.V.cursor >= 4) {
         add('frontier_open', 'Open the frontier ledger', 'Map fifty-metre cells out to ring eight.');
         add('small_stories_open', 'Open the small detours board', 'Small seeded detours for the quiet days.');
       }
     } else if (a === 'ferry' || a === 'wardGate' || a === 'canopyGate') {
-      add('open_map', 'Open the travel map', 'Choose an unlocked district.');
+      // The map is earned at the route board during the opening: a gate that
+      // offers "Open the travel map" before then would be a dead prompt.
+      if (travelMapEarned(state)) add('open_map', 'Open the travel map', 'Choose an unlocked district.');
     } else if (a === 'beds') {
       add('beds_inspect', 'Inspect starter squares', 'Four numbered squares. Pick one, plant, water once a day.');
     } else if (a === 'ward') {
-      add('open_map', 'Open the travel map');
+      if (travelMapEarned(state)) add('open_map', 'Open the travel map');
     }
   } else if (region === 'ward') {
     if (a === 'bell') {
@@ -313,7 +344,7 @@ export function availableInteractions(state, region, anchor) {
       if (!onceDone(state, 'ward:awl-knock')) add('ward_awl', 'Leave a gravel knock for the awl', 'Watch it investigate away from your path.');
       else add('tray_inspect', 'Inspect the gravel tray', 'Loose tile, wet gravel and a velvet awl keeping its distance.');
     } else if (a === 'ferry') {
-      add('open_map', 'Open the travel map');
+      if (travelMapEarned(state)) add('open_map', 'Open the travel map');
     }
   } else if (region === 'canopy') {
     if (a === 'prints') {
@@ -833,10 +864,18 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
           return finishResult(state, false, [], { reason: 'Something already answered. It is waiting for the gutter leaf to clear.' });
         }
         state.station.hatchKnocked = true;
-        return finishResult(state, true, [emit(state, 'hatch_knock', {})], { dialogue: { speaker: null, text: 'Two muffled knocks answer from inside the wall.' } });
+        const firstMeeting = !ilexIntroduced(state);
+        markIlexIntroduced(state);
+        const evs = [emit(state, 'hatch_knock', {})];
+        if (firstMeeting) evs.push(emit(state, 'ilex_met', { day: state.calendar.day }));
+        return finishResult(state, true, evs, {
+          dialogue: { speaker: 'Ilex', text: ILEX_AT_THE_HATCH },
+        });
       }
       if (choice === 'hatch_listen') {
-        return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Something shifts behind the wall, waiting for the leaf to clear.' } });
+        return finishResult(state, true, [], {
+          dialogue: { speaker: 'Ilex', text: 'Ilex taps back once: the leaf, keeper. Clear the leaf and the roof water runs.' },
+        });
       }
       if (choice === 'drawer_open') {
         if (state.station.drawerOpened) {
@@ -877,7 +916,17 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
         state.station.kettlePiped = true;
         removeItem(state, 'gear_nut', 1);
         state.home.utilities.gutter = state.station.gutterCleared;
+        // If the player never slept through a first morning, the pipe is the
+        // first meeting: Ilex gives their name and trade with the request.
+        const firstMeeting = !state.residents.ilex.lastSeenDay;
+        state.residents.ilex.lastSeenDay = state.residents.ilex.lastSeenDay || state.calendar.day;
         const ev = emit(state, 'pipe_fitted', { helper: context.helper || 'groove', requestLine: 'One end, please.' });
+        if (firstMeeting) {
+          const met = emit(state, 'ilex_met', { day: state.calendar.day });
+          return finishResult(state, true, [ev, met], {
+            dialogue: { speaker: 'Ilex', text: 'Ilex. Keeper of the warm ledger. One end, please. The groove catches it.' },
+          });
+        }
         return finishResult(state, true, [ev], {
           dialogue: { speaker: 'Ilex', text: 'One end, please. The groove catches it. Were you here yesterday?' },
         });
@@ -891,6 +940,7 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
         }
         state.station.kettleHeated = true;
         state.residents.ilex.trust = Math.max(1, state.residents.ilex.trust);
+        state.residents.ilex.lastSeenDay = state.residents.ilex.lastSeenDay || state.calendar.day;
         state.residents.ilex.active = true;
         state.tools.owned = [...new Set([...state.tools.owned, 'rod'])];
         state.tools.discovered = [...new Set([...state.tools.discovered, 'rod'])];
@@ -978,10 +1028,13 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
       if (choice === 'invariant_enter') return { ok: true, enterInvariant: true, events: [] };
       if (choice === 'vane_tune') return tuneCalibrationVane(state);
       if (choice === 'calibration_inspect') {
-        return finishResult(state, true, [], { dialogue: { speaker: null, text: state.clues.calibration.tuned ? 'The mark is filled. Both mechanisms agree on one interval.' : 'Two gauges wait for a straight cut and a curling approach.' } });
+        return finishResult(state, true, [], { dialogue: { speaker: null, text: state.clues.calibration.tuned ? 'The mark is filled. Both mechanisms agree on one interval.' : 'Two brass gauges wait at the vane. The straight-cut gauge follows the rail that ends at the closed gate drawing; the curling-approach gauge follows the rail that bends toward these two brass marks.' } });
       }
     }
-    if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
+    if (choice === 'open_map') {
+      if (!travelMapEarned(state)) return finishResult(state, false, [], { reason: 'Read the route board first.' });
+      return { ok: true, openPanel: 'map', events: [] };
+    }
     if (choice === 'shop_open') return { ok: true, openPanel: 'shop', events: [] };
     if (choice === 'frontier_open') return { ok: true, openPanel: 'frontier', events: [] };
     if (choice === 'small_stories_open') return { ok: true, openPanel: 'small_stories', events: [] };
@@ -1092,7 +1145,10 @@ function handleInteractChoice(state, anchor, choice, payload, context) {
     if (choice === 'lift_inspect') {
       return finishResult(state, true, [], { dialogue: { speaker: null, text: 'The dial turns a second groove. Cloth or borrowed glass sits in the seat.' } });
     }
-    if (choice === 'open_map') return { ok: true, openPanel: 'map', events: [] };
+    if (choice === 'open_map') {
+      if (!travelMapEarned(state)) return finishResult(state, false, [], { reason: 'Read the route board first.' });
+      return { ok: true, openPanel: 'map', events: [] };
+    }
     return finishResult(state, true, [], { dialogue: { speaker: null, text: 'Blue water moves light across the soffit. Something answers the wall.' } });
   }
 
@@ -1747,6 +1803,7 @@ function resolveSignal(state, action, options = {}) {
 function doSleep(state) {
   const res = sleepToMorning(state, calendarHooks(state));
   if (!res.ok) return res;
+  const firstMorning = (state.calendar.sleeps || 0) === 0;
   state.calendar.sleeps += 1;
   state.player.sheltered = true;
   const ev = emit(state, 'slept', { day: state.calendar.day });
@@ -1755,6 +1812,17 @@ function doSleep(state) {
   // The day's rolled weather lives on the calendar (clock.js writes it at each
   // midnight); state.weather is only the day-one seed, so prefer the calendar.
   const weatherName = state.calendar.weather?.name || weatherForDay(state.seed, state.calendar.day).name;
+  // The first morning is Ilex's introduction. The keeper of the warm ledger
+  // greets Purl at the kettle stove by name and trade, before the pipe, the
+  // pane or the shared bowl ever ask the player to know who Ilex is. The
+  // field guide's Residents list reads lastSeenDay to mark them met.
+  if (firstMorning && !state.residents.ilex.lastSeenDay) {
+    state.residents.ilex.lastSeenDay = state.calendar.day;
+    events.push(emit(state, 'ilex_met', { day: state.calendar.day }));
+    return finishResult(state, true, events, {
+      dialogue: { speaker: 'Ilex', text: `Morning, day ${state.calendar.day}. ${weatherName}. Ilex, keeper of the warm ledger. I mind the kettle; you mind the flag.` },
+    });
+  }
   return finishResult(state, true, events, { dialogue: { speaker: null, text: `Morning, day ${state.calendar.day}. ${weatherName}.` } });
 }
 
@@ -2098,7 +2166,9 @@ export function submitPanel(state, panel, payload = {}, context = {}) {
   if (panel === 'gauge_align') {
     const straight = Boolean(payload.straight);
     const curling = Boolean(payload.curling);
-    if (!(straight && curling)) return { ok: false, reason: 'Align the straight cut and the curling approach.' };
+    if (!(straight && curling)) {
+      return { ok: false, reason: straight ? 'Gauge 1 reads true. Gauge 2 (the curling approach) still needs setting.' : curling ? 'Gauge 2 reads true. Gauge 1 (the straight cut) still needs setting.' : 'Neither gauge reads true yet. Set the straight cut and the curling approach, then seat the aperture.' };
+    }
     state.clues.apertureAligned = true;
     state.clues.invariantApproach = true;
     const evs = [emit(state, 'gauge_aligned', {}), ...unlockRegion(state, 'engine', 'envelope approach')];

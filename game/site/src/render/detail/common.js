@@ -217,10 +217,10 @@ function makeSignTexture(text, sub, { bg = '#f1dfb2', fg = '#26324e', edge = '#8
     // title: shrink until it fits the board
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
     let size = sub ? 84 : 96;
-    do { g.font = `600 ${size}px "Shantell Sans", cursive, serif`; size -= 4; } while (g.measureText(text).width > 430 && size > 28);
+    do { g.font = `600 ${size}px "Kalam", cursive, serif`; size -= 4; } while (g.measureText(text).width > 430 && size > 28);
     g.fillText(text, 256, sub ? 104 : 128);
     if (sub) {
-      g.fillStyle = edge; g.font = '700 34px "Shantell Sans", cursive, serif';
+      g.fillStyle = edge; g.font = '700 34px "Kalam", cursive, serif';
       g.fillText(sub, 256, 180);
     }
     const tex = new THREE.CanvasTexture(c);
@@ -283,7 +283,7 @@ function makeFingerTexture(text, { bg = '#ecd7a6', fg = '#26324e', edge = '#8e40
     g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(9, 9, 494, 110);
     g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
     let size = 58;
-    do { g.font = `600 ${size}px "Shantell Sans", cursive, serif`; size -= 3; } while (g.measureText(text).width > 430 && size > 22);
+    do { g.font = `600 ${size}px "Kalam", cursive, serif`; size -= 3; } while (g.measureText(text).width > 430 && size > 22);
     g.fillText(text, 256, 67);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;

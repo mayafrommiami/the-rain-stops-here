@@ -397,13 +397,44 @@ function addClock(ctx, x, z, y = 0.46, scale = 1) {
     ctx.tube([[s * 0.12, 4.40, 0.06], [s * 0.46, 4.28, 0.08], [s * 0.78, 4.40, 0.06], [s * 0.86, 4.72, 0.04]], 0.042, ctx.materials.brass, { parent: g, segments: 14, radial: 6 });
     ctx.torus(0.13, 0.036, ctx.materials.brass, s * 0.86, 4.84, 0.04, { parent: g, arc: Math.PI * 1.5, rot: [0, 0, s > 0 ? -0.6 : 0.6 + Math.PI] });
   }
-  // The station dial keeps the opening time (17:13 → about 5:13) and creeps
-  // forward slowly instead of spinning its minute hand round every 35 s.
+  // The station dial is over-wound: its hands wheel round like a clock that
+  // has lost its minute, never settling on a time. Every 3 to 4 seconds both
+  // hands kick into the opposite direction at a fresh, slightly uneven pace,
+  // so the face reads as a restless, hand-made thing instead of a fixed prop.
+  // The schedule is a pure hash of the block index, so it is the same on
+  // every load (no Math.random) while looking unplanned up close.
   const min0 = (13 / 60) * TAU;
   const hour0 = (5 + 13 / 60) * TAU / 12;
+  const spinHash = (n) => {
+    let x = Math.imul((n | 0) + 0x9e3779b9, 0x85ebca6b) ^ 0x5bd1e995;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  };
+  let lastT = null;
+  let angleM = min0;
+  let angleH = hour0;
+  let block = -1;
+  let blockEnd = 0;
+  let dirM = 1;
+  let dirH = 1;
+  let rateM = 1.5;
+  let rateH = 0.55;
   ctx.addAnimated(g, (t) => {
-    handM.rotation.z = -(min0 + t * 0.0035);
-    handH.rotation.z = -(hour0 + t * 0.00029);
+    const dt = lastT === null ? 0 : Math.min(0.08, Math.max(0, t - lastT));
+    lastT = t;
+    if (t >= blockEnd) {
+      block += 1;
+      blockEnd = t + 3 + spinHash(block * 7 + 1) * 1.0; // 3 to 4 seconds per run
+      dirM = block % 2 === 0 ? 1 : -1;
+      dirH = dirM;
+      rateM = 1.15 + spinHash(block * 13 + 5) * 1.05;
+      rateH = rateM * (0.42 + spinHash(block * 17 + 3) * 0.22);
+    }
+    const wobble = 1 + 0.22 * Math.sin(t * 2.1 + block * 1.7);
+    angleM += dirM * rateM * wobble * dt;
+    angleH += dirH * rateH * wobble * dt;
+    handM.rotation.z = -angleM;
+    handH.rotation.z = -angleH;
   });
   return g;
 }
@@ -509,7 +540,7 @@ function addTextPlaque(ctx, text, x, y, z, w = 2.4, o = {}) {
     // Lettering: chunky storybook face, a pale light edge then the ink.
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const face = o.font ?? '"Shantell Sans", cursive';
+    const face = o.font ?? '"Kalam", cursive';
     let size = o.fontSize ?? 92;
     if ('letterSpacing' in c) c.letterSpacing = '3px';
     c.font = `700 ${size}px ${face}`;
@@ -1706,7 +1737,7 @@ function makeNumberTileTexture(digit) {
     g.rotate(-0.055 + (digit % 2 ? 0.03 : -0.02));
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '600 118px "Shantell Sans", cursive';
+    g.font = '600 118px "Kalam", cursive';
     g.fillStyle = 'rgba(255,248,228,0.9)';
     g.fillText(String(digit), 4, 8);
     g.fillStyle = '#243456';
@@ -1761,8 +1792,8 @@ function makeRouteBoardTexture() {
     const g = c.getContext('2d');
     if (!g) return null;
     const rand = mulberry32(7719);
-    const display = '"Shantell Sans", cursive';
-    const hand = '"Shantell Sans", system-ui, sans-serif';
+    const display = '"Kalam", cursive';
+    const hand = '"Kalam", system-ui, sans-serif';
 
     // Warm parchment, paper grain and a soft edge vignette.
     const bg = g.createLinearGradient(0, 0, W, H);
@@ -3870,7 +3901,7 @@ function makeBedSignTexture() {
     g.save();
     g.translate(W / 2 + 30, H / 2 + 2); g.rotate(-0.03);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '600 40px "Shantell Sans", cursive';
+    g.font = '600 40px "Kalam", cursive';
     g.fillStyle = 'rgba(255,240,210,0.6)'; g.fillText('Starter beds', 3, 4);
     g.fillStyle = '#27314f'; g.fillText('Starter beds', 0, 0);
     g.restore();
@@ -5430,6 +5461,9 @@ function stationBlock(ctx) {
 
 function addBoardwalk(ctx, x, z, w, d, y, o = {}) {
   const g = ctx.group(o.name ?? 'Boardwalk', x, y, z);
+  // Narrow crossings can opt out of the auto-collider pass: their slim rail
+  // posts would otherwise become padded square blockers in the lane.
+  if (o.noBlocker) g.userData.noBlocker = true;
   const mat = o.material ?? ctx.materials.wood;
   const deckHeight = 0.28 + (o.thickness ?? 0.16);
   // The walking surface is the top of the deck: keep it at y + 0.02 whatever
@@ -5671,26 +5705,122 @@ function wardBlock(ctx) {
 
 function addRefugeTent(ctx, x, y, z, colorMat, o = {}) {
   const g = ctx.group('Refuge', x, y, z);
+  const m = ctx.materials;
   const w = o.w ?? 4.8, d = o.d ?? 3.6, h = o.h ?? 2.6;
-  // Curved arch ribs and taut leaf-canvas roof.
-  for (const sx of [-w * 0.38, w * 0.38]) {
-    ctx.tube([[sx, 0, -d / 2], [sx, h * 0.72, -d * 0.32], [sx, h, 0], [sx, h * 0.72, d * 0.25], [sx, 0, d / 2]], 0.075, ctx.materials.brass, { parent: g, segments: 18 });
-  }
+  // Curved arch ribs. The west rib still holds its curve; the east rib has
+  // buckled at the shoulder, its crown dipped and its foot kicked out, so the
+  // refuge reads as a shelter the valley has quietly begun taking back.
+  ctx.tube([[-w * 0.38, 0, -d / 2], [-w * 0.38, h * 0.72, -d * 0.32], [-w * 0.38, h, 0], [-w * 0.38, h * 0.72, d * 0.25], [-w * 0.38, 0, d / 2]], 0.075, m.brass, { parent: g, segments: 18 });
+  const buckled = ctx.group('Buckled east rib', 0, 0, 0, g);
+  buckled.userData.noBlocker = true;
+  ctx.tube([[w * 0.38, 0, -d / 2], [w * 0.38 + 0.09, h * 0.6, -d * 0.32], [w * 0.38 - 0.16, h * 0.88, -0.05], [w * 0.38 - 0.05, h * 0.68, d * 0.3], [w * 0.38 + 0.14, 0, d / 2 + 0.1]], 0.075, m.brass, { parent: buckled, segments: 18 });
   // Two sagging canvas slopes meeting at a ridge beam (no flat sheet roof):
-  // the eaves sit where the arch ribs end, so the tent reads as a tent.
+  // the eaves sit where the arch ribs end, so the tent reads as a tent. The
+  // roof has sagged unevenly: the south slope hangs lower and steeper than
+  // the north, and the ridge tilts toward the buckled rib.
   const ridgeY = h + 0.14, eaveY = h * 0.72;
   const run = d / 2 + 0.25, drop = ridgeY - eaveY;
   const slope = Math.atan2(drop, run);
   const slopeLen = Math.hypot(run, drop) + 0.16;
   for (const sd of [1, -1]) {
-    ctx.plane(w + 0.3, slopeLen, colorMat, 0, (ridgeY + eaveY) / 2, sd * run / 2, { parent: g, rot: [-Math.PI / 2 + sd * slope, 0, 0], cast: true, sx: 4, sy: 4 });
+    const sag = sd > 0 ? 0.11 : 0.02;
+    ctx.plane(w + 0.3, slopeLen, colorMat, 0, (ridgeY + eaveY) / 2 - sag, sd * run / 2, {
+      parent: g, rot: [-Math.PI / 2 + sd * (slope + (sd > 0 ? 0.05 : -0.02)), 0, 0], cast: true, sx: 4, sy: 4,
+    });
   }
-  ctx.box(w + 0.42, 0.12, 0.14, ctx.materials.woodDark, 0, ridgeY + 0.03, 0, { parent: g });
-  for (const sx of [-w * 0.38, w * 0.38]) ctx.sphere(0.1, ctx.materials.brass, sx, ridgeY + 0.14, 0, { parent: g, seg: 7 });
-  ctx.box(w * 0.86, 0.25, 0.15, ctx.materials.wood, 0, 1.0, -d / 2, { parent: g });
+  // Ridge beam: a little crooked now, furred with moss.
+  ctx.box(w + 0.42, 0.12, 0.14, m.woodDark, 0, ridgeY + 0.03, 0, { parent: g, rot: [0, 0, 0.05] });
+  for (const sx of [-w * 0.38, w * 0.38]) ctx.sphere(0.1, m.brass, sx - 0.02, ridgeY + 0.13 - Math.abs(sx) * 0.045, 0, { parent: g, seg: 7 });
+
+  // Decay set dressing: the canvas has gone rotten along the seams and lower
+  // edges. Everything here is noBlocker roof wear: stitched patches in odd
+  // cloth, dark tears and holes, strips hanging off the south eave, moss
+  // spreading down from the ridge, a snapped rib stub and a fallen slat.
+  const wear = ctx.group('Refuge roof wear', 0, 0, 0, g);
+  wear.userData.noBlocker = true;
+  // Point on a slope: u across the roof (-0.5..0.5), f down the slope from
+  // the ridge (0) to the eave (1), lifted a hair off the real cloth plane.
+  const slopeAngle = (sd) => slope + (sd > 0 ? 0.05 : -0.02);
+  const onSlope = (sd, u, f, lift) => {
+    const a = slopeAngle(sd);
+    const cy = (ridgeY + eaveY) / 2 - (sd > 0 ? 0.11 : 0.02);
+    const py = (0.5 - f) * slopeLen;
+    return [
+      u * (w + 0.3),
+      cy + py * sd * Math.sin(a) + Math.cos(a) * lift,
+      sd * (run / 2 - py * Math.cos(a) + Math.sin(a) * lift),
+    ];
+  };
+  const cloth = (sd, mat, pw, pl, u, f, rotZ = 0, lift = 0.035) => {
+    const [px, py, pz] = onSlope(sd, u, f, lift);
+    return ctx.plane(pw, pl, mat, px, py, pz, { parent: wear, rot: [-Math.PI / 2 + sd * slopeAngle(sd), 0, rotZ], cast: false });
+  };
+  // North slope: moss-edged seam, two odd patches, a brown rot stain.
+  cloth(-1, m.moss, 1.25, 0.5, -0.2, 0.82, 0.04);
+  cloth(-1, m.woodDark, 0.62, 0.5, 0.26, 0.36, -0.1);
+  cloth(-1, m.leafViolet, 0.5, 0.42, -0.34, 0.42, 0.16, 0.04);
+  cloth(-1, m.terracotta, 0.46, 0.36, 0.04, 0.68, 0.05, 0.04);
+  // South slope (the sagging one): a big tear, a smaller rip, patches over
+  // both, and a pale stitched square near the buckled rib.
+  cloth(1, m.woodDark, 0.92, 0.62, -0.14, 0.34, 0.12, 0.045);
+  cloth(1, m.woodDark, 0.1, 0.3, -0.02, 0.34, -0.08, 0.05);
+  cloth(1, m.clothCream, 0.56, 0.46, -0.3, 0.62, -0.14, 0.04);
+  cloth(1, m.woodDark, 0.44, 0.36, 0.3, 0.56, 0.2, 0.04);
+  cloth(1, m.moss, 1.5, 0.4, 0.06, 0.92, -0.02, 0.04);
+  cloth(1, m.leafViolet, 0.36, 0.3, 0.12, 0.2, 0.1, 0.045);
+  // Strips of rotten canvas hanging off the south eave and the north corner.
+  for (const [u, len, rz, mat] of [[-0.34, 0.62, 0.12, m.moss], [-0.06, 0.9, -0.08, m.woodDark], [0.22, 0.48, 0.16, m.clothCream], [0.4, 0.74, 0.05, m.moss]]) {
+    const ex = u * (w + 0.3);
+    const strip = ctx.plane(0.3, len, mat, ex, eaveY - 0.2 + 0.08 - len / 2, run - 0.02, { parent: wear, rot: [0.16, 0, rz], cast: false });
+    strip.name = 'Torn eave strip';
+  }
+  for (const [u, len, rz, mat] of [[0.3, 0.55, -0.2, m.woodDark], [-0.2, 0.4, 0.1, m.moss]]) {
+    ctx.plane(0.28, len, mat, u * (w + 0.3), eaveY + 0.02 - len / 2, -run + 0.02, { parent: wear, rot: [-0.12, Math.PI, rz], cast: false });
+  }
+  // Moss cushions along the ridge, thicker toward the buckled rib.
+  for (const [mx, mr, ms] of [[-1.7, 0.2, 1.5], [-0.5, 0.16, 1.2], [0.45, 0.24, 1.7], [1.35, 0.2, 1.4], [2.0, 0.15, 1.1]]) {
+    ctx.sphere(mr, m.moss, mx, ridgeY + 0.07 - Math.abs(mx) * 0.045, 0.02, { parent: wear, scale: [ms, 0.48, 0.9], seg: 8, cast: false });
+  }
+  // A snapped rib stub leaning where it fell, and a board hanging by one nail.
+  ctx.tube([[w * 0.38 + 0.34, 0, d * 0.26], [w * 0.38 + 0.28, 0.86, d * 0.33], [w * 0.38 + 0.42, 1.42, d * 0.24]], 0.07, m.brass, { parent: wear, segments: 12 });
+  ctx.box(1.15, 0.2, 0.12, m.woodDark, w * 0.22, 0.84, -d / 2 + 0.08, { parent: wear, rot: [0, 0, -0.22] });
+  ctx.box(0.9, 0.16, 0.11, m.woodDark, -w * 0.3, 0.52, -d / 2 + 0.06, { parent: wear, rot: [0.1, 0.08, 0.3] });
+
+  // Above the bench itself the roof has given up the most: wide ragged tears
+  // straight over the seat, bare snapped lath showing through them, a flap of
+  // rotten canvas hanging down over the slats, stitched patches in odd cloth
+  // and moss sliding off the ridge onto the buckled side.
+  cloth(1, m.woodDark, 1.2, 0.6, 0.14, 0.4, 0.06, 0.052);
+  cloth(1, m.woodDark, 0.46, 0.38, 0.3, 0.58, -0.14, 0.056);
+  cloth(1, m.woodDark, 0.38, 0.26, -0.06, 0.42, 0.22, 0.05);
+  cloth(-1, m.woodDark, 0.72, 0.46, 0.12, 0.44, -0.07, 0.05);
+  for (let i = 0; i < 4; i += 1) {
+    // Bare lath across the hole, snapped and drooping at one end.
+    const [lx, ly, lz] = onSlope(1, 0.14, 0.3 + i * 0.07, 0.03);
+    ctx.box(1.02 - i * 0.12, 0.045, 0.05, m.woodDark, lx, ly, lz, {
+      parent: wear, rot: [-Math.PI / 2 + slopeAngle(1) + 0.02, 0, 0.08 * (i % 2 ? 1 : -1)], cast: false,
+    });
+  }
+  // A flap of the torn south canvas hangs down over the bench slats, with a
+  // second strip peeled back beside it.
+  const [flx, fly, flz] = onSlope(1, 0.18, 0.6, 0.03);
+  const benchFlap = ctx.plane(0.98, 0.84, m.moss, flx, fly - 0.36, flz + 0.05, { parent: wear, rot: [-0.14, 0.05, -0.05], cast: false });
+  benchFlap.name = 'Hanging canvas flap over the bench';
+  const flapStrip = ctx.plane(0.34, 0.62, m.woodDark, flx - 0.44, fly - 0.24, flz + 0.03, { parent: wear, rot: [0.08, -0.1, 0.2], cast: false });
+  flapStrip.name = 'Torn canvas flap';
+  // Stained, stitched patches over the bench in odd cloth.
+  cloth(1, m.clothCream, 0.72, 0.5, -0.16, 0.66, 0.1, 0.045);
+  cloth(1, m.terracotta, 0.5, 0.4, 0.34, 0.34, -0.18, 0.047);
+  cloth(-1, m.moss, 0.9, 0.44, 0.18, 0.74, 0.05, 0.044);
+  for (const [mx, mr, ms] of [[-0.9, 0.18, 1.3], [0.1, 0.2, 1.5], [0.9, 0.26, 1.6], [1.7, 0.22, 1.4]]) {
+    ctx.sphere(mr, m.moss, mx, ridgeY + 0.05 - Math.abs(mx) * 0.045, 0.26, { parent: wear, scale: [ms, 0.5, 1.1], seg: 8, cast: false });
+  }
+
+  ctx.box(w * 0.86, 0.25, 0.15, m.wood, 0, 1.0, -d / 2, { parent: g });
   ctx.lamp(0, h - 0.34, 0, { parent: g, style: 'hanging', color: o.color ?? 0xffcf70, light: o.light, intensity: 1.25, distance: 6.5, seed: x + z });
-  for (let i = 0; i < 3; i++) ctx.box(2.2, 0.10, 0.26, ctx.materials.wood, 0, 0.48, 0.12 + i * 0.26, { parent: g });
-  for (const sx of [-0.95, 0.95]) ctx.box(0.12, 0.55, 0.75, ctx.materials.iron, sx, 0.28, 0.44, { parent: g });
+  // Bench slats: one has sagged and twisted off its rail.
+  for (let i = 0; i < 3; i++) ctx.box(2.2, 0.10, 0.26, m.wood, 0, i === 2 ? 0.455 : 0.48, 0.12 + i * 0.26, { parent: g, rot: i === 2 ? [0, 0.02, 0.045] : undefined });
+  for (const sx of [-0.95, 0.95]) ctx.box(0.12, 0.55, 0.75, m.iron, sx, 0.28, 0.44, { parent: g });
   return g;
 }
 
@@ -6112,6 +6242,148 @@ function lungworksBlock(ctx) {
   limpet.scale.setScalar(0.72);
   ctx.addActor('limpet', limpet);
   ctx.rain(55, { width: 48, depth: 30, height: 9, color: 0xc7b7ff, opacity: 0.09, length: 0.55 });
+
+  // ---- Dread: the district should feel like something that is breathing ----
+  // Three quiet additions off the lane: violet mist sheets that creep across
+  // the back pipes, a pair of sulfur eyes that open in the mine mouth and
+  // shut again, and a cold shadow that swells under the breath gates in step
+  // with their 22 second cycle. None of them touches the deck, the anchors
+  // or the path.
+  const mist = ctx.group('Lungworks drifting mist', 0, 0, -4.4);
+  mist.userData.noBlocker = true;
+  const mistMat = new THREE.MeshBasicMaterial({ color: 0x8b7ec4, transparent: true, opacity: 0.09, depthWrite: false });
+  const mistSheets = [];
+  for (let i = 0; i < 7; i++) {
+    const sheet = ctx.sphere(2.7 + (i % 3) * 0.75, mistMat, -18 + i * 6.1, 1.0 + (i % 2) * 0.75, -3.0 - (i % 3) * 1.2, {
+      parent: mist, scale: [2.5, 0.3, 1.0], seg: 14, cast: false,
+    });
+    sheet.rotation.y = (i % 2 ? 1 : -1) * 0.32;
+    mistSheets.push({ sheet, baseX: sheet.position.x, baseY: sheet.position.y, speed: 0.15 + (i % 4) * 0.05, phase: i * 1.37 });
+  }
+  ctx.addAnimated(mist, (t) => {
+    for (const mSheet of mistSheets) {
+      mSheet.sheet.position.x = mSheet.baseX + Math.sin(t * mSheet.speed + mSheet.phase) * 1.9;
+      mSheet.sheet.position.y = mSheet.baseY + Math.sin(t * 0.32 + mSheet.phase) * 0.16;
+    }
+  });
+
+  // Eyes in the mine mouth: two hot slits over the iron shutter that wake for
+  // a breath, slide sideways, and close. A dim amber light follows them so
+  // the mouth glows when they are open.
+  const eyes = ctx.group('Lungworks eyes in the dark', -11.2, 2.62, -2.52);
+  eyes.userData.noBlocker = true;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const eyeParts = [-1, 1].map((side) => ctx.sphere(0.11, eyeMat, side * 0.4, 0, 0, { parent: eyes, scale: [1.35, 0.6, 0.45], seg: 8, cast: false }));
+  const eyeLight = new THREE.PointLight(0xffc247, 0, 5.5, 2);
+  eyeLight.position.set(0, 0.1, 0.35);
+  eyes.add(eyeLight);
+  ctx.addAnimated(eyes, (t) => {
+    const cycle = (t + 2.4) % 9.5;
+    // Open between 0 and 2.6 s of the cycle: a fast lift, a slow lid, a slide.
+    let open = 0;
+    if (cycle < 0.45) open = cycle / 0.45;
+    else if (cycle < 1.9) open = 1;
+    else if (cycle < 2.6) open = 1 - (cycle - 1.9) / 0.7;
+    const slide = Math.sin(t * 0.42) * 0.34 * open;
+    eyes.position.x = -11.2 + slide;
+    eyes.position.y = 2.62 + Math.sin(t * 0.9) * 0.05 * open;
+    eyeMat.opacity = open * (0.72 + 0.22 * Math.sin(t * 11));
+    for (const part of eyeParts) part.scale.y = 0.6 * (0.25 + 0.75 * open);
+    eyeLight.intensity = open * (1.5 + 0.35 * Math.sin(t * 13));
+  });
+
+  // The breath gates pull a cold shadow across the deck as they inhale; it
+  // deepens and widens in step with their 22 s cycle.
+  const shade = ctx.group('Lungworks breathing shadow', -2.2, 0.475, 4.9);
+  shade.userData.noBlocker = true;
+  const shadeMat = new THREE.MeshBasicMaterial({ color: 0x07031a, transparent: true, opacity: 0.06, depthWrite: false });
+  const shadeDisc = ctx.circle(1, shadeMat, 0, 0, 0, { parent: shade, rot: [-Math.PI / 2, 0, 0], cast: false, seg: 20 });
+  shadeDisc.scale.set(4.6, 1.9, 1);
+  ctx.addAnimated(shade, (t) => {
+    const breath = 0.5 - 0.5 * Math.cos((t % 22) / 22 * TAU); // 0 exhaled, 1 inhaled
+    shadeMat.opacity = 0.05 + breath * 0.24;
+    shadeDisc.scale.set(4.2 + breath * 1.0, 1.65 + breath * 0.55, 1);
+  });
+
+  // Furnace flicker from the slag bath and a low drift of rising embers.
+  const forgeLight = new THREE.PointLight(0xff8f33, 1.9, 9.5, 2);
+  forgeLight.position.set(-17.4, 1.15, 2.1);
+  ctx.root.add(forgeLight);
+  ctx.addAnimated(ctx.root, (t) => {
+    forgeLight.intensity = 1.75 + 0.5 * Math.sin(t * 7.3) * Math.sin(t * 2.9 + 0.7) + 0.22 * Math.sin(t * 17);
+  });
+  ctx.fountainMotes(34, { x: -6, y: 0.45, z: 3.4, radiusX: 13, radiusZ: 2.2, height: 5.2, color: 0xffa53c, size: 0.05, opacity: 0.72 });
+
+  // ---- More dread: the things that move when nobody is looking ----
+  // Hooks and an empty chain cage sway from the vault over the lane, a long
+  // dark back rises behind the back pipes and crawls the whole length of the
+  // district, a sulfur-green lamp over the path cannot hold its light, cold
+  // breath steams off the gates and glowing cracks pulse in the far rock.
+  // All of it is noBlocker dressing, clear of the deck, the anchors and the path.
+  const hooks = ctx.group('Lungworks swaying chains', 0, 6.3, 1.0);
+  hooks.userData.noBlocker = true;
+  const chainSways = [];
+  for (const [hx, hz, len] of [[-6.8, -1.2, 3.6], [3.6, -1.8, 4.2], [13.2, -1.0, 3.4]]) {
+    const swing = ctx.group('Swaying chain', hx, 0, hz, hooks);
+    ctx.cyl(0.035, 0.05, len, m.iron, 0, -len / 2, 0, { parent: swing, seg: 6, cast: false });
+    for (let k = 0; k < 4; k += 1) ctx.torus(0.085, 0.028, m.iron, 0, -0.35 - k * 0.62, 0, { parent: swing, seg: 8, cast: false });
+    ctx.torus(0.22, 0.035, m.iron, 0, -len, 0, { parent: swing, arc: Math.PI * 1.4, rot: [0.3, 0, 0], seg: 10, cast: false });
+    ctx.torus(0.3, 0.04, m.brass, 0.34, -len - 0.5, 0, { parent: swing, seg: 10, cast: false });
+    chainSways.push({ swing, phase: hx * 0.7, speed: 0.55 + (Math.abs(Math.round(hx)) % 3) * 0.07 });
+  }
+  ctx.addAnimated(hooks, (t) => {
+    for (const c of chainSways) {
+      c.swing.rotation.z = Math.sin(t * c.speed + c.phase) * 0.11 + Math.sin(t * c.speed * 2.3 + c.phase) * 0.025;
+      c.swing.rotation.x = Math.sin(t * c.speed * 0.7 + c.phase * 1.3) * 0.06;
+    }
+  });
+
+  const crawler = ctx.group('Lungworks long shadow', 0, 0, -7.6);
+  crawler.userData.noBlocker = true;
+  const crawlMat = new THREE.MeshBasicMaterial({ color: 0x06030f, transparent: true, opacity: 0.82, depthWrite: false });
+  const crawlSegs = [];
+  for (let i = 0; i < 9; i += 1) {
+    const seg = ctx.sphere(1.1 - i * 0.07, crawlMat, 0, 0, 0, { parent: crawler, scale: [1.5, 0.8, 0.9], seg: 10, cast: false });
+    seg.visible = false;
+    crawlSegs.push(seg);
+  }
+  ctx.addAnimated(crawler, (t) => {
+    const cycle = 19;
+    const u = (((t % cycle) + cycle) % cycle) / cycle;
+    for (let i = 0; i < crawlSegs.length; i += 1) {
+      const s = u * 1.25 - 0.06 - i * 0.055;
+      const hump = Math.sin(Math.PI * Math.min(1, Math.max(0, s)));
+      crawlSegs[i].visible = s > 0.02 && s < 0.98;
+      if (!crawlSegs[i].visible) continue;
+      crawlSegs[i].position.set(-24 + s * 48, -0.5 + hump ** 0.6 * (2.4 + Math.sin(t * 3.1 + i * 0.7) * 0.25), Math.sin(t * 1.7 + i * 0.6) * 0.4);
+    }
+  });
+
+  const sickBulb = ctx.group('Lungworks sick lamp', 4.6, 4.3, 2.4);
+  sickBulb.userData.noBlocker = true;
+  ctx.cyl(0.02, 0.02, 2.6, m.iron, 0, 0.95, 0, { parent: sickBulb, seg: 5, cast: false });
+  ctx.sphere(0.11, m.sulfur, 0, 0, 0, { parent: sickBulb, seg: 8, cast: false });
+  const sick = new THREE.PointLight(0xb7f06a, 0.9, 7.5, 2);
+  sick.position.set(0, -0.1, 0.2);
+  sickBulb.add(sick);
+  ctx.addAnimated(sickBulb, (t) => {
+    const dip = Math.max(0, Math.sin(t * 0.7 + 1.1)) > 0.93 ? 0.15 : 1;
+    sick.intensity = dip * (0.75 + 0.3 * Math.sin(t * 9.7) * Math.sin(t * 3.1)) + 0.12;
+    sickBulb.rotation.z = Math.sin(t * 0.9) * 0.12;
+  });
+
+  ctx.fountainMotes(26, { x: -2.2, y: 0.45, z: 3.4, radiusX: 4.2, radiusZ: 0.9, height: 3.6, color: 0xcdb9ff, size: 0.07, opacity: 0.45 });
+
+  const cracks = ctx.group('Lungworks sulfur cracks', 0, 0, 0);
+  cracks.userData.noBlocker = true;
+  const crackMat = new THREE.MeshBasicMaterial({ color: 0xd9ff6a, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+  for (const [cx, cy, cw, rot] of [[-17.2, 3.4, 0.14, 0.5], [-16.4, 2.2, 0.09, -0.8], [16.7, 4.0, 0.16, -0.4], [15.8, 1.9, 0.08, 0.9], [7.4, 5.2, 0.1, 0.3], [-6.2, 5.6, 0.11, -0.6]]) {
+    ctx.box(cw, 1.6 + Math.abs(rot), 0.05, crackMat, cx, cy, -6.4, { parent: cracks, rot: [0, 0, rot], cast: false });
+  }
+  ctx.addAnimated(cracks, (t) => {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
+    crackMat.opacity = 0.34 + 0.24 * pulse * pulse * pulse;
+  });
 
   addAnchors(ctx, [
     ['mine', -11.2, 1.05, 1.6, 'Pressure mine and ore seam', 2.4],
@@ -6570,14 +6842,27 @@ function engineBlock(ctx) {
   // Left approach and miniature station, matching the real framework.
   const approach = ctx.group('Invariant calibration approach', -17.3, 0.45, 5.2);
   ctx.box(7.2, 0.3, 2.4, surf.masonry ?? m.stoneDark, 0, 0.03, 0, { parent: approach });
+  // Rail lines sunk into the deck as low inlays (iron 1.5 cm, brass 3.5 cm
+  // proud of the deck top at local y 0.18). They used to stand up to 0.15 m
+  // high, shin-high bars across the approach the keeper walked straight through.
   for (const z of [-0.65, 0.65]) {
-    ctx.box(7.0, 0.08, 0.11, m.iron, 0, 0.27, z, { parent: approach });
-    ctx.box(7.0, 0.025, 0.045, m.brass, 0, 0.32, z, { parent: approach, cast: false });
+    ctx.box(7.0, 0.06, 0.11, m.iron, 0, 0.165, z, { parent: approach });
+    ctx.box(7.0, 0.03, 0.045, m.brass, 0, 0.2, z, { parent: approach, cast: false });
   }
   ctx.tube([[-3.35, 0.14, -0.65], [-3.7, 0.9, -0.65], [-3.4, 1.8, -0.65]], 0.065, m.iron, { parent: approach, segments: 12 });
   ctx.tube([[-3.35, 0.14, 0.65], [-3.7, 0.9, 0.65], [-3.4, 1.8, 0.65]], 0.065, m.iron, { parent: approach, segments: 12 });
-  ctx.box(0.7, 1.65, 1.55, m.brass, 0.0, 0.95, 0, { parent: approach });
-  ctx.torus(0.48, 0.09, m.coral, 0, 1.66, 0, { parent: approach, arc: Math.PI });
+  // The Invariant gate: an open brass portal across the deck instead of the old
+  // solid 0.7 x 1.65 x 1.55 m block that filled the anchor on the walking ground.
+  // Two jambs on stone feet and a lintel leave a 1.02 m wide, 1.45 m high doorway
+  // (z -0.51..0.51, local y 0.18..1.63) centred on the invariantApproach anchor,
+  // under the coral arch turned to span the road, so Purl can stand in the
+  // doorway and walk through it to "Follow the rail interval".
+  for (const sz of [-1, 1]) {
+    ctx.box(0.5, 0.08, 0.33, m.stoneDark, 0, 0.22, sz * 0.645, { parent: approach, cast: false });
+    ctx.box(0.4, 1.45, 0.27, m.brass, 0, 0.18 + 0.725, sz * 0.645, { parent: approach });
+  }
+  ctx.box(0.4, 0.24, 1.56, m.brass, 0, 1.75, 0, { parent: approach });
+  ctx.torus(0.48, 0.09, m.coral, 0, 1.87, 0, { parent: approach, arc: Math.PI, rot: [0, Math.PI / 2, 0] });
   // Little station miniature: its lamps light with actual inhabited houses.
   const miniature = ctx.group('Station miniature', 2.3, 0.24, 0);
   ctx.box(2.8, 0.16, 1.5, m.brickDark, 0, 0.08, 0, { parent: miniature });
@@ -6678,8 +6963,17 @@ function engineBlock(ctx) {
     ctx.sphere(0.065, i % 3 === 0 ? m.glassWarm : m.lampCool, x + Math.cos(a) * 0.2, h, z + Math.sin(a) * 0.2, { parent: oruGround, seg: 7, cast: false });
   }
   ctx.torus(0.38, 0.035, m.lamp, 0, 0.38, 0, { parent: oruGround, rot: [Math.PI / 2, 0, 0], cast: false });
-  // Thin bridge connecting near and far galleries.
-  addBoardwalk(ctx, 10.8, 6.2, 7.2, 1.75, 0.42, { material: surf.masonry ?? m.stoneDark, rails: true, thickness: 0.25, name: 'Gallery bridge' });
+  // Thin raised bridge across the gap between the summit's east edge (x 7.6)
+  // and the far gallery's base (x 9.3). It used to run 7.2 m from x 7.2 to
+  // 14.4, so its eastern 5 m lay inside the raised gallery and its rail posts
+  // and rails poked up through the gallery slab; the bridge now spans only
+  // the gap. Its deck top (group y 0.80 + 0.02) sits level with the summit
+  // deck (0.82) and a hair above the gallery base (0.79), so the crossing is
+  // one continuous raised walk; its rails rise to ~1.86, matching the
+  // parapets on both decks. noBlocker keeps its slim rail posts from adding
+  // padded auto-collider boxes in the crossing. The matching floor height is
+  // the "Gallery bridge" entry in ENGINE_PLATFORMS (render/open-world.js).
+  addBoardwalk(ctx, 8.45, 6.2, 1.7, 1.75, 0.80, { material: surf.masonry ?? m.stoneDark, rails: true, thickness: 0.25, name: 'Gallery bridge', noBlocker: true });
   // Giant hydraulic pistons and pressure vessels along edges.
   for (const x of [-22, 20.5]) {
     ctx.cyl(0.85, 1.0, 6.4, m.copper, x, 3.2, -5.7, { seg: 14 });
@@ -7253,7 +7547,10 @@ const REGION_SPECS = Object.freeze({
     bounds: { minX: -17.2, maxX: 17.4, minZ: 3.5, maxZ: 8.1 },
     camera: { center: [0, 1.8, 4.8], span: 13.3 },
     vista: { center: [0.0, 2.5, 1.0], span: 23.0 },
-    environment: { background: 0x211a45, fogColor: 0x817294, fogDensity: 0.008, exposure: 1.12, sun: 0xffdd68, hemiSky: 0xa08bd0, hemiGround: 0x251d39 },
+    // Dread lighting: a deeper indigo vault, violet fog that closes in faster,
+    // a dimmer exposure for the gloom and a hotter sulfur sun so the purple
+    // rock, ore and breath gates stand out against the dark with a menace.
+    environment: { background: 0x0f0a24, fogColor: 0x3d3168, fogDensity: 0.015, exposure: 0.93, sun: 0xffb83a, hemiSky: 0x6552a8, hemiGround: 0x100b20 },
     surfaceY: 0.44,
   },
   salt: {

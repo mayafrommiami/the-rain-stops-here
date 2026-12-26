@@ -48,7 +48,7 @@ import {
   renderPausePanel, renderShop, renderFrontier, renderSmallStories, esc, renderCatchTrayPanel,
 } from './ui/panels.js';
 import { generateValidatedCell } from './sim/frontier.js';
-import { planWalkPath, planStationLoop, resolveStep } from './sim/walk-path.js';
+import { planWalkPath, planStationLoop, resolveStep, stationLoopThreshold } from './sim/walk-path.js';
 import { ALL_INSPECT_SPOTS } from './content/anchors.js';
 
 const params = new URLSearchParams(location.search);
@@ -190,11 +190,11 @@ class RainApp {
       if (typeof document !== 'undefined' && document.fonts?.load) {
         await Promise.all([
           document.fonts.load('400 16px "Trattatello"'),
-          document.fonts.load('400 16px "Shantell Sans"'),
-          document.fonts.load('500 16px "Shantell Sans"'),
-          document.fonts.load('600 16px "Shantell Sans"'),
-          document.fonts.load('700 16px "Shantell Sans"'),
-          document.fonts.load('800 16px "Shantell Sans"'),
+          document.fonts.load('400 16px "Kalam"'),
+          document.fonts.load('500 16px "Kalam"'),
+          document.fonts.load('600 16px "Kalam"'),
+          document.fonts.load('700 16px "Kalam"'),
+          document.fonts.load('800 16px "Kalam"'),
         ]).catch(() => {});
       }
       this.renderer = new GameRenderer(this.ui.el.world, this.previewState, {
@@ -1275,6 +1275,13 @@ class RainApp {
   computeContext() {
     const state = this.state;
     if (!state) return { kind: 'none', label: 'Look around' };
+    // A panel, dialogue or the film room owns the screen. The world prompt
+    // underneath it rests instead of lingering: the travel map must not keep
+    // "Open the travel map" showing behind itself, and a paused menu shows no
+    // stale verb from the platform.
+    if (this.panelKind || this.filmOpen || this.ui.isDialogueOpen()) {
+      return { kind: 'none', label: '', shortLabel: 'Use', glyph: '✦', enabled: false };
+    }
     if (this.view === 'invariant') {
       return {
         kind: 'invariant', label: state.invariant.tactileTrace ? 'Compare the pressure sound (E) • C for options' : 'Rest a hand on the warm sill (E) • C for options',
@@ -1457,6 +1464,9 @@ class RainApp {
       this.ui.closeDialogue();
       return;
     }
+    // A panel or the film room owns the screen; the world verb underneath it
+    // is resting (see computeContext) and must not fire from a gamepad press.
+    if (this.panelKind || this.filmOpen) return;
     this.flushInput();
     if (this.view === 'invariant') {
       this.invariantTrace();
@@ -2257,11 +2267,37 @@ class RainApp {
     if (from === region) return;
     this.panelKind = null;
     this.ui.closePanel();
-    this.ui.setFade(true);
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    await this.runCommand({ type: 'travel', region });
-    this.loadRegionVisual(region);
-    this.ui.setFade(false);
+    // The journey gets a short hand-drawn route card (see Shell.travelTransition):
+    // the road's own name on the kicker, the destination in calligraphic type
+    // and its tagline beneath, while the travel command and region load run
+    // under the dip. The plain world fade stays as the fallback.
+    const dest = REGIONS[region];
+    const road = this.travelRouteLabel(from, region);
+    const meta = {
+      road: road ? road.toUpperCase() : 'THE VALLEY LINE',
+      title: dest?.name || region,
+      sub: dest?.tagline || '',
+    };
+    const go = async () => {
+      await this.runCommand({ type: 'travel', region });
+      this.loadRegionVisual(region);
+    };
+    if (typeof this.ui.travelTransition === 'function') {
+      await this.ui.travelTransition(meta, go);
+    } else {
+      this.ui.setFade(true);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await go();
+      this.ui.setFade(false);
+    }
+  }
+
+  // The named road between two districts (e.g. "The Hand-Tow Span" between the
+  // Last Platform and the Saffron Canopy), for the travel card's kicker.
+  travelRouteLabel(from, to) {
+    const conns = this.renderer?.world?.connections || [];
+    const hit = conns.find((c) => (c.a === from && c.b === to) || (c.a === to && c.b === from));
+    return hit?.label || null;
   }
 
   async leadClick(region, sceneId) {
@@ -3013,8 +3049,24 @@ class RainApp {
     if (nearest) {
       const dist = Math.hypot(this.state.player.x - nearest.x, this.state.player.z - nearest.z);
       if (dist <= (nearest.radius || 2.4)) { this.usePrimary(); return; }
-      this.setMoveTarget(nearest.x, nearest.z, { loop: false });
+      // An arch or gate standing on a Last Platform loop threshold is part of
+      // the loop: clicking it from further away keeps walking round the seam
+      // instead of stopping on the threshold. Everything else still means
+      // "walk up to this thing".
+      const onThreshold = this.state.player.region === 'station'
+        && stationLoopThreshold(nearest.x, nearest.z) !== 0;
+      this.setMoveTarget(nearest.x, nearest.z, { loop: onThreshold });
       return;
+    }
+    // A click on a loop threshold, or on the visible echo of the tile beyond
+    // the seam, goes to the loop planner with the raw click: snapping it to
+    // the walkable rim first would turn "keep going round" into "stop here".
+    if (this.state.player.region === 'station' && stationLoopThreshold(hit.x, hit.z) !== 0) {
+      const world = this.renderer.world;
+      const loopPlan = planStationLoop(world, { x: this.state.player.x, z: this.state.player.z }, { x: hit.x, z: hit.z }, this.state, {
+        wrap: (ax, az, bx, bz) => world.wrapStationMove(ax, az, bx, bz, this.state),
+      });
+      if (loopPlan.ok) { this.setMoveTarget(hit.x, hit.z); return; }
     }
     const target = this.findWalkableTarget(hit.x, hit.z);
     if (target) this.setMoveTarget(target.x, target.z);

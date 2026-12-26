@@ -476,55 +476,182 @@ export const SPECIES = {
 export const STORY_THREADS = {
   I: {
     id: 'I', name: 'The Stationkeeper', color: '#b95a3f',
+    hook: 'Every keeper before you kept the 18:12 signal. Learn what their hands knew.',
     scenes: [
-      { id: 'I1', title: 'The salute', region: 'station', anchor: 'flag', hint: 'Be at the flag at 18:12. Raise, watch or decline.' },
-      { id: 'I2', title: 'Something my hands know', region: 'ward', anchor: 'liftDial', hint: 'Set the three lift marks in Ward.' },
-      { id: 'I3', title: 'Two sets of feet', region: 'station', anchor: 'benchTest', hint: 'Take your drawing to the teaching bench.' },
-      { id: 'I4', title: 'The closed gate', region: 'station', anchor: 'drawer', hint: 'Match the cast to the gate drawing.' },
-      { id: 'I5', title: 'Inspection', region: 'engine', anchor: 'summit', hint: 'Finish four threads and a public service for the summit.' },
+      // Show, don't tell: each hint names one visible place and one observable
+      // oddity, never the verb, the answer or the steps. The world poses the
+      // question; the keeper answers it.
+      { id: 'I1', title: 'The salute', region: 'station', anchor: 'flag', hint: 'The red flag waits on its pole. The platform clock is counting toward 18:12.' },
+      { id: 'I2', title: 'Something my hands know', region: 'ward', anchor: 'liftDial', hint: 'Under the Drowned Ward a lift dial still turns a second groove, three marks worn bright.' },
+      { id: 'I3', title: 'Two sets of feet', region: 'station', anchor: 'benchTest', hint: 'A teaching bench by the Last Platform holds a drawing already begun: two contacts, one curling arch.' },
+      { id: 'I4', title: 'The closed gate', region: 'station', anchor: 'drawer', hint: 'The pressure hatch keeps a tray of brass casts. One is shaped like a closed gate.' },
+      { id: 'I5', title: 'Inspection', region: 'engine', anchor: 'summit', hint: 'The summit rail waits above the Weather Engine, high over the river.' },
     ],
   },
   II: {
     id: 'II', name: 'The Empty Houses', color: '#2a8c8b',
+    hook: 'Someone still lives in the flooded houses. Fen keeps a lamp lit and counts stones.',
     scenes: [
-      { id: 'II1', title: 'A telephone below water', region: 'ward', anchor: 'bell', hint: 'Ring the bell in the Ward. Answer three knocks.' },
-      { id: 'II2', title: 'The room with four doors', region: 'ward', anchor: 'ledge', hint: 'Build Fen a landing with room to leave.' },
-      { id: 'II3', title: 'The count', region: 'ward', anchor: 'stones', hint: 'Watch Fen count. Choose for the last stone.' },
-      { id: 'II4', title: 'Three bowls too many', region: 'station', anchor: 'shelter', hint: 'Host a roof supper. Choose what survives the storm.' },
-      { id: 'II5', title: 'Who gets a key', region: 'lungworks', anchor: 'table', hint: 'Recover the survey drum. Set entry at the table.' },
+      { id: 'II1', title: 'A telephone below water', region: 'ward', anchor: 'bell', hint: 'A bell hangs under blue water in the Drowned Ward. Three knocks rise to meet it.' },
+      { id: 'II2', title: 'The room with four doors', region: 'ward', anchor: 'ledge', hint: 'Fen’s ledge has three ways out and a fourth wall with nothing in it.' },
+      { id: 'II3', title: 'The count', region: 'ward', anchor: 'stones', hint: 'Black pebbles lie beside the Ward water. Fen will come to count them if the keeper goes still.' },
+      { id: 'II4', title: 'Three bowls too many', region: 'station', anchor: 'shelter', hint: 'The keeper’s table has room for one bowl. A roof supper would need a kitchen.' },
+      { id: 'II5', title: 'Who gets a key', region: 'lungworks', anchor: 'table', hint: 'A survey drum is still down in the Lungworks. The assembly table upstairs has a ring worn in its top.' },
     ],
   },
   III: {
     id: 'III', name: 'The Great Migration', color: '#caa53c',
+    hook: 'A hill walks away once a year. It needs a bridge that bends down to meet it.',
     scenes: [
-      { id: 'III1', title: 'A hill walks away', region: 'canopy', anchor: 'prints', hint: 'Match the moss prints to a leaf tracing.' },
-      { id: 'III2', title: 'The wrong fence', region: 'canopy', anchor: 'fence', hint: 'Get past the fence without hurting the parents.' },
-      { id: 'III3', title: 'The east span', region: 'canopy', anchor: 'winch', hint: 'Test one plan on the east-span model.' },
-      { id: 'III4', title: 'The procession', region: 'canopy', anchor: 'shelter', hint: 'Wait in the refuge for the crossing.' },
-      { id: 'III5', title: "The visitors' book", region: 'canopy', anchor: 'report', hint: 'Count the crossing. Leave your drawn map.' },
+      { id: 'III1', title: 'A hill walks away', region: 'canopy', anchor: 'prints', hint: 'Moss prints cross the golden path, each as wide as a leaf.' },
+      { id: 'III2', title: 'The wrong fence', region: 'canopy', anchor: 'fence', hint: 'An old boundary fence splits the golden path. The parents will not move for a hand; something small has been squeezing through the slats.' },
+      { id: 'III3', title: 'The east span', region: 'canopy', anchor: 'winch', hint: 'The east-span winch model sits further along the path. One girder is still loose.' },
+      { id: 'III4', title: 'The procession', region: 'canopy', anchor: 'shelter', hint: 'A yellow refuge tent stands off the path, facing a quiet stretch of moss the procession will cross.' },
+      { id: 'III5', title: "The visitors' book", region: 'canopy', anchor: 'report', hint: 'A visitors’ book lies open beside the wind organ. The last page is blank.' },
     ],
   },
   IV: {
     id: 'IV', name: 'The Seed Archive', color: '#cb5e7d',
+    hook: 'A library of seeds sleeps under the orchard. One bell still rings inside it.',
     scenes: [
-      { id: 'IV1', title: 'A library arranged by mouths', region: 'orchard', anchor: 'casts', hint: 'Fit three feeding casts to reach the Last Bell.' },
-      { id: 'IV2', title: 'A better spring', region: 'orchard', anchor: 'tuner', hint: 'Tune the archive spring, then rest 24 hours.' },
-      { id: 'IV3', title: 'Three good ideas', region: 'orchard', anchor: 'bench', hint: 'Try two of brush, moth and slide at the bench.' },
-      { id: 'IV4', title: 'The spare drawer', region: 'orchard', anchor: 'drawers', hint: 'Open the archive drawers.' },
-      { id: 'IV5', title: 'An ordinary morning', region: 'orchard', anchor: 'stand', hint: 'Choose the Last Bell’s care: tend, press or plant.' },
+      { id: 'IV1', title: 'A library arranged by mouths', region: 'orchard', anchor: 'casts', hint: 'Three feeding casts hang in the orchard rack. A fourth hollow has no cast to match it.' },
+      { id: 'IV2', title: 'A better spring', region: 'orchard', anchor: 'tuner', hint: 'An archive spring runs under the orchard beds. It hums a little flat.' },
+      { id: 'IV3', title: 'Three good ideas', region: 'orchard', anchor: 'bench', hint: 'An orchard workbench holds a soft brush, a pinned moth and a glass slide.' },
+      { id: 'IV4', title: 'The spare drawer', region: 'orchard', anchor: 'drawers', hint: 'A wall of small drawers stands at the back of the archive, every lid a different mouth.' },
+      { id: 'IV5', title: 'An ordinary morning', region: 'orchard', anchor: 'stand', hint: 'The Last Bell’s pot and an empty stand wait under the archive lamp.' },
     ],
   },
   V: {
     id: 'V', name: 'The Last Departure', color: '#5f66a8',
+    hook: 'A light on the far bank blinks out of step. Someone out there is answering.',
     scenes: [
-      { id: 'V1', title: 'The light is late', region: 'station', anchor: 'kitchenLamp', hint: 'The kitchen lantern blinks out of step. Compare it with the far bank.' },
-      { id: 'V2', title: 'Return postage', region: 'station', anchor: 'calibration', hint: 'Align both gauges. Carry the vane to the Invariant.' },
-      { id: 'V3', title: 'A place in the shade', region: 'engine', anchor: 'oru', hint: 'Teach Oru a pattern, or watch quietly.' },
-      { id: 'V4', title: 'A chair across the river', region: 'engine', anchor: 'chair', hint: 'Set the envelope at the far gallery.' },
-      { id: 'V5', title: 'The line is yours', region: 'engine', anchor: 'summit', hint: 'Finish four threads. Then decide the last evening.' },
+      { id: 'V1', title: 'The light is late', region: 'station', anchor: 'kitchenLamp', hint: 'The kitchen lantern blinks out of step with the far bank. Nobody else has noticed.' },
+      { id: 'V2', title: 'Return postage', region: 'station', anchor: 'calibration', hint: 'Two gauges on the station vane disagree. The Invariant’s door hums just behind them.' },
+      { id: 'V3', title: 'A place in the shade', region: 'engine', anchor: 'oru', hint: 'Oru waits in the far grass beyond the lens, listening for a filament pattern.' },
+      { id: 'V4', title: 'A chair across the river', region: 'engine', anchor: 'chair', hint: 'A rocking chair on the far gallery faces the river. Salt dust spares one arm of it.' },
+      { id: 'V5', title: 'The line is yours', region: 'engine', anchor: 'summit', hint: 'The summit rail waits above the Weather Engine. The last evening is Purl’s to call.' },
     ],
   },
 };
+
+// The spine of the valley's story: one question asked at the title, five
+// threads that answer it from their own district, one last evening that
+// answers back. Hints, cards and the journal quote the same words.
+export const STORY_SPINE = Object.freeze({
+  question: 'Every evening at 18:12, a small creature flags a train that never comes.',
+  promise: 'Five threads answer why the line fell silent. Then one last evening decides who keeps it.',
+  threads: {
+    I: 'What the keepers’ hands knew.',
+    II: 'Who still lives in the flooded houses.',
+    III: 'Where the hill walks when it leaves.',
+    IV: 'What sleeps in the seed archive.',
+    V: 'Who lights the far bank.',
+  },
+});
+
+// The keeper's own thread: the table, the kitchen and the rooms that grow
+// around them. It is not one of the five valley threads (the journal's Leads
+// tab still lists those five); the HUD carries this one as a quiet "at home"
+// line and one toast per step, so cooking, the greenhouse choice and building
+// are led to by name instead of waiting in a menu.
+export const HOME_THREAD = Object.freeze({
+  id: 'H', name: 'The Keeper’s Table', color: '#9a6b3f',
+  grown: 'Home has grown. Every square is open, and Build (B) and the Kitchen tab wake.',
+  steps: [
+    { id: 'H1', title: 'Two living squares', doneKey: 'twoFertile', pulse: 'journal',
+      hint: 'Sow and water two numbered squares. The beds remember everyone they feed.' },
+    { id: 'H2', title: 'A shared bowl', doneKey: 'sharedMeal', pulse: null,
+      hint: 'Share the first bowl at the station kettle. The third handle is for someone still missing.' },
+    { id: 'H3', title: 'A way down that stays', doneKey: 'liftRepaired', pulse: null,
+      hint: 'Choose Ilex’s pane or cloth at the greenhouse. The Ward lift answers either way.' },
+    { id: 'H4', title: 'Raise a room of your own', doneKey: 'built', pulse: 'build',
+      hint: 'Open Build (B) at Home and set one plan on the ground.' },
+    { id: 'H5', title: 'A meal from your own garden', doneKey: 'cooked', pulse: 'journal',
+      hint: 'Open the journal (J) and cook one recipe in the Kitchen tab from what you grew.' },
+  ],
+});
+
+// What waits in each district once the keeper steps off the platform, so no
+// place is only "somewhere to walk". Station, ward, canopy and orchard take
+// their next step from their story thread; every other district lists its own
+// concrete first things, the Weather Engine included (its own guide step G1,
+// "The valley model", then G2, the far chair). The doneKey names are read by
+// sim/story.js, guideDone.
+export const DISTRICT_GUIDE = Object.freeze({
+  station: {
+    name: 'The Last Platform', color: '#b95a3f',
+    line: 'The signal, the kettle, and the rooms that grow around them.',
+    steps: [],
+  },
+  ward: {
+    name: 'The Drowned Ward', color: '#2a8c8b',
+    line: 'Fen lives in the flooded houses and keeps count.',
+    steps: [],
+  },
+  canopy: {
+    name: 'The Saffron Canopy', color: '#caa53c',
+    line: 'The herd crosses once a year. The bridge bends down to meet it.',
+    steps: [],
+  },
+  lungworks: {
+    name: 'The Lungworks', color: '#7b5d43',
+    line: 'A mine that still breathes. Break the seam, read the wall, warm the pipes.',
+    steps: [
+      { id: 'L1', title: 'Borrow a mine lamp', doneKey: 'toolsBorrowed', hint: 'Borrow pick, lamp and bladder at the mine mouth. No deposit.' },
+      { id: 'L2', title: 'The thin side of the seam', doneKey: 'oreFractured', hint: 'Strike the seam’s thin side when the three vanes settle.' },
+      { id: 'L3', title: 'A rubbing for the bench', doneKey: 'rubbingTaken', hint: 'Take a charcoal rubbing of the marked wall seam.' },
+      { id: 'L4', title: 'Turn the warm pipe', doneKey: 'heat', hint: 'Turn the three vanes toward the warm pipe. The beds and the archive pump wake.' },
+      { id: 'L5', title: 'The survey drum', doneKey: 'drumRecovered', hint: 'Recover the survey drum: a folding table and a plot stencil wait inside.' },
+      { id: 'L6', title: 'The assembly table', doneKey: 'tableRecovered', hint: 'Open the assembly table. Loaner braces and reusable plans unfold.' },
+    ],
+  },
+  salt: {
+    name: 'The Salt Cathedral', color: '#8c8f7a',
+    line: 'A dry pool, three arches, and one glass negative waiting for brine.',
+    steps: [
+      { id: 'S1', title: 'A swimmer in the deep end', doneKey: 'mosaic', hint: 'Fit the loose tiles into the deep end of the pool.' },
+      { id: 'S2', title: 'Three arches, three echoes', doneKey: 'echoSolved', hint: 'Mark which arch returns an echo first, middle and last.' },
+      { id: 'S3', title: 'The glass negative', doneKey: 'negativeDeveloped', hint: 'Develop the glass negative with brine from the solved arch. It matches the station bench.' },
+      { id: 'S4', title: 'Eleven seats', doneKey: 'saltChair', hint: 'Inspect the ladder and the tall chair in the gallery.' },
+    ],
+  },
+  orchard: {
+    name: 'The Red Orchard', color: '#cb5e7d',
+    line: 'A seed library under the trees. One bell still rings inside.',
+    steps: [],
+  },
+  engine: {
+    name: 'The Weather Engine', color: '#5f66a8',
+    line: 'The room that decides where the water goes.',
+    steps: [
+      { id: 'G1', title: 'The valley model', doneKey: 'engineModel', hint: 'Open the valley model and move the three basins. See what each choice costs.' },
+      { id: 'G2', title: 'The far chair', doneKey: 'engineChair', hint: 'Ride the gallery lift across the river and inspect the rocking chair.' },
+    ],
+  },
+  sound: {
+    name: 'The Outer Sound', color: '#3f7f99',
+    line: 'Three orange curtains breathe with the tide.',
+    steps: [
+      { id: 'O1', title: 'Moor the skiff', doneKey: 'soundMoor', hint: 'Moor at the glass pier and look below the surface.' },
+      { id: 'O2', title: 'Watch the feeder in silence', doneKey: 'soundObserve', hint: 'Wait without a sound until the pleated curtains open in order.' },
+      { id: 'O3', title: 'Kelp or minnow', doneKey: 'soundOutcome', hint: 'Choose to protect the kelp or shelter the young. The record stays.' },
+    ],
+  },
+  northIce: {
+    name: 'The Lantern Pack', color: '#4d7fa3',
+    line: 'The ice moves. The fixed mast stays.',
+    steps: [
+      { id: 'N1', title: 'Read the moving ice', doneKey: 'northOutcome', hint: 'At the fixed mast, swing the old marker clear of the lead, or strike both posts in order.' },
+    ],
+  },
+  southCoast: {
+    name: 'The Ember Coast', color: '#a55d3f',
+    line: 'Two colonies of divers share one wind-torn shore.',
+    steps: [
+      { id: 'E1', title: 'The wind-torn panel', doneKey: 'southOutcome', hint: 'Turn the panel into a windbreak, or open the low service tunnel for the colony.' },
+    ],
+  },
+});
 
 export const OPTIONAL_QUESTS = {
   sound: {

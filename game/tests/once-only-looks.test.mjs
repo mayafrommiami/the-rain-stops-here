@@ -20,6 +20,7 @@ import {
 } from '../site/src/sim/commands.js';
 import { applyRainToPlant } from '../site/src/sim/agronomy.js';
 import { countEvents } from '../site/src/sim/achievements.js';
+import { OPENING_TOTAL } from '../site/src/sim/opening.js';
 
 const fresh = () => createInitialState({ seed: 612, slotId: 'test-once-looks' });
 const interact = (state, anchor, choice) => dispatch(state, { type: 'interact', anchor, choice });
@@ -282,8 +283,11 @@ test('mechanics, boards and residents stay repeatable while looks leave', () => 
     assert.ok(ids(summit, 'engine', 'summit').includes('summit_preview'), 'preview stays listed');
   }
 
-  // Travel and shop boards stay open any time.
+  // Travel and shop boards stay open any time once the opening has handed the
+  // map over at the route board (before that beat the travel atlas is not yet
+  // earned, and its prompt waits for the board).
   const station = fresh();
+  station.opening.stage = OPENING_TOTAL;
   assert.equal(interact(station, 'mapBoard', 'open_map').ok, true);
   assert.equal(interact(station, 'mapBoard', 'open_map').ok, true);
   assert.equal(interact(station, 'mapBoard', 'shop_open').ok, true);

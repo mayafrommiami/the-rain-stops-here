@@ -5,6 +5,45 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 export const WATERED_TODAY_REASON = 'This square was watered today. It will drink again tomorrow.';
 
+// The can is sized to the starter bed: one pour per square, four pours, then it
+// is dry until it is topped up at the gutter or the rain tank. Everything that
+// draws the can (field book water row, tool wheel card, HUD chip) reads this
+// one state so the count, the refill hint and the empty state never disagree.
+export const CAN_EMPTY_REASON = 'The watering can is empty. Refill it at the gutter or rain tank.';
+export const CAN_REFILL_HINT = 'Refill at the gutter or rain tank.';
+
+export function waterCanState(state) {
+  const raw = Number(state?.player?.water);
+  const water = Number.isFinite(raw) ? Math.max(0, Math.min(WATER_CAN_MAX, Math.trunc(raw))) : 0;
+  const empty = water <= 0;
+  const full = water >= WATER_CAN_MAX;
+  const tone = empty ? 'empty' : water === 1 ? 'low' : full ? 'full' : 'mid';
+  const pours = Array.from({ length: WATER_CAN_MAX }, (_, i) => i < water);
+  const squares = (n) => `${n} square${n === 1 ? '' : 's'}`;
+  return {
+    water,
+    max: WATER_CAN_MAX,
+    squaresLeft: water,
+    pours,
+    empty,
+    full,
+    tone,
+    count: `${water} of ${WATER_CAN_MAX}`,
+    label: empty ? 'Empty' : `${water} of ${WATER_CAN_MAX} pours`,
+    short: empty ? 'Empty can' : `${water}/${WATER_CAN_MAX}`,
+    // One short line for under the gauge: what the can still covers, or how
+    // to fill it again.
+    cue: empty
+      ? `Empty. ${CAN_REFILL_HINT}`
+      : full
+        ? `Enough for ${squares(WATER_CAN_MAX)}. One pour a square.`
+        : `Enough for ${squares(water)}. Refill at the gutter or tank any time.`,
+    title: empty
+      ? `Watering can: empty. ${CAN_REFILL_HINT}`
+      : `Watering can: ${water} of ${WATER_CAN_MAX} pours, ${squares(water)} left`,
+  };
+}
+
 export function wateredToday(state, plot) {
   return Boolean(plot && plot.lastWateredDay === state.calendar.day);
 }
@@ -13,7 +52,7 @@ export function wateredToday(state, plot) {
 export function canWaterPlot(state, plot) {
   if (!plot || !plot.unlocked) return { ok: false, reason: 'That square is not part of the bed yet.' };
   if (wateredToday(state, plot)) return { ok: false, reason: WATERED_TODAY_REASON };
-  if ((state.player.water || 0) <= 0) return { ok: false, reason: 'The watering can is empty. Refill it at the gutter or rain tank.' };
+  if ((state.player.water || 0) <= 0) return { ok: false, reason: CAN_EMPTY_REASON };
   return { ok: true };
 }
 
@@ -206,7 +245,7 @@ export function refillCan(state, source = 'gutter') {
   }
   if (source === 'tank') state.inventory.tank.charge -= 1;
   state.player.water = WATER_CAN_MAX;
-  return { ok: true, source, events: [{ type: 'can_refilled', source }] };
+  return { ok: true, source, remaining: state.player.water, events: [{ type: 'can_refilled', source }] };
 }
 
 export function moistureFit(crop, moisture) {

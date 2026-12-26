@@ -600,6 +600,7 @@ export class GameRenderer {
       // Ripe glow parts share textures/geometry with every other ripe bed, so
       // only their per-bed materials and cloned crop materials are released.
       child.userData.ripeGlow?.dispose?.();
+      child.userData.careGlow?.dispose?.();
       child.traverse?.((o) => {
         if (o.isMesh && !o.userData.sharedGeometry) o.geometry?.dispose?.();
       });
@@ -684,6 +685,18 @@ export class GameRenderer {
               : 0.568;
       group.userData.cropY = bedCropY;
       group.userData.glowY = bedGlowY;
+      // What this square held a moment ago (crop, growth, and whether a pour
+      // landed today) so a rebuild can tell a planting, a natural growth tick
+      // and the player's own watering apart. Only agronomy's waterPlot and the
+      // row pour write lastWateredDay, so that field is the watering signal.
+      const old = prevSeen.get(plot.id);
+      nextSeen.set(plot.id, {
+        cropId: plot.plant?.cropId || null,
+        growth: plot.plant?.growth || 0,
+        wateredDay: plot.lastWateredDay ?? null,
+      });
+      const wateredNow = !baseline && Boolean(old)
+        && old.wateredDay !== (plot.lastWateredDay ?? null) && plot.lastWateredDay === state.calendar.day;
       if (plot.plant) {
         const crop = CROPS[plot.plant.cropId];
         const g = plot.plant.growth;
@@ -707,13 +720,22 @@ export class GameRenderer {
         if (ripeGlow) group.userData.ripeGlow = ripeGlow;
         group.userData.cropName = crop?.name || '';
         // Grow-in / growth-tween bookkeeping (reduced motion snaps to final).
-        const old = prevSeen.get(plot.id);
-        nextSeen.set(plot.id, { cropId: plot.plant.cropId, growth: g });
         let anim = { mode: 'settled', t0: null };
         if (!baseline && !old) anim = { mode: 'grow', t0: null };
         else if (!baseline && old && old.cropId !== plot.plant.cropId) anim = { mode: 'grow', t0: null };
         else if (!baseline && old && g > old.growth + 1e-4) anim = { mode: 'tween', t0: null, from: old.growth, to: g };
         group.userData.cropAnim = anim;
+        // A fresh planting or the player's own pour strikes a brief glow on
+        // the square: the visible answer to the seed dropping in or the water
+        // landing. The pour is keyed on lastWateredDay, not on the growth
+        // tween, so a minute-tick growth step never sparkles like watered.
+        if (!baseline && anim.mode === 'grow') {
+          const careGlow = this.addCareGlow(group, 'plant');
+          if (careGlow) group.userData.careGlow = careGlow;
+        } else if (wateredNow) {
+          const careGlow = this.addCareGlow(group, 'water');
+          if (careGlow) group.userData.careGlow = careGlow;
+        }
         if (anim.mode === 'grow' && !this.reducedMotion) {
           // A kicked-up soil mound the shoot breaks through, then leaves behind.
           const moundMat = this.materials.soil || new THREE.MeshStandardMaterial({ color: '#5b3b2c', roughness: 0.94 });
@@ -729,11 +751,18 @@ export class GameRenderer {
           const ratio = (0.42 + 0.58 * Math.min(1, anim.from)) / (0.42 + 0.58 * Math.min(1, g));
           cropPlant.scale.set(0.9 + (ratio - 1) * 0.35, Math.max(0.25, ratio), 0.9 + (ratio - 1) * 0.35);
         }
+      } else if (wateredNow) {
+        // A fallow square the can just touched still gets the answer: the
+        // same aqua burst, no plant required.
+        const careGlow = this.addCareGlow(group, 'water');
+        if (careGlow) group.userData.careGlow = careGlow;
       }
       this.farmGroup.add(group);
     }
     this.cropSeen = nextSeen;
     // Six-handed persistent plant.
+    const plantWasOpen = this.plantOpenSeen;
+    this.plantOpenSeen = Boolean(state.plant.open);
     const pa = this.world?.anchor('station', 'plant') || { x: 1.84, z: 3.42 };
     const root = new THREE.Group();
     root.position.set(pa.x, stationSurface, pa.z);
@@ -771,6 +800,11 @@ export class GameRenderer {
       root.userData.light = light;
     }
     root.userData.kind = 'sixhand';
+    // The first water opens the six hands: give that moment its own glow too.
+    if (!baseline && !plantWasOpen && state.plant.open && state.plant.firstCause) {
+      const careGlow = this.addCareGlow(root, state.plant.firstCause === 'cup' ? 'water' : 'plant');
+      if (careGlow) root.userData.careGlow = careGlow;
+    }
     this.farmGroup.add(root);
   }
 
@@ -1137,6 +1171,142 @@ export class GameRenderer {
 
     update(0, this.reducedMotion, 1, 0);
     return { info, group: glowRoot, update, dispose };
+  }
+
+  // Planting and watering glow: a short-lived burst of light on the square that
+  // just changed. A fresh planting pops gold-green from the soil (the star core
+  // at the heart); a watering blooms cooler aqua over the leaves. It reuses the
+  // ripe-glow textures and unit quad, owns every material it creates, and
+  // releases them when the burst ends or the farm rebuilds.
+  addCareGlow(plotGroup, mode = 'water') {
+    const assets = this.createRipeGlowAssets();
+    if (!assets) return null;
+    const water = mode === 'water';
+    const primary = new THREE.Color(water ? '#9fe6ff' : '#ffe08a');
+    const secondary = new THREE.Color(water ? '#d8f8d0' : '#c9f08a');
+    const duration = water ? 2.3 : 2.7;
+    const disposables = [];
+    const own = (m) => { disposables.push(m); return m; };
+    const root = new THREE.Group();
+    root.name = 'Care glow';
+
+    const groundMat = own(new THREE.MeshBasicMaterial({
+      map: assets.poolTexture, color: primary, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    }));
+    const ground = new THREE.Mesh(assets.quadGeo, groundMat);
+    ground.userData.sharedGeometry = true;
+    ground.rotation.x = -Math.PI / 2;
+    ground.rotation.z = 0.4;
+    ground.position.set(0, plotGroup.userData.glowY ?? 0.568, 0);
+    ground.renderOrder = 6;
+    root.add(ground);
+
+    const sway = new THREE.Group();
+    sway.position.set(0, plotGroup.userData.cropY ?? 0.51, 0);
+    root.add(sway);
+
+    const haloMat = own(new THREE.SpriteMaterial({
+      map: water ? assets.haloTexture : assets.coreTexture, color: water ? primary : secondary,
+      transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+      toneMapped: false, fog: false, rotation: 0.3,
+    }));
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, 0.42, 0.04);
+    halo.renderOrder = 7;
+    sway.add(halo);
+
+    const coreMat = own(new THREE.SpriteMaterial({
+      map: assets.coreTexture, color: water ? secondary : primary, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, rotation: Math.PI / 4,
+    }));
+    const core = new THREE.Sprite(coreMat);
+    core.position.set(0, 0.34, 0.06);
+    core.renderOrder = 8;
+    sway.add(core);
+
+    const sparkles = [];
+    for (let i = 0; i < 7; i += 1) {
+      const mat = own(new THREE.SpriteMaterial({
+        map: assets.sparkleTexture, color: i % 2 ? secondary : primary, transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
+      }));
+      const sprite = new THREE.Sprite(mat);
+      sprite.renderOrder = 9;
+      sway.add(sprite);
+      sparkles.push({
+        sprite, mat,
+        angle: (i / 7) * Math.PI * 2 + 0.4,
+        radius: 0.3 + 0.08 * (i % 3),
+        lift: 0.55 + 0.16 * (i % 4),
+        size: 0.17 + 0.04 * (i % 3),
+        delay: 0.06 * (i % 4),
+      });
+    }
+
+    const light = new THREE.PointLight(water ? '#bfeeff' : '#ffe08a', 0, 3.2, 2);
+    light.position.set(0, 0.95, 0.05);
+    root.add(light);
+
+    plotGroup.add(root);
+    const dispose = () => {
+      root.parent?.remove(root);
+      for (let i = 0; i < disposables.length; i += 1) disposables[i]?.dispose?.();
+      disposables.length = 0;
+      sparkles.length = 0;
+    };
+    return {
+      root, groundMat, haloMat, coreMat, halo, core, sparkles, light, duration, water,
+      groundRotation: 0.4, t0: null, done: false, dispose,
+    };
+  }
+
+  // Per-frame envelope for a care glow burst: a quick rise to full and a long
+  // soft fall. Writes scalars only; reduced motion keeps the light, drops the
+  // twinkle and scatter drift.
+  updateCareGlow(glow, time) {
+    if (!glow || glow.done) return;
+    if (glow.t0 == null) glow.t0 = time;
+    const p = clamp((time - glow.t0) / glow.duration, 0, 1);
+    const env = p < 0.14 ? p / 0.14 : Math.pow(1 - (p - 0.14) / 0.86, 1.55);
+    const rm = this.reducedMotion;
+    const t = rm ? 0 : time;
+    const grow = 1 - Math.pow(1 - p, 3);
+
+    glow.groundMat.opacity = 0.9 * env;
+    const gs = 0.72 + 0.48 * grow;
+    glow.root.children[0].scale.set((glow.water ? 1.25 : 1.45) * gs, (glow.water ? 0.88 : 1.1) * gs, 1);
+    glow.root.children[0].rotation.z = glow.groundRotation + t * 0.35;
+
+    glow.haloMat.opacity = 0.95 * env;
+    const hs = (glow.water ? 1.2 : 1.5) * (0.55 + 1.05 * grow);
+    glow.halo.scale.set(hs, hs, 1);
+    glow.haloMat.rotation = 0.3 + t * 0.25;
+
+    glow.coreMat.opacity = 0.92 * env;
+    const cs = (glow.water ? 0.62 : 0.86) * (0.5 + 0.62 * grow);
+    glow.core.scale.set(cs, cs, 1);
+    glow.coreMat.rotation = Math.PI / 4 + (rm ? 0 : t * 0.4);
+
+    glow.light.intensity = (glow.water ? 2.6 : 3.4) * env;
+
+    for (let i = 0; i < glow.sparkles.length; i += 1) {
+      const sp = glow.sparkles[i];
+      const k = clamp((p - sp.delay) / 0.74, 0, 1);
+      const twinkle = rm ? 0.85 : 0.62 + 0.38 * Math.sin(t * 7.1 + i * 1.9);
+      sp.mat.opacity = env * (1 - k) * k * 4.2 * twinkle;
+      sp.mat.rotation = sp.angle * 0.5 + (rm ? 0 : t * 0.5);
+      const r = sp.radius * (0.55 + 0.75 * k);
+      sp.sprite.position.set(Math.cos(sp.angle) * r, 0.16 + sp.lift * k, Math.sin(sp.angle) * r * 0.72 + 0.04);
+      const size = sp.size * (0.55 + 0.55 * (1 - k));
+      sp.sprite.scale.set(size, size, 1);
+    }
+
+    if (p >= 1) {
+      glow.done = true;
+      glow.root.visible = false;
+    }
   }
 
   refreshStationProps(state) {
@@ -1935,6 +2105,9 @@ export class GameRenderer {
     }
     const speed = Math.hypot(input.vx || 0, input.vz || 0);
     const groundY = this.world?.groundHeightAt(state.player.x, state.player.z) ?? 0.56;
+    // Water under Purl's feet (the ferry walk, the dragon pond) blends in the
+    // swim stroke instead of the stepping gait.
+    const swimming = Boolean(this.world?.waterAt?.(state.player.x, state.player.z));
     if (this.purl) {
       this.purl.position.set(state.player.x, groundY + 0.025, state.player.z);
       this.purl.rotation.y = state.player.yaw || 0;
@@ -1943,7 +2116,7 @@ export class GameRenderer {
         this.purlGlow.visible = true;
         this.purlGlow.position.set(state.player.x, groundY + 0.035, state.player.z);
       }
-      this.purl.userData.animate?.(time, speed, false);
+      this.purl.userData.animate?.(time, speed, false, swimming);
       this.purl.userData.setCarrying?.(Boolean(state.player.carrying || state.player.water > 0 && state.tools.selected === 'can'));
       if (state.engine.lastEveningBegun && state.engine.finalAction === 'pass') this.purl.userData.setFlagVisible?.(false);
       else this.purl.userData.setFlagVisible?.(true);
@@ -1980,6 +2153,15 @@ export class GameRenderer {
         }
         const ripeGlow = child.userData.ripeGlow;
         if (ripeGlow) ripeGlow.update(time, this.reducedMotion, ripeDim, crop ? crop.rotation.z : 0);
+      }
+      if (child.userData.careGlow) this.updateCareGlow(child.userData.careGlow, time);
+    }
+    // Retire finished care-glow bursts once the loop is past their children.
+    for (const child of [...this.farmGroup.children]) {
+      const glow = child.userData.careGlow;
+      if (glow?.done) {
+        glow.dispose();
+        child.userData.careGlow = null;
       }
     }
     // Weather.
@@ -2033,7 +2215,7 @@ export class GameRenderer {
         this.purlGlow.visible = true;
         this.purlGlow.position.set(this.state.player.x, groundY + 0.035, this.state.player.z);
       }
-      this.purl.userData.animate?.(time, 0, false);
+      this.purl.userData.animate?.(time, 0, false, Boolean(this.world?.waterAt?.(this.state.player.x, this.state.player.z)));
       this.world?.update(time, 0, this.state, this.state.player.region);
       this.renderer.render(this.scene, this.camera);
     }
